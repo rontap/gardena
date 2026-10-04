@@ -60,6 +60,10 @@ body,
   letter-spacing: 0.02em;
 }
 
+button svg {
+  pointer-events: none;
+}
+
 .scroll-pane {
   scrollbar-width: thin;
   scrollbar-color: var(--color-dirt) transparent;

@@ -31,29 +31,31 @@ export function NecronomiconUi({
       ? m.necro_ritual_nothing()
       : ''
   return (
-    <Shell title={m.necro_title()} onClose={onClose} className="w-[34rem]">
-      <div className="flex flex-col gap-3">
-        <div className="text-sm leading-relaxed text-ink/70">{m.necro_intro()}</div>
-        <div className="flex flex-col gap-2">
+    <Shell title={m.necro_title()} onClose={onClose} className="h-[min(88vh,48rem)] w-[34rem]">
+      <div className="flex h-full min-h-0 flex-col gap-3">
+        <div className="shrink-0 text-sm leading-relaxed text-ink/70">{m.necro_intro()}</div>
+        <div className="scroll-pane flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
           {pages.map(p => (
             <PageRow key={p.id} page={p} book={{ fruit: book.fruit, supper: book.supper }} />
           ))}
+          {pagesHidden(world, book) && <div className="text-sm text-ink/55">{m.necro_more()}</div>}
         </div>
-        {pagesHidden(world, book) && <div className="text-sm text-ink/55">{m.necro_more()}</div>}
-        <GoldRow world={world} have={book.gold} open={pages.some(p => p.id === 'gold')} done={book.done.includes('gold')} />
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            disabled={reason !== ''}
-            onClick={() => world.performRitual()}
-            className="h-9 flex-1 bg-grape text-sm font-semibold text-house disabled:bg-ink/10 disabled:text-ink/40"
-          >
-            {m.necro_ritual()}
-          </button>
+        <div className="flex shrink-0 flex-col gap-3">
+          <GoldRow world={world} have={book.gold} open={pages.some(p => p.id === 'gold')} done={book.done.includes('gold')} />
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              disabled={reason !== ''}
+              onClick={() => world.performRitual()}
+              className="h-9 flex-1 bg-grape text-sm font-semibold text-house disabled:bg-ink/10 disabled:text-ink/40"
+            >
+              {m.necro_ritual()}
+            </button>
+          </div>
+          {reason !== '' && <div className="text-sm text-ink/55">{reason}</div>}
+          <div className="text-sm text-ink/55">{m.necro_footer()}</div>
         </div>
-        {reason !== '' && <div className="text-sm text-ink/55">{reason}</div>}
       </div>
-      <div className="mt-3 text-sm text-ink/55">{m.necro_footer()}</div>
     </Shell>
   )
 }

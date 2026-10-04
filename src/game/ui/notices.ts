@@ -122,6 +122,7 @@ export type NoticeGo =
   | { kind: 'none' }
   | { kind: 'panel'; panel: 'market' | 'contracts' | 'research' | 'family' }
   | { kind: 'popup'; popup: NoticePopup }
+  | { kind: 'lens'; lens: 'expand' }
 
 export type Notice = {
   id: string
@@ -132,6 +133,44 @@ export type Notice = {
   cells: readonly Coord[]
   bar: number | undefined
   go: NoticeGo
+}
+
+export function noticeSlot(kind: NoticeKind): boolean {
+  return kind === 'recap' || kind === 'research-done' || kind === 'contract-done'
+}
+
+export function takeNoticeSlot(
+  slotId: string | undefined,
+  recaps: readonly Notice[],
+  once: readonly Notice[],
+  newDones: readonly Notice[],
+): { slotId: string | undefined; recapDays: readonly number[]; once: Notice[] } {
+  const rest = once.filter(r => !noticeSlot(r.kind))
+  const live = slotId !== undefined && (recaps.some(r => r.id === slotId) || once.some(r => r.id === slotId))
+  const cur = live ? slotId : undefined
+  const incomingRecaps = recaps.filter(r => r.id !== cur)
+  const replacements = [...newDones, ...incomingRecaps]
+  if (replacements.length === 0) {
+    const kept = cur === undefined ? undefined : once.find(r => r.id === cur)
+    return { slotId: cur, recapDays: [], once: kept === undefined ? [...rest] : [...rest, kept] }
+  }
+  const recapDays: number[] = []
+  const mark = (id: string | undefined): void => {
+    recaps.forEach(row => {
+      if (row.id !== id) return
+      if (row.go.kind !== 'popup') return
+      if (row.go.popup.kind !== 'recap') return
+      recapDays.push(row.go.popup.day)
+    })
+  }
+  mark(cur)
+  const keep = replacements.reduce((_, r) => r)
+  replacements.forEach(r => {
+    if (r.id === keep.id) return
+    mark(r.id)
+  })
+  if (keep.kind === 'recap') return { slotId: keep.id, recapDays, once: rest }
+  return { slotId: keep.id, recapDays, once: [...rest, keep] }
 }
 
 export type Pass = {
@@ -385,7 +424,7 @@ function standingRows(world: World): Notice[] {
       subjects: [],
       cells: [],
       bar: undefined,
-      go: { kind: 'none' },
+      go: { kind: 'lens', lens: 'expand' },
     })
   }
   return rows

@@ -19,6 +19,8 @@ This page covers annual crops. Trees: [[features/trees]]. Sown grass: [[features
 
 A plot's `Soil` holds `water` (0 to `SOIL_WATER_MAX` litres), `fertilizer` (0 to `FERT_PLOT_MAX`) and `weedChance`. Tilling sets water to `SOIL_TILL_WATER` and fertilizer to the ground quality at that tile (`goodness`). The same `Soil` stays on the plot through planting, growth, harvest, death and rot, so a harvest leaves the next crop the water and fertilizer that were left.
 
+Mining Very hard soil with a pickaxe leaves Infertile soil (`kind: 'infertile'`): no `Soil`, a shovel cannot till it, and seeds have no prompt. **Pour extract** with Extract or Infused Extract uses `EXTRACT_SOIL_LITERS` L and replaces the tile with untilled soft ground, hardness 0, bare cover. A bag with less than `EXTRACT_SOIL_LITERS` L, or any other item, is refused. Infused Extract has no extra effect here: the tile has no `Soil`. The tile is drawn with `tile-infertile`, not the very-hard bands.
+
 ### Water and fertilizer ranges
 
 Each plant has a water range and a fertilizer range, each shown as green, orange or red.
@@ -115,7 +117,7 @@ A ripe plant loses freshness at 1 ÷ `rotSeconds` per second, slowed by the `jam
 | **Tend** | `tending` skill, empty hand, growing plant not yet tended | happiness + 0.1, once per plant |
 | **Pour extract** | Extract or Infused Extract bag, growing plant that has not had Extract | extra growth for the bag's seconds (Extract, above); uses `EXTRACT_POUR` L, once per plant |
 | **Harvest** | ripe plot; empty hand, or the same crop and variety in hand with room in the stack | one fruit into the hand with the plant's quality and freshness; plot becomes empty |
-| **Dig up plant** | shovel, growing or ripe plant | one seed of that crop, variety and quality drops; plot becomes empty |
+| **Dig up plant** | shovel, growing plant | one seed of that crop, variety and quality drops; plot becomes empty ([[items/other/shovel]]) |
 | **Dig out dead plant** / pick up | shovel, or empty hand | removes a dead plant or Rotten produce; picking up gives the item |
 | graft | graft of the same crop, growing plant that is not Heirloom | the plant takes the graft's variety and quality ([[features/trees]]) |
 
@@ -152,6 +154,7 @@ Digging with a shovel plays a dig on every stretch of work and a turn of soil at
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
 | `plants.drink` | a growing plant uses its crop's water and fertilizer from the plot's soil                                                           | `plants.test.ts` |
 | `plants.extract` | Extract adds `EXTRACT_GROWTH` ÷ `EXTRACT_SECONDS` growth per second for the bag's seconds, × `STUNT` per red range, none without a needed neighbour; ripening ends it; once per plant, and a second pour shows no prompt and uses nothing | `extract.test.ts` |
+| `plants.extract-soil` | `EXTRACT_SOIL_LITERS` L of Extract or Infused Extract on Infertile soil makes untilled soft ground, hardness 0, bare; less than that, or any other item, is refused | `extract.test.ts` |
 | —              | quality is fixed at ripening from seed quality, happiness and the `better-*` skill; bought seed at `HAPPY_START` stays at quality 0 | `plants.test.ts` |
 | —              | two plots ripening on the same day roll on different stream values                                                                  | `plants.test.ts` |
 | —              | a picked fruit keeps losing freshness in the hand, house, chest, ground, Quad and Harvester trailer; freezers slow it               | `plants.test.ts` |

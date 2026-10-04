@@ -55,7 +55,7 @@ Each leaves an empty plot with the same soil. Spray works on any tilled plot, we
 
 ### Grass
 
-Wild grass appears on bare untilled ground, at most one tuft per big tick for the whole farm, never on very hard soil or under a dropped item, and stops at `CHUNK` tufts per owned chunk. It uses the same weather multiplier and ramp as weeds, with `GRASS_CHANCE`. **Pick up** gives Cut grass and leaves bare ground.
+Wild grass appears on bare untilled ground, at most one tuft per big tick for the whole farm, never on Very hard soil, never on Asphalt, Cobblestone, Brickwork or Paving slab, and never under a dropped item, and stops at `CHUNK` tufts per owned chunk. It uses the same weather multiplier and ramp as weeds, with `GRASS_CHANCE`. **Pick up** gives Cut grass and leaves bare ground. Placing paving on grass cover removes the grass ([[items/buildings/paving]]).
 
 Sown grass (turf) grows on a tilled plot from Grass seeds, uses `GRASS_WATER_PER_SEC`, and after `GRASS_GROW` becomes untilled grass. It has no happiness and uses no fertilizer.
 
@@ -95,6 +95,7 @@ Weed cells (look, growth, full-grown day) and `Soil.weedChance` are saved. The d
 | `weeds.infused` | Infused Extract on a growing plant lowers the plot's chance to `WEED_DUG` and never raises it; plain Extract leaves it | `extract.test.ts` |
 | `weeds.gone` | a full-grown weed turns to grass `WEED_GONE_DAYS` day changes later; a younger one survives | `weeds.test.ts` |
 | `weeds.ramp` | weed and grass chance ramp up over the first day | `world.test.ts` |
+| `weeds.grass-pave` | wild grass does not sprout on a paved tile | `soil.test.ts` |
 | `notices.weed` | one Command Center row for all weeds | `notices.test.ts` |
 
 ## When you change this

@@ -20,14 +20,14 @@ const FACE: { readonly [K in Size]: string } = { sm: 'h-6 w-6', md: 'h-8 w-8' }
 const ARROW: { readonly [K in Size]: string } = { sm: 'h-5 w-10', md: 'h-6 w-12' }
 const TYPE: { readonly [K in Size]: string } = { sm: 'text-sm', md: 'text-base' }
 
-function num(n: number): string {
-  return String(Math.visualRound(n))
+function num(n: number, sig: boolean): string {
+  return String(sig ? Number(n.toPrecision(2)) : Math.visualRound(n))
 }
 
-function amountText(a: Amount): string {
-  if (a.kind === 'liters') return m.hud_amount_liters({ n: num(a.l) })
+function amountText(a: Amount, sig: boolean): string {
+  if (a.kind === 'liters') return m.hud_amount_liters({ n: num(a.l, sig) })
   if (a.kind === 'waste') return m.hud_waste({ n: a.n })
-  return String(a.n)
+  return sig ? num(a.n, true) : String(a.n)
 }
 
 function cycleLen(recipe: Recipe): number {
@@ -65,8 +65,8 @@ function InputSlot({
   return <Slot face={face} text={text} size={size} warn={warn} />
 }
 
-function OutputSlot({ out, size, stage }: { out: Yield; size: Size; stage: number }) {
-  const text = out.kind === 'range' ? `${out.min}-${out.max}` : amountText(out.amount)
+function OutputSlot({ out, size, stage, sig }: { out: Yield; size: Size; stage: number; sig: boolean }) {
+  const text = out.kind === 'range' ? `${out.min}-${out.max}` : amountText(out.amount, sig)
   const face = out.kind === 'range' ? out.faces[stage % out.faces.length] : out.face
   return <Slot face={face} text={text} size={size} warn={false} />
 }
@@ -120,6 +120,7 @@ function Row({
   live: boolean
 }) {
   const stage = useCycle(cycleLen(recipe))
+  const sig = recipe.machine === 'furnace'
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 py-1.5">
       <div className="flex min-w-0 flex-col gap-1">
@@ -128,7 +129,7 @@ function Row({
             key={i}
             input={input}
             size={size}
-            text={i === short.at ? short.text : amountText(input.amount)}
+            text={i === short.at ? short.text : amountText(input.amount, sig)}
             warn={i === short.at}
             stage={stage}
           />
@@ -145,7 +146,7 @@ function Row({
         </span>
       </div>
       <div className="flex min-w-0 justify-end">
-        <OutputSlot out={recipe.out} size={size} stage={stage} />
+        <OutputSlot out={recipe.out} size={size} stage={stage} sig={sig} />
       </div>
     </div>
   )
@@ -166,8 +167,9 @@ function LiveRow({ craft, size, world }: { craft: Craft; size: Size; world: Worl
   const cycled = useCycle(rows.length)
   const recipe = craft.kind === 'idle' ? rows[cycled] : craft.recipe
   const fill = craft.kind === 'working' ? craft.progress : craft.kind === 'ready' ? 1 : 0
+  const sig = recipe.machine === 'furnace'
   const short =
-    craft.kind === 'filling' ? { at: craft.at, text: `${num(craft.have)}/${num(craft.need)}` } : NO_SHORT
+    craft.kind === 'filling' ? { at: craft.at, text: `${num(craft.have, sig)}/${num(craft.need, sig)}` } : NO_SHORT
   const time = craft.kind === 'working' ? clockText(world.realSeconds(craft.left)) : clockText(world.realSeconds(recipe.duration.seconds))
   const line = stateLine(craft)
   return (

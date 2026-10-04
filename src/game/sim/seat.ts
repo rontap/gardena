@@ -59,9 +59,8 @@ export function joinKit(id: SeatId, playerId: PlayerId, name: string): Seat {
   return liveSeat(id, playerId, name, new Actor(x, y), { kind: 'hold', item: makeShovel('shovel') }, emptyInv(), 'in')
 }
 
-export function soloSeat(playerId: PlayerId, name: string): Seat {
-  const inventory = emptyInv()
-  const stock: Item[] = [
+export function treeSuite(): Item[] {
+  return [
     ...TREE_IDS.map(tree => ({ kind: 'tree-seed' as const, tree, variety: 'base' as const, quality: 0 })),
     ...STARTER_TREE_GRAFTS.map(v => ({
       kind: 'graft' as const,
@@ -81,10 +80,10 @@ export function soloSeat(playerId: PlayerId, name: string): Seat {
       cut: false,
     })),
   ]
-  stock.forEach((item, i) => {
-    inventory[i] = { kind: 'hold', item }
-  })
+}
+
+export function soloSeat(playerId: PlayerId, name: string): Seat {
   const x = DOOR.col + 0.5
   const y = DOOR.row + 0.5
-  return liveSeat(0, playerId, name, new Actor(x, y), { kind: 'hold', item: makeShovel('shovel') }, inventory, 'in')
+  return liveSeat(0, playerId, name, new Actor(x, y), { kind: 'hold', item: makeShovel('shovel') }, emptyInv(), 'in')
 }

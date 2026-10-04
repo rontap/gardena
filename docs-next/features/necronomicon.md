@@ -45,7 +45,7 @@ The research `unlock-necronomicon` (parent `unlock-grinder`, `NECRO_COST`, `NECR
 
 ## Screen
 
-Prompts: **Sacrifice** with an item a page wants; **Read the Necronomicon** otherwise; **No open page wants what you are carrying.**; **Every open page already has what it asked for.** Panel: title **Necronomicon**, **Each open page names what it wants. Sacrifice it, then perform the ritual at twilight.**, one row per open page with its name, description and **{have} of {want}** or **Done**, the gold button, **Perform the ritual** (with **The ritual can only be performed at twilight.** or **No page has everything it asked for yet.** when it cannot run), and **Put what a page asks for in your hands and walk up to the book. A chest to the west of the book feeds it for you.** Hover: **{done} of {open} pages done**. Command Center: **A letter is waiting**, **A page is ready for the ritual**.
+Prompts: **Sacrifice** with an item a page wants; **Read the Necronomicon** otherwise; **No open page wants what you are carrying.**; **Every open page already has what it asked for.** Panel: title **Necronomicon**, **Each open page names what it wants. Sacrifice it, then perform the ritual at twilight.**, a scrolling list of open pages (name, description and **{have} of {want}** or **Done**), the gold button, **Perform the ritual** (with **The ritual can only be performed at twilight.** or **No page has everything it asked for yet.** when it cannot run), and **Put what a page asks for in your hands and walk up to the book. A chest to the west of the book feeds it for you.** The page list scrolls; intro, gold, ritual and footer stay. Hover: **{done} of {open} pages done**. Command Center: **A letter is waiting**, **A page is ready for the ritual**.
 
 ## Guest
 

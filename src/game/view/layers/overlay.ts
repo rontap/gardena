@@ -1,7 +1,8 @@
 import { Container, Graphics, Text } from 'pixi.js'
-import { FADE, chunkKey, chunkOf, occupiedCells, skuBase, skuPorts, type Coord, type Facing, type Pump } from '../../sim/building.ts'
+import { FADE, chunkKey, chunkOf, occupiedCells, skuBase, skuPorts, warehousePads, type Coord, type Facing, type Pump } from '../../sim/building.ts'
 import {
   boomHits,
+  trailerRear,
   dropoffPad,
   hangarPad,
   siloPad,
@@ -24,7 +25,8 @@ import { RANGE_SENSOR_SKUS, type GrownCrop, type SkuId } from '../../sim/ids.ts'
 import { VARIETY, type VarietyId, type VarietyTier } from '../../defs/varieties.ts'
 import type { Place, World } from '../../sim/world.ts'
 import { TILE } from '../camera.ts'
-import { atlasTex, type AtlasKey } from '../atlas.ts'
+import { atlasTex, tileKey, type AtlasKey } from '../atlas.ts'
+import { isTileSku, tileOfSku } from '../../sim/item.ts'
 import { SpritePool } from '../app.ts'
 import { AOE_WASH, PIPE_PLACE, PORT_HIT, pipesOverlay, wireEndXY, wireSignal, type Lens, type RouteEdit } from '../hit.ts'
 import type { Sprinkler } from '../../sim/pipe.ts'
@@ -170,7 +172,7 @@ function lensFill(
   aoeOn: boolean,
   g: number,
 ): { fill: number; op: number; hard: boolean } | undefined {
-  if (lens === 'off' || lens === 'vehicles') return undefined
+  if (lens === 'off' || lens === 'vehicles' || lens === 'expand') return undefined
   if (lens === 'variety') {
     if (cell.kind === 'growing' || cell.kind === 'ripe' || cell.kind === 'dead') {
       const w = TIER_WASH[varietyTierOf(cell.plant.variety)]
@@ -351,7 +353,8 @@ export class OverlayLayer {
     edit: RouteEdit,
     place: Place,
     hoverAoe: Sprinkler | undefined,
-    ptr?: { x: number; y: number },
+    ptr: { x: number; y: number } | undefined,
+    pendingPave: readonly Coord[],
   ): void {
     this.gfx.clear()
     this.flowLens = lens
@@ -415,7 +418,7 @@ export class OverlayLayer {
           for (let col = c0; col < c0 + GROUND_CHUNK; col++) {
             const at = { col, row }
             if (!keys.has(chunkKey(chunkOf(at)))) continue
-            if (lens === 'off' || lens === 'vehicles') continue
+            if (lens === 'off' || lens === 'vehicles' || lens === 'expand') continue
             const key = `${col},${row}`
             const cell = world.cell(at)
             const g = lens === 'land' ? goodness(world.rng, col, row) : 0
@@ -469,6 +472,14 @@ export class OverlayLayer {
     if (place.kind === 'sku' && ptr !== undefined) {
       this.ghostIo(world, place.id, { col: Math.floor(ptr.x), row: Math.floor(ptr.y) }, place.id === 'buy-sorter' ? place.facing : 'e')
     }
+    if (place.kind === 'sku' && isTileSku(place.id)) {
+      const key = tileKey(tileOfSku(place.id))
+      pendingPave.forEach(at => {
+        const s = this.sprites.take(atlasTex(key))
+        s.position.set(at.col * TILE, at.row * TILE)
+        s.alpha = GHOST_IO_ALPHA
+      })
+    }
     if (lens === 'sensors' || place.kind === 'wire') this.wires(world)
     if (place.kind === 'wire' && ptr !== undefined) this.pendingWire(world, place.from, ptr.x, ptr.y)
     this.routes(world, lens, edit, ptr)
@@ -497,6 +508,10 @@ export class OverlayLayer {
       if (id === 'buy-sorter') {
         skuPorts(id, base, facing).forEach(port => {
           if (world.inWorld(port.at)) put(port.role === 'in' ? 'pad-drop' : 'pad-take', port.at.col, port.at.row)
+        })
+      } else if (id === 'buy-warehouse') {
+        warehousePads(base).forEach(p => {
+          if (world.inWorld(p)) put('pad-drop', p.col, p.row)
         })
       } else {
         dropoffPad(base).forEach(p => {
@@ -646,7 +661,7 @@ export class OverlayLayer {
       for (let s = 0; s <= steps; s++) {
         const t = s / steps
         const p = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
-        boomHits(p, heading, wide, at => world.inWorld(at)).forEach(at => cells.add(`${at.col},${at.row}`))
+        boomHits(trailerRear(p, heading), heading, wide, at => world.inWorld(at)).forEach(at => cells.add(`${at.col},${at.row}`))
       }
     })
     cells.forEach(k => {

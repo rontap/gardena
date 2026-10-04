@@ -1,4 +1,4 @@
-import { FREEZER_LARGE_SLOTS, HANGAR_H, HANGAR_W, MILL_H, MILL_W, SILO_H, SILO_W } from '../../defs/items.ts'
+import { FREEZER_LARGE_SLOTS, HANGAR_H, HANGAR_W, MILL_H, MILL_W, SILO_H, SILO_W, WAREHOUSE_H, WAREHOUSE_W } from '../../defs/items.ts'
 import { NECRO_H, NECRO_W } from '../../defs/necronomicon.ts'
 import {
   Barrel,
@@ -25,11 +25,12 @@ import {
   sorterBase,
   sorterCells,
   Tap,
+  Warehouse,
   Well,
   type Coord,
 } from '../building.ts'
 import { SENSOR_CELL_SKUS } from '../ids.ts'
-import { skuItem, tileOfSku } from '../item.ts'
+import { isTileSku, skuItem, tileOfSku } from '../item.ts'
 import { edgeKey, incident, vertexKey, vertsOf, type Edge, type Vertex } from '../pipe.ts'
 import { bare, isFenceSite, isPavingSite, isPlot } from '../plot.ts'
 import {
@@ -39,6 +40,7 @@ import {
   sorterSiteOk,
   squareSiteOk,
   tallSiteOk,
+  warehouseSiteOk,
   wideSiteOk,
 } from '../prompt.ts'
 import { hitsCell, isSensor, makeSensor, skuKind, type Sensor } from '../sensor.ts'
@@ -211,6 +213,16 @@ export function deleteBuildingBody(w: World, at: Coord): void {
     w.ping()
     return
   }
+  if (c.kind === 'warehouse') {
+    if (c === w.warehouse) return
+    stripPadStops(w, c)
+    occupiedCells(c.base, w.owned).forEach(p => {
+      w.setCell(p, bare('soft', 0))
+    })
+    w.warehouses.splice(w.warehouses.indexOf(c), 1)
+    w.ping()
+    return
+  }
   if (c.kind === 'silo-seed' || c.kind === 'silo-spray' || c.kind === 'silo-produce') {
     occupiedCells(c.base, w.owned).forEach(p => {
       w.setCell(p, bare('soft', 0))
@@ -256,14 +268,13 @@ export function confirmPlace(w: World, at: Coord): void {
   }
   const price = w.skuPrice(w.act.place.id)
   if (w.money < price) return
-  if (
-    w.act.place.id === 'buy-tile-paved' ||
-    w.act.place.id === 'buy-tile-brick' ||
-    w.act.place.id === 'buy-tile-cobble' ||
-    w.act.place.id === 'buy-tile-asphalt'
-  ) {
+  if (isTileSku(w.act.place.id)) {
     if (!inWorld(at, w.owned)) return
-    if (!isPavingSite(w.cell(at))) return
+    const site = w.cell(at)
+    if (!isPavingSite(site)) return
+    if (site.kind === 'untilled' && site.cover.kind === 'grass') {
+      w.setCell(at, { kind: 'untilled', ground: site.ground, hardness: site.hardness, cover: { kind: 'bare' } })
+    }
     w.money -= price
     w.paving.set(`${at.col},${at.row}`, tileOfSku(w.act.place.id))
     w.bumpGround()
@@ -327,6 +338,7 @@ export function confirmPlace(w: World, at: Coord): void {
     w.act.place.id === 'buy-well' ||
     w.act.place.id === 'buy-mill' ||
     w.act.place.id === 'buy-infuser' ||
+    w.act.place.id === 'buy-warehouse' ||
     w.act.place.id === 'buy-necronomicon' ||
     w.act.place.id === 'buy-sorter' ||
     w.act.place.id === 'buy-jam' ||
@@ -383,6 +395,16 @@ export function confirmPlace(w: World, at: Coord): void {
         w.act.place.id === 'buy-mill'
           ? new Mill({ shape: 'rect', col: at.col, row: at.row, w: MILL_W, h: MILL_H })
           : new Infuser({ shape: 'rect', col: at.col, row: at.row, w: MILL_W, h: MILL_H })
+      occupiedCells(made.base, w.owned).forEach(p => w.setCell(p, made))
+      w.act.place = { kind: 'none' }
+      w.ping()
+      return
+    }
+    if (w.act.place.id === 'buy-warehouse') {
+      if (!warehouseSiteOk(w, at)) return
+      w.money -= price
+      const made = new Warehouse({ shape: 'rect', col: at.col, row: at.row, w: WAREHOUSE_W, h: WAREHOUSE_H })
+      w.warehouses.push(made)
       occupiedCells(made.base, w.owned).forEach(p => w.setCell(p, made))
       w.act.place = { kind: 'none' }
       w.ping()

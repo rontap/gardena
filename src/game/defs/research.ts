@@ -19,6 +19,7 @@ import {
     TRAFFIC_LIGHT_PRICE,
     DISPATCH_PRICE,
     WATER_SYSTEM_PRICE,
+    WAREHOUSE_PRICE,
 } from './items.ts'
 import {NECRO_COST, NECRO_PRICE, NECRO_SECONDS} from './necronomicon.ts'
 import type {ResearchId, SkuId} from '../sim/ids.ts'
@@ -470,6 +471,7 @@ export const SKUS: { readonly [K in SkuId]: Sku } = {
     'buy-silo-seed': {id: 'buy-silo-seed', price: 40, tab: 'automation', unlock: 'unlock-silos', show: 'unlock-vehicles', need: []},
     'buy-silo-spray': {id: 'buy-silo-spray', price: 40, tab: 'automation', unlock: 'unlock-silos', show: 'unlock-vehicles', need: []},
     'buy-silo-produce': {id: 'buy-silo-produce', price: 40, tab: 'automation', unlock: 'unlock-silos', show: 'unlock-vehicles', need: []},
+    'buy-warehouse': {id: 'buy-warehouse', price: WAREHOUSE_PRICE, tab: 'automation', unlock: 'unlock-silos', show: 'unlock-vehicles', need: []},
     'buy-lever': {id: 'buy-lever', price: LEVER_PRICE, tab: 'automation', unlock: 'unlock-sensors', show: 'unlock-sensors', need: []},
     'buy-button': {id: 'buy-button', price: BUTTON_PRICE, tab: 'automation', unlock: 'unlock-sensors', show: 'unlock-sensors', need: []},
     'buy-lamp': {id: 'buy-lamp', price: LAMP_PRICE, tab: 'automation', unlock: 'unlock-sensors', show: 'unlock-sensors', need: []},

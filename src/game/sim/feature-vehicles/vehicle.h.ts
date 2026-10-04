@@ -18,7 +18,7 @@ export type RouteStop =
 
 export type RouteDeploy =
   | { kind: 'quad' }
-  | { kind: 'tractor'; trailer: TrailerKind | 'none'; boom: 3 | 5 }
+  | { kind: 'tractor'; trailer: TrailerKind | 'none'; boom: 1 | 3 }
 
 export type RouteEnd = 'loop' | 'hangar'
 
@@ -54,7 +54,7 @@ export type Vehicle =
       id: VehicleId
       fuel: number
       hitch: TrailerId | 'none'
-      boom: 3 | 5
+      boom: 1 | 3
       working: number
       pose: VehiclePose
       route: RouteId | 'none'

@@ -57,7 +57,7 @@ export type TurnAction =
   | { task: 'vehicle'; op: 'refill'; at: Coord }
   | { task: 'vehicle'; op: 'seat'; id: VehicleId; slot: VehicleSlot }
   | { task: 'vehicle'; op: 'trailerSlot'; id: TrailerId; slot: HarvestSlot }
-  | { task: 'vehicle'; op: 'boom'; width: 3 | 5 }
+  | { task: 'vehicle'; op: 'boom'; width: 1 | 3 }
   | { task: 'vehicle'; op: 'drive'; throttle: -1 | 0 | 1; steer: -1 | 0 | 1 }
 
 export type TaskResult = { n: number; task: string; ok: boolean; note: string }

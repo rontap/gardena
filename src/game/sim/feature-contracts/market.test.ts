@@ -163,7 +163,7 @@ describe('contracts', () => {
       kind: 'hold',
       item: { kind: 'fruit', crop: 'potato', variety: 'base', quality: 0, count: 1, unitSale: CROPS.potato.sale, freshness: 1, cut: false },
     }
-    w.enqueue({ act: 'consign' })
+    w.enqueue({ act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } })
     w.tick(DT_MAX)
     const potato = saleUnits(0, 1, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.base, CROPS.potato.sale, 0).paid
     expect(w.money - afterCancel).toBeCloseTo(potato, 9)
@@ -183,7 +183,7 @@ describe('contracts', () => {
       kind: 'hold',
       item: { kind: 'fruit', crop: 'potato', variety: 'base', quality: 0, count: 1, unitSale: CROPS.potato.sale, freshness: 1, cut: false },
     }
-    miss.enqueue({ act: 'consign' })
+    miss.enqueue({ act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } })
     miss.tick(DT_MAX)
     expect(miss.money - afterMiss).toBeCloseTo(potato, 9)
     expect(worthOf(miss, 'carrot')).toBe(0)
@@ -543,7 +543,7 @@ describe('contracts', () => {
       kind: 'hold',
       item: { kind: 'fruit', crop: 'carrot', variety: 'base', quality: 0, count: 2, unitSale: CROPS.carrot.sale, freshness: 1, cut: false },
     }
-    w.apply({ a: Act.enqueue, t: 0, p: 1, i: { act: 'consign' } })
+    w.apply({ a: Act.enqueue, t: 0, p: 1, i: { act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } } })
     w.tick(DT_MAX)
     expect(w.contracts.active[0].bins[0].filled).toBe(2)
     expect(worthOf(w, 'carrot')).toBe(0)
@@ -575,7 +575,7 @@ describe('contracts', () => {
       kind: 'hold',
       item: { kind: 'jam', crop: 'grape', variety: 'base', quality: 0, count: 4, unitSale: 72, infused: true },
     }
-    w.enqueue({ act: 'consign' })
+    w.enqueue({ act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } })
     w.tick(DT_MAX)
     expect(w.contracts.active).toHaveLength(0)
     expect(w.contracts.rep).toBeCloseTo(REP_DONE[1] * 1.25, 9)
@@ -637,7 +637,7 @@ describe('conditions', () => {
         kind: 'hold',
         item: { kind: 'fruit', crop: 'carrot', variety: 'base', quality, count: n, unitSale: CROPS.carrot.sale, freshness: 1, cut: false },
       }
-      w.enqueue({ act: 'consign' })
+      w.enqueue({ act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } })
       w.tick(DT_MAX)
     }
     const start = w.money
@@ -697,7 +697,7 @@ function dropFruit(w: World, crop: 'carrot', n: number, freshness = 1): void {
     kind: 'hold',
     item: { kind: 'fruit', crop, variety: 'base', quality: 0, count: n, unitSale: CROPS[crop].sale, freshness, cut: false },
   }
-  w.enqueue({ act: 'consign' })
+  w.enqueue({ act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } })
   w.tick(DT_MAX)
 }
 
@@ -845,7 +845,7 @@ describe('market.sell', () => {
     refused.seats[0].actor.x = PAD.col + 0.5
     refused.seats[0].actor.y = PAD.row + 0.5
     refused.seats[0].hand = { kind: 'hold', item: { kind: 'rotten', cls: 'root', count: 4, createdAt: 1 } }
-    refused.enqueue({ act: 'consign' })
+    refused.enqueue({ act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } })
     refused.tick(DT_MAX)
     expect(refused.clearance).toBe(0)
     expect(refused.seats[0].hand.kind).toBe('hold')
@@ -854,7 +854,7 @@ describe('market.sell', () => {
     c.seats[0].actor.x = PAD.col + 0.5
     c.seats[0].actor.y = PAD.row + 0.5
     c.seats[0].hand = { kind: 'hold', item: { kind: 'rotten', cls: 'root', count: 10, createdAt: 1 } }
-    c.enqueue({ act: 'consign' })
+    c.enqueue({ act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } })
     c.tick(DT_MAX)
     expect(c.seats[0].hand.kind).toBe('empty')
     expect(c.clearance).toBe(0)
@@ -880,7 +880,7 @@ describe('market.sell', () => {
     open.done.add('unlock-fermentation')
     open.seats[0].hand = hand
     const p = open.prompt(at)
-    expect(p).toMatchObject({ kind: 'intent', intent: { act: 'consign' } })
+    expect(p).toMatchObject({ kind: 'intent', intent: { act: 'consign', at } })
   })
 })
 

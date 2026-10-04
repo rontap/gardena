@@ -16,7 +16,7 @@ Game state and game rules. No React or Pixi imports.
 - `apply.ts` — applies a player command to the world.
 - `queue.ts` — a seat's job list and the work each job does when the gardener arrives.
 - `prompt.ts` — what a click on a cell would do, and the prompt text.
-- `look.ts` — the name line for a hovered cell.
+- `look.ts` — the name lines for a hovered cell.
 - `plot.ts` — cell kinds.
 - `item.ts` — items, stacking, item names and descriptions.
 - `drop.ts` — items lying on the ground.

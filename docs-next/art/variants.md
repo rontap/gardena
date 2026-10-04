@@ -27,7 +27,7 @@ goodness  0 ........ VERY_HARD_MAX ........ HARD_MAX ........................ 1
           harshest                                      softest
 ```
 
-Each range is split in three equal bands. Very hard ground and infertile ground use `tile-very-hard-{0,1,2}`; hard ground `tile-hard-{0,1,2}`; soft ground is grass. All of them share the grass base colour: very hard ground adds rock patches, hard ground dirt patches.
+Each range is split in three equal bands. Very hard ground uses `tile-very-hard-{0,1,2}`; hard ground `tile-hard-{0,1,2}`; soft ground is grass; Infertile soil uses `tile-infertile`, one file, dry tufts and dirt on the grass base, no rock patches. All of them share the grass base colour: very hard ground adds rock patches, hard ground dirt patches.
 
 A rock is drawn over the band its tile's noise gives, not over grass, so a rock on hard ground does not cut a green square out of it.
 

@@ -7,9 +7,9 @@ The UI around the farm map: the rails, the panels, pausing, the Command Center, 
 ## Layout
 
 - **Top rail** (`Hud`, full width at the top): **Gardena**, money, the day and phase (**Day {n} · {phase}**) with a bar for the time of day, today's weather, tomorrow's weather once the forecast is unlocked (`forecastCount`), frame rate and memory readouts, the multiplayer status chip, and the buttons **Multiplayer**, **Almanac**, **Cheat** (not shown to a guest), **Pause** / **Resume** and **Gear**.
-- **Left rail** (`Hud`, below the top rail): **Build**, **Research**, **Market**, **Contracts** (after `unlock-contracts`), **Vehicle automation** (after `unlock-dispatch`), **Lens**, **Family**. While Build is open or a Build tool is selected: **Demolish**, **Rotate** (only for rotatable SKUs, `ROTATABLE`) and **Cancel** (only while a tool is selected).
+- **Left rail** (`Hud`, below the top rail): **Build**, **Research**, **Market**, **Contracts** (after `unlock-contracts`), **Automation** (after `unlock-dispatch`), **Lens**, **Family**. While Build is open or a Build tool is selected: **Demolish**, **Rotate** (only for rotatable SKUs, `ROTATABLE`) and **Cancel** (only while a tool is selected). A click on a rail or panel button, including the SVG inside it, runs that button (`button svg { pointer-events: none }` in `src/index.css`).
 - **Command Center** (`Notices`): the column at the top right. See below.
-- **Job list and inspect** (`Queue`, `Status`): a column at the bottom right. `Queue` shows the local seat's job list; `Status` shows the hovered tile's name line and bars.
+- **Job list and inspect** (`Queue`, `Status`): a column at the bottom right. `Queue` shows the local seat's job list; `Status` shows the hovered tile's name lines and bars.
 - **Map** (`MapView`): the Pixi canvas behind everything.
 
 ## Panels
@@ -37,21 +37,23 @@ With **Pause when this tab is not in front** on ([[menu]]), losing window focus 
 
 One-line rows in the top-right column (`noticeRows` in `notices.ts`, rendered by `notices.tsx`). `noticeRows(world)` reads `World` and writes nothing; it runs every `NOTICE_SECONDS`. A condition must hold on two consecutive runs before its row appears; event rows (end-of-day summary, contract or research completed, a player joined or left) appear at once.
 
+`recap`, `research-done` and `contract-done` are a singleton slot: only one of those three is listed. A new row of those three drops every earlier listed row of those three. A dropped **Day {n} Finished** is marked read (`seeRecap`). Clicking recap opens that day's summary; research-done opens Research; contract-done opens Contracts. Other kinds still stack by their own rules.
+
 Row kinds, in `NOTICE_ORDER`: end-of-day summary, tutorial step, players joining and leaving, contract completed, research completed, grandma letter, then losses (wilting, drowning, starving, freshness, dead plant, rotten produce, weeds, empty fuel), running timers (contracts, research, low water network), and things to spend (Necronomicon page ready, skill points, expansion permits). Rows of one kind are grouped in one block, up to `NOTICE_GROUP_MAX`, then **and {n} more**.
 
-Hovering a row outlines its tiles on the map. Left click runs the row's action (open Market, Research or Family, or the popup); right-click dismisses it. A dismissed row whose condition still holds appears again after two runs. Only red ranges produce plant rows. **Hide** moves the column off the right edge.
+Hovering a row outlines its tiles on the map. Left click runs the row's action (open Market, Research or Family, the expansion lens, or the popup); right-click dismisses it. A dismissed row whose condition still holds appears again after two runs. Only red ranges produce plant rows. **Hide** moves the column off the right edge.
 
 ## Inspect and hover
 
-`Status` shows, for the hovered tile: the name line from `lookText` (crop and variety, building name and state, sensor on or off, what the plot is waiting for), and bars from `status.tsx` (Growth, Happiness, Water, Fertilizer for a growing plant; Quality and Freshness for a ripe plot or fruit; Weed resistance for an empty plot). The hover line uses the same `readPrompt` result as a click ([[systems/commands]]).
+`Status` shows, for the hovered tile: the name lines from `lookText` (crop and variety, building name and state, sensor on or off, what the plot is waiting for, an item on the ground). Every `lookText` line uses the title face, so Grass and an item on it are both titles. Bars come from `status.tsx` (Growth, Happiness, Water, Fertilizer for a growing plant; Quality and Freshness for a ripe plot or fruit; Weed resistance for an empty plot). The hover line uses the same `readPrompt` result as a click ([[systems/commands]]).
 
 Two bar shapes, both 16 px tall (`BAR`). A fill bar (`FillBar`: Growth, Quality, gauges) fills blue (`GROWTH_BLUE`) up to the value. A range bar (`SegmentBar`: Happiness, Water, Fertilizer, Freshness, Weed resistance) shows its red, orange and green ranges, and a triangle above the bar points down at the value, filled with the colour of the range it points at (`segmentAt`), so the triangle says both where the value is and whether it is good. While a growing plant or a growing tree has Extract time left (`boost` > 0), a lighter band sweeps left to right across the blue part of its Growth bar once a second (`.bar-sweep` in `src/index.css`); with **Reduced motion** on it does not show.
 
-`Status` repaints every `REFRESH_MS` (`useRefresh`), so its name line and bars follow the tile while the pointer rests on it. Hovering a Build card or a disabled control shows its detail in the right-hand callout (`callout-hover.tsx`).
+`Status` repaints every `REFRESH_MS` (`useRefresh`), so its name lines and bars follow the tile while the pointer rests on it. Hovering a Build card or a disabled control shows its detail in the right-hand callout (`callout-hover.tsx`).
 
 ## Lens
 
-A lens colours the map by one property: `water` (**Water need**), `land` (**Land quality**), `ripe` (**Ripeness**), `kind` (**Object type**), `variety`, `pipes` (**Pipes**), `sensors`, `vehicles` (**Vehicle interactions**), or `off`. **Lock view** keeps the lens after its panel closes; the × on the rail button clears it.
+A lens colours the map by one property: `water` (**Water need**), `land` (**Land quality**), `expand` (**Expansion**, [[features/expansion]]), `ripe` (**Ripeness**), `kind` (**Object type**), `variety`, `pipes` (**Pipes**), `sensors`, `vehicles` (**Vehicle interactions**), or `off`. **Expansion** and **Land quality** need `unlock-expand`. **Lock view** keeps the lens after its panel closes; the × on the rail button clears it.
 
 ## Input
 

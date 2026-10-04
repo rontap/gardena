@@ -507,10 +507,11 @@ export function TreePanel({
     }
     const onDbl = (e: Event) => {
       const d = pickFromKey(keyFromDomId((e.currentTarget as Element).id))
-      if (d?.kind !== 'research') return
+      if (d === undefined) return
       setPick(d)
       paintPick(el, d)
-      world.startResearch(d.id)
+      if (d.kind === 'research') world.startResearch(d.id)
+      else world.pickSkill(d.id)
     }
     for (const n of nodes) {
       n.addEventListener('pointerenter', onEnter)
@@ -526,7 +527,7 @@ export function TreePanel({
         n.removeEventListener('dblclick', onDbl)
       }
     }
-  }, [svgs])
+  }, [svgs, world])
 
   return (
     <FullDock title={title} onClose={onClose} footer={footer} width={kind === 'research' ? 'w-[97rem]' : 'w-[79rem]'}>

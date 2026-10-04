@@ -4,10 +4,12 @@
 |---|---|
 | Build tab | `building` |
 | unlocked by | `unlock-landscaping` |
-| placed on | untilled ground without a burrow, or under a placed building (not rock or a tree) (`isPavingSite`) |
+| placed on | untilled ground that is not Very hard soil, without a burrow, or under a placed building (not rock or a tree) (`isPavingSite`) |
 | demolish | **Demolish paving** |
 
-A decorative layer on untilled ground. Stored in `World.paving`, beside the tile, not in it; the ground under it keeps its type.
+A decorative layer on untilled ground. Stored in `World.paving`, beside the tile, not in it; the ground under it keeps its type. Very hard soil refuses it: **Cannot place on Very hard soil**. Placing on grass cover sets that cover to bare. Wild grass does not sprout on a paved tile ([[features/weeds]]).
+
+The Paving tool lays one tile per click, or a dragged run of tiles the same way Wooden fence does (`routeCells`, Shift flips the corner). A dragged run is placed only if the farm can pay for every new tile in it (**{n} {name} · {cost}** while dragging); tiles that already have paving are skipped in the run. A single click still replaces paving already there.
 
 ## Kinds
 
@@ -21,3 +23,10 @@ The Paving tool stays selected after placing. Vehicles drive at `SURFACE_PAVED` 
 ## Art
 
 `src/assets/tiles/`.
+
+## Invariants
+
+| id | rule | test |
+|---|---|---|
+| `tiles.paving-site` | paving lays on untilled ground that is not Very hard, or under a solid building; never on tilled soil, a burrow, a rock, a tree, or Very hard soil; paving over paving replaces it | `soil.test.ts` |
+| `tiles.paving-grass` | placing paving on grass cover sets that cover to bare | `soil.test.ts` |

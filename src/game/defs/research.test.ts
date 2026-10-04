@@ -3,7 +3,7 @@ import { m } from '../../paraglide/messages.js'
 import type { ResearchId, SkuId } from '../sim/ids.ts'
 import { SKILLS } from './skills.ts'
 import { RESEARCH, RESEARCH_IDS, SKUS } from './research.ts'
-import { PAD } from '../sim/building.ts'
+import { PAD, WAREHOUSE_BASE } from '../sim/building.ts'
 import { DT_MAX, World } from '../sim/world.ts'
 
 describe('research i18n', () => {
@@ -192,7 +192,7 @@ describe('research.reveal', () => {
     refused.seats[0].actor.x = PAD.col + 0.5
     refused.seats[0].actor.y = PAD.row + 0.5
     refused.seats[0].hand = { kind: 'hold', item: { kind: 'rotten', cls: 'root', count: 4, createdAt: 1 } }
-    refused.enqueue({ act: 'consign' })
+    refused.enqueue({ act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } })
     refused.tick(DT_MAX)
     expect(refused.clearance).toBe(0)
     expect(refused.seats[0].hand.kind).toBe('hold')
@@ -202,7 +202,7 @@ describe('research.reveal', () => {
     c.seats[0].actor.y = PAD.row + 0.5
     c.seats[0].hand = { kind: 'hold', item: { kind: 'rotten', cls: 'root', count: 10, createdAt: 1 } }
     const before = c.money
-    c.enqueue({ act: 'consign' })
+    c.enqueue({ act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } })
     c.tick(DT_MAX)
     expect(c.money).toBe(before + 10)
     expect(c.seats[0].hand.kind).toBe('empty')

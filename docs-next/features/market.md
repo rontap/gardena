@@ -11,7 +11,7 @@ The Market is where the farm earns money. The player drops goods off at the Prod
 
 ### Drop-off
 
-**Drop off** at the Produce Warehouse ([[items/buildings/produce-warehouse]]) is the only way to sell. The gardener walks to `PAD` with the item in hand; a vehicle unloads onto the loading spots below the building ([[features/vehicles]]). Both call `consignItem`, which does this in one step:
+**Drop off** at a Produce Warehouse ([[items/buildings/produce-warehouse]]) is the only way to sell. Hand and vehicle drop-offs both call `consignItem`, which does this in one step:
 
 ```
 consignItem(item)
@@ -98,7 +98,6 @@ At the end of each day `applyDayDemand` picks two different fruit goods from the
 
 ## Screen
 
-- **Produce Warehouse**: hover **Produce Warehouse**; with a sellable item in hand the prompt is **Drop off**; with any other hand the prompt is the building name.
 - **Market** button on the HUD, from the start. It opens a window titled **Market** at the top left; the game keeps running while it is open. It lists prices only, from `marketDemand`:
   - Columns: **Produce**, **Demand** (an arrow and the price percent), **Current Sale Price**, **MSRP**, **Back to baseline** (days).
   - One row per good whose price, rounded, is not 100%. A crop gets one row per variety only when its varieties show different percents (different caps).

@@ -167,6 +167,7 @@ export type Face =
   | { kind: 'silo-seed' }
   | { kind: 'silo-spray' }
   | { kind: 'silo-produce' }
+  | { kind: 'warehouse' }
   | { kind: 'lever' }
   | { kind: 'button' }
   | { kind: 'lamp' }
@@ -373,7 +374,13 @@ export function toolName(hand: Hand): string {
   return never(it)
 }
 
-export function tileOfSku(id: 'buy-tile-paved' | 'buy-tile-brick' | 'buy-tile-cobble' | 'buy-tile-asphalt'): TileId {
+export type TileSku = 'buy-tile-paved' | 'buy-tile-brick' | 'buy-tile-cobble' | 'buy-tile-asphalt'
+
+export function isTileSku(id: string): id is TileSku {
+  return id === 'buy-tile-paved' || id === 'buy-tile-brick' || id === 'buy-tile-cobble' || id === 'buy-tile-asphalt'
+}
+
+export function tileOfSku(id: TileSku): TileId {
   if (id === 'buy-tile-paved') return 'paved'
   if (id === 'buy-tile-brick') return 'brick'
   if (id === 'buy-tile-cobble') return 'cobble'
@@ -726,6 +733,7 @@ const SKU_LABEL: { readonly [K in SkuId]: () => string } = {
   'buy-silo-seed': () => m.names_sku_buy_silo_seed(),
   'buy-silo-spray': () => m.names_sku_buy_silo_spray(),
   'buy-silo-produce': () => m.names_sku_buy_silo_produce(),
+  'buy-warehouse': () => m.names_sku_buy_warehouse(),
   'buy-lever': () => m.names_sku_buy_lever(),
   'buy-button': () => m.names_sku_buy_button(),
   'buy-lamp': () => m.names_sku_buy_lamp(),
@@ -821,6 +829,7 @@ function skuText(pace: number): { readonly [K in SkuId]: () => string } {
   'buy-silo-seed': () => m.catalog_silo_seed({ cap: SILO_FIELD_SEED_CAP }),
   'buy-silo-spray': () => m.catalog_silo_spray({ cap: SILO_FIELD_ADDITIVE_CAP }),
   'buy-silo-produce': () => m.catalog_silo_produce({ slots: PRODUCE_SLOTS }),
+  'buy-warehouse': () => m.catalog_warehouse(),
   'buy-lever': () => m.catalog_lever(),
   'buy-button': () => m.catalog_button(),
   'buy-lamp': () => m.catalog_lamp(),
@@ -1010,6 +1019,8 @@ export function skuItem(id: SkuId): Face {
       return { kind: 'silo-spray' }
     case 'buy-silo-produce':
       return { kind: 'silo-produce' }
+    case 'buy-warehouse':
+      return { kind: 'warehouse' }
     case 'buy-lever':
       return { kind: 'lever' }
     case 'buy-button':

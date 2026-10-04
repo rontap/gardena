@@ -160,7 +160,7 @@ export default function App({ sink }: { sink: WorkerSink }) {
   useEffect(() => {
     if (world === undefined) return
     if (lens === 'water' && !world.done.has('unlock-auto-irrigation')) setLens('off')
-    if (lens === 'land' && !world.done.has('unlock-expand')) setLens('off')
+    if ((lens === 'land' || lens === 'expand') && !world.done.has('unlock-expand')) setLens('off')
     if (lens === 'sensors' && !world.done.has('unlock-sensors')) setLens('off')
     if (lens === 'vehicles' && !world.done.has('unlock-vehicles')) setLens('off')
   }, [hudN, lens, world])
@@ -627,6 +627,11 @@ export default function App({ sink }: { sink: WorkerSink }) {
 
   function goNotice(go: NoticeGo): void {
     if (go.kind === 'none') return
+    if (go.kind === 'lens') {
+      setLens(go.lens)
+      setLensLock(true)
+      return
+    }
     if (go.kind === 'popup') {
       if (go.popup.kind === 'recap') openRecap(go.popup.day)
       else if (go.popup.beat !== 'well') openStory(go.popup.beat)
@@ -1438,9 +1443,9 @@ function Dash({ world }: { world: World }) {
           <button
             type="button"
             className="pointer-events-auto cursor-pointer bg-dirt px-3 py-2 text-base text-house hover:bg-dirt-dark"
-            onClick={() => world.setBoom(driven.boom === 5 ? 3 : 5)}
+            onClick={() => world.setBoom(driven.boom === 3 ? 1 : 3)}
           >
-            {driven.boom === 3 ? 'Boom 3' : 'Boom 5'}
+            {driven.boom === 1 ? 'Boom 1' : 'Boom 3'}
           </button>
         )}
       </div>

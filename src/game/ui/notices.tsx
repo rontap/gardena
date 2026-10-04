@@ -18,8 +18,10 @@ import {
   noticeWraps,
   passOf,
   recapRows,
+  takeNoticeSlot,
   trackPass,
   visibleRows,
+  noticeSlot,
   NOTICE_GROUP_MAX,
   NOTICE_SECONDS,
   type Notice,
@@ -186,6 +188,7 @@ export function Notices({
   const signature = useRef(new Map<string, string>())
   const changed = useRef(new Map<string, number>())
   const counter = useRef(0)
+  const slotId = useRef<string | undefined>(undefined)
   const [farm, setFarm] = useState(world)
   const [passN, setPassN] = useState(0)
   const [rows, setRows] = useState<readonly Notice[]>([])
@@ -200,12 +203,19 @@ export function Notices({
     signature.current = new Map()
     changed.current = new Map()
     counter.current = 0
+    slotId.current = undefined
   }
 
   useEffect(() => {
     const run = (): void => {
-      once.current = [...once.current, ...doneRows(world, before.current)]
+      const minted = doneRows(world, before.current)
       before.current = passOf(world)
+      const newDones = minted.filter(r => noticeSlot(r.kind))
+      once.current = [...once.current, ...minted.filter(r => !noticeSlot(r.kind))]
+      const taken = takeNoticeSlot(slotId.current, recapRows(world), once.current, newDones)
+      slotId.current = taken.slotId
+      taken.recapDays.forEach(day => world.seeRecap(day))
+      once.current = taken.once
       const now = noticeRows(world)
       tracked.current = trackPass(tracked.current, now)
       const visible = visibleRows(tracked.current, once.current)

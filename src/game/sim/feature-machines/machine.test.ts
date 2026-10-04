@@ -83,7 +83,7 @@ import { HARDNESS } from '../../defs/rules.ts'
 import { Soil, SOIL_WATER_MID } from '../soil.ts'
 
 const WEED_CHANCE = HARDNESS.normal.weedChance
-import { Barrel, Chest, CompostBox, Freezer, Furnace, Grinder, Infuser, JamMachine, Machine, Mill, occupiedCells, PAD, PotStill, Refuel, ResearchStation } from '../building.ts'
+import { Barrel, Chest, CompostBox, Freezer, Furnace, Grinder, Infuser, JamMachine, Machine, Mill, occupiedCells, PAD, PotStill, Refuel, ResearchStation, WAREHOUSE_BASE } from '../building.ts'
 import { lookText } from '../look.ts'
 import { bare } from '../plot.ts'
 import { Lamp, Lever } from '../sensor.ts'
@@ -113,7 +113,7 @@ describe('machines', () => {
       item: { kind: 'fruit', crop: 'potato', variety: 'base', quality: 0, count: 10, unitSale: 5, freshness: 1, cut: false },
     }
     const before = w.money
-    w.enqueue({ act: 'consign' })
+    w.enqueue({ act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } })
     w.tick(DT_MAX)
     expect(w.money - before).toBeCloseTo(saleUnits(0, 10, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.base, 5, 0).paid, 9)
     expect(spiritKind([{ crop: 'potato', variety: 'base', count: 10 }])).toBe('vodka')
@@ -129,7 +129,7 @@ describe('machines', () => {
       item: { kind: 'fruit', crop: 'potato', variety: 'bintje', quality: 1, count: 10, unitSale: 17.5, freshness: 1, cut: false },
     }
     const before = w.money
-    w.enqueue({ act: 'consign' })
+    w.enqueue({ act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } })
     w.tick(DT_MAX)
     expect(w.money - before).toBeCloseTo(saleUnits(0, 10, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.variant, 14, 0).paid, 9)
     expect(bakeSpiritSale('vodka', 'bintje', 1)).toBe(SPIRIT_SALE.vodka * PURPOSE_MUL.variant.on * 3.5)

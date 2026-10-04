@@ -31,6 +31,7 @@ import {
   Well,
   Tree,
   Warehouse,
+  WAREHOUSE_BASE,
   Postbox,
   Barrel,
   chunkKey,
@@ -137,6 +138,7 @@ function worldFromSave(save: Save, sink: LogSink): World {
       legStart: { x: s.actor.x, y: s.actor.y },
     })),
     hangars: live.hangars,
+    warehouses: live.warehouses,
     seedSilos: live.seedSilos,
     spraySilos: live.spraySilos,
     produceSilos: live.produceSilos,
@@ -220,6 +222,7 @@ function stampChunks(chunkSaves: { id: ChunkId; cells: SaveCell[][] }[]): {
   necronomicon: Necronomicon | 'none'
   waterSystems: WaterSystem[]
   hangars: Hangar[]
+  warehouses: Warehouse[]
   seedSilos: SiloSeed[]
   spraySilos: SiloSpray[]
   produceSilos: SiloProduce[]
@@ -232,6 +235,7 @@ function stampChunks(chunkSaves: { id: ChunkId; cells: SaveCell[][] }[]): {
   let necronomicon: Necronomicon | 'none' = 'none'
   const waterSystems: WaterSystem[] = []
   const hangars: Hangar[] = []
+  const warehouses: Warehouse[] = []
   const seedSilos: SiloSeed[] = []
   const spraySilos: SiloSpray[] = []
   const produceSilos: SiloProduce[] = []
@@ -250,7 +254,10 @@ function stampChunks(chunkSaves: { id: ChunkId; cells: SaveCell[][] }[]): {
         const made = makeLive(sc)
         origins.set(`${at.col},${at.row}`, made)
         if (made.kind === 'house') house = made
-        if (made.kind === 'warehouse') warehouse = made
+        if (made.kind === 'warehouse') {
+          warehouses.push(made)
+          if (made.base.col === WAREHOUSE_BASE.col && made.base.row === WAREHOUSE_BASE.row) warehouse = made
+        }
         if (made.kind === 'postbox') postbox = made
         if (made.kind === 'seed-silo' && made.useDefault) silo = made
         if (made.kind === 'additive-store' && made.useDefault) additives = made
@@ -286,7 +293,7 @@ function stampChunks(chunkSaves: { id: ChunkId; cells: SaveCell[][] }[]): {
     }
     chunks.set(chunkKey(ch.id), grid)
   }
-  return { chunks, house, warehouse, postbox, silo, additives, pumps, taps, wells, stills, necronomicon, waterSystems, hangars, seedSilos, spraySilos, produceSilos }
+  return { chunks, house, warehouse, postbox, silo, additives, pumps, taps, wells, stills, necronomicon, waterSystems, hangars, warehouses, seedSilos, spraySilos, produceSilos }
 }
 
 function makeLive(cell: Exclude<SaveCell, { kind: 'occ' }>): Cell {

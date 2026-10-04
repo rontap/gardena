@@ -46,10 +46,16 @@ export function Contracts({ world, onClose }: { world: World; onClose: () => voi
       aside={tip !== undefined ? <CalloutHover title={tip.title} description={tip.description} /> : undefined}
     >
       <div className="relative z-20 flex min-h-0 flex-1 flex-col">
-        <div className="my-3 flex w-56 shrink-0 items-center gap-2 bg-ink/6 px-2 py-1.5">
+        <div
+          className="my-3 flex w-full shrink-0 items-center gap-2 bg-ink/6 px-2 py-1.5"
+          onPointerEnter={() =>
+            setTip({ title: m.market_reputation(), description: m.market_reputation_hover() })
+          }
+          onPointerLeave={() => setTip(undefined)}
+        >
           <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" dangerouslySetInnerHTML={{ __html: STAT_REPUTATION }} />
-          <span className="min-w-0 truncate text-sm font-semibold">{m.market_reputation()}</span>
-          <span className="ml-auto w-16 shrink-0">
+          <span className="shrink-0 text-sm font-semibold">{m.market_reputation()}</span>
+          <span className="min-w-0 flex-1">
             <Bar value={world.contracts.rep / REP_MAX} color="bg-ripe" />
           </span>
         </div>

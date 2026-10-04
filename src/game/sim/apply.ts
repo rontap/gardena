@@ -1,5 +1,8 @@
 import { Act, type Cmd } from './log.ts'
 import { GROWN_IDS } from './ids.ts'
+import { DOOR } from './building.ts'
+import { giveSlots } from './item.ts'
+import { treeSuite } from './seat.ts'
 import * as family from './family.ts'
 import * as necro from './feature-necronomicon/necronomicon.ts'
 import * as place from './feature-place/place.ts'
@@ -113,7 +116,14 @@ export function applyCmd(w: World, cmd: Cmd): 'queued' | 'placed' | 'blocked' | 
       else if (cmd.k === 'day') w.endDayBody()
       else if (cmd.k === 'produce') w.cheatProduceBody()
       else if (cmd.k === 'study') {
-        GROWN_IDS.forEach(crop => w.learn(crop, 1))
+        GROWN_IDS.forEach(crop => w.learn(crop, 30))
+        w.ping()
+      }
+      else if (cmd.k === 'trees') {
+        treeSuite().forEach(item => {
+          const piece = { ...item }
+          if (!giveSlots(w.act.inventory, piece, w.act.inventory.length, undefined)) w.drops.push({ at: { ...DOOR }, item: piece })
+        })
         w.ping()
       }
       else family.unlockAllSkillsBody(w)

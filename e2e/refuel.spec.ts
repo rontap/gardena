@@ -61,7 +61,7 @@ test('place a Refueling station, open its panel, toggle Buy from market, south s
   await buy.click()
   await expect.poll(() => read<boolean>(page, 'w.cell(a).buy', AT)).toBe(true)
 
-  await page.getByRole('button', { name: 'Vehicle automation' }).click()
+  await page.getByRole('button', { name: 'Automation' }).click()
   await expect(page.getByRole('tab', { name: 'Route 1' })).toBeVisible()
   await tapWorld(page, SOUTH.col + 0.5, SOUTH.row + 0.5)
   await expect

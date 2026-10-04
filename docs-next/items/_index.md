@@ -20,7 +20,7 @@ An item page says what the thing is, how the player gets it, how it sells, and w
 
 - Starting: [[items/buildings/house]], [[items/buildings/produce-warehouse]], [[items/buildings/postbox]], [[items/buildings/seed-silo]], [[items/buildings/additive-store]], [[items/buildings/pump]]
 - Machines: [[items/buildings/mill]], [[items/buildings/jam-machine]], [[items/buildings/still]], [[items/buildings/barrel]], [[items/buildings/grinder]], [[items/buildings/compost-box]], [[items/buildings/furnace]], [[items/buildings/infuser]], [[items/buildings/refueling-station]], [[items/buildings/research-station]], [[items/buildings/sorter]]
-- Storage: [[items/buildings/chest]], [[items/buildings/freezer]], [[items/buildings/field-silos]], [[items/buildings/hangar]]
+- Storage: [[items/buildings/chest]], [[items/buildings/freezer]], [[items/buildings/field-silos]], [[items/buildings/produce-warehouse]], [[items/buildings/hangar]]
 - Water: [[items/buildings/pump]], [[items/buildings/well]], [[items/buildings/tap]], [[items/buildings/pipe]], [[items/buildings/sprinkler]]
 - Sensors: [[items/buildings/sensors-logic]], [[items/buildings/sensors-crop]], [[items/buildings/sensors-environment]]
 - Land: [[items/buildings/fence]], [[items/buildings/paving]]

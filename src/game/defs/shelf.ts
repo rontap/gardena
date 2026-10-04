@@ -65,7 +65,7 @@ export const SHELVES: readonly Shelf[] = [
     cluster: 'build',
     groups: [
       { label: 'Boxes', skus: ['buy-chest', 'buy-freezer', 'buy-freezer-large'] },
-      { label: 'Silos', skus: ['buy-silo-seed', 'buy-silo-spray', 'buy-silo-produce'] },
+      { label: 'Silos', skus: ['buy-silo-seed', 'buy-silo-spray', 'buy-silo-produce', 'buy-warehouse'] },
       { label: 'Sorting', skus: ['buy-sorter'] },
     ],
   },

@@ -2,7 +2,7 @@ import { m } from '../../paraglide/messages.js'
 import { CROP_NAME, cropVariety } from '../defs/crops.ts'
 import { Fruits, is } from '../defs/contracts.ts'
 import { tierOf, type VarietyId } from '../defs/varieties.ts'
-import { inWorld, sortVariety, sorterBase, sorterCells, type Barrel, type Coord, type Facing, type Furnace, type Grinder, type Infuser, type JamMachine, type Mill, type PotStill, type Refuel, type ResearchStation, type Sorter, type Tree } from './building.ts'
+import { inWorld, sortVariety, sorterBase, sorterCells, warehousePads, type Barrel, type Coord, type Facing, type Furnace, type Grinder, type Infuser, type JamMachine, type Mill, type PotStill, type Refuel, type ResearchStation, type Sorter, type Tree } from './building.ts'
 import { onCell, topIndex } from './drop.ts'
 import type { CropId, GrownCrop, JamCrop, MillRecipe, SensorKind, SkuId } from './ids.ts'
 import { DAY_SECONDS } from './clock.ts'
@@ -12,6 +12,8 @@ import {
   HANGAR_W,
   MILL_H,
   MILL_W,
+  WAREHOUSE_H,
+  WAREHOUSE_W,
   SILO_H,
   SILO_W,
   JAM_BUFFER,
@@ -23,6 +25,7 @@ import {
   INFUSE_IN,
   INFUSE_REAGENT,
   INFUSE_REAGENTS,
+  EXTRACT_SOIL_LITERS,
 } from '../defs/items.ts'
 import {
   caskName,
@@ -33,6 +36,7 @@ import {
   MUSHROOM_NAME,
   mushroomItem,
   REAGENT_NAME,
+  isTileSku,
   skuLabel,
   spiritName,
   stackable,
@@ -249,13 +253,32 @@ export function taskName(w: World, i: Intent): TaskName {
   }
 }
 
+function spokenBlocked(text: string): boolean {
+  return (
+    text === HAND_FULL ||
+    text === m.prompt_warehouse_no_produce() ||
+    text === m.prompt_need_dig() ||
+    text === m.prompt_paving_very_hard() ||
+    text === m.prompt_need_extract({ n: EXTRACT_SOIL_LITERS }) ||
+    text === m.prompt_fill_need_bucket({ name: m.names_building_pump() }) ||
+    text === m.prompt_fill_need_bucket({ name: m.names_building_well() }) ||
+    text === m.prompt_fill_need_bucket({ name: m.names_building_tap() })
+  )
+}
+
+function fillSourceName(cell: Cell): string {
+  if (cell.kind === 'pump') return m.names_building_pump()
+  if (cell.kind === 'well') return m.names_building_well()
+  return m.names_building_tap()
+}
+
 export function maybeSay(w: World, at: Coord, blocked: string): void {
-  if (blocked === HAND_FULL) {
-    w.say(HAND_FULL)
-    return
-  }
   if (usesLeftBlocked(w, at)) return
   if (emptyBucketBlocked(w, at)) return
+  if (spokenBlocked(blocked)) {
+    w.say(blocked)
+    return
+  }
   const action = primaryAct(w.cell(at))
   if (action === undefined) return
   if (w.act.hand.kind === 'empty') {
@@ -395,6 +418,7 @@ const DELETE_NAME: { readonly [K in string]?: () => string } = {
   jam: m.names_building_jam,
   freezer: m.names_building_freezer,
   hangar: m.names_building_hangar,
+  warehouse: m.names_building_warehouse,
   dispatch: m.names_sensor_dispatch,
   'silo-seed': m.names_building_silo_seed,
   'silo-spray': m.names_building_silo_spray,
@@ -441,6 +465,9 @@ export function deleteBuildingPrompt(w: World, at: Coord): Prompt {
   if (cell.kind === 'hangar') {
     const origin = { col: cell.base.col, row: cell.base.row }
     if (w.hangarStores(origin)) return { kind: 'blocked', text: m.prompt_cannot_demolish_stores() }
+  }
+  if (cell.kind === 'warehouse' && cell === w.warehouse) {
+    return { kind: 'blocked', text: m.prompt_cannot_demolish() }
   }
   const nameFn = DELETE_NAME[cell.kind]
   if (nameFn === undefined) {
@@ -558,13 +585,13 @@ export function readPrompt(w: World, at: Coord): Prompt {
       return readPromptHit(w, undefined)
     }
     if (w.money < w.skuPrice(w.act.place.id)) return { kind: 'blocked', text: m.prompt_cannot_afford() }
-    if (
-      w.act.place.id === 'buy-tile-paved' ||
-      w.act.place.id === 'buy-tile-brick' ||
-      w.act.place.id === 'buy-tile-cobble'
-    ) {
+    if (isTileSku(w.act.place.id)) {
       if (!inWorld(at, w.owned)) return { kind: 'blocked', text: NOT_OWNED }
-      if (!isPavingSite(w.cell(at))) return { kind: 'blocked', text: m.prompt_cannot_place() }
+      const site = w.cell(at)
+      if (site.kind === 'untilled' && site.ground === 'very-hard') {
+        return { kind: 'blocked', text: m.prompt_paving_very_hard() }
+      }
+      if (!isPavingSite(site)) return { kind: 'blocked', text: m.prompt_cannot_place() }
       return { kind: 'place', text: m.prompt_place({ name: placeLabel(w.act.place.id) }) }
     }
     if (w.act.place.id === 'buy-fence') {
@@ -587,6 +614,10 @@ export function readPrompt(w: World, at: Coord): Prompt {
     }
     if (w.act.place.id === 'buy-mill' || w.act.place.id === 'buy-infuser') {
       if (!squareSiteOk(w, at)) return { kind: 'blocked', text: m.prompt_cannot_place() }
+      return { kind: 'place', text: m.prompt_place({ name: placeLabel(w.act.place.id) }) }
+    }
+    if (w.act.place.id === 'buy-warehouse') {
+      if (!warehouseSiteOk(w, at)) return { kind: 'blocked', text: m.prompt_cannot_place() }
       return { kind: 'place', text: m.prompt_place({ name: placeLabel(w.act.place.id) }) }
     }
     if (w.act.place.id === 'buy-sorter') {
@@ -651,8 +682,8 @@ export function readPrompt(w: World, at: Coord): Prompt {
   if (cell.kind === 'silo-produce') return intent(m.names_building_silo_produce(), { act: 'chest', at })
   if (cell.kind === 'house') return intent(m.prompt_inventory(), { act: 'inventory' })
   if (cell.kind === 'warehouse') {
-    if (canConsign(w)) return intent(m.prompt_drop_off(), { act: 'consign' })
-    return { kind: 'blocked', text: m.names_building_warehouse() }
+    if (canConsign(w)) return intent(m.prompt_drop_off(), { act: 'consign', at })
+    return { kind: 'blocked', text: m.prompt_warehouse_no_produce() }
   }
   if (cell.kind === 'postbox') return intent(m.names_building_postbox(), { act: 'chest', at })
   if (onCell(w.drops, at).length > 0) {
@@ -793,11 +824,11 @@ export function readPrompt(w: World, at: Coord): Prompt {
     return { kind: 'blocked', text: sensorName(cell.kind) }
   }
   if (cell.kind === 'pump' || cell.kind === 'tap' || cell.kind === 'well') {
-    if (!fillable(w, at)) return { kind: 'blocked', text: m.prompt_no_water_grid({ name: m.names_building_tap() }) }
+    if (!fillable(w, at)) return { kind: 'blocked', text: m.prompt_no_water_grid({ name: fillSourceName(cell) }) }
     if (w.act.hand.kind === 'hold' && w.act.hand.item.kind === 'container') {
       return intent(m.prompt_fill(), { act: 'fill', at })
     }
-    return { kind: 'blocked', text: m.prompt_need_a({ name: m.names_container_bucket().toLowerCase() }) }
+    return { kind: 'blocked', text: m.prompt_fill_need_bucket({ name: fillSourceName(cell) }) }
   }
   if (cell.kind === 'untilled' && cell.cover.kind === 'mushroom') {
     const item = mushroomItem(cell.cover.id)
@@ -840,7 +871,8 @@ export function readPrompt(w: World, at: Coord): Prompt {
     }
     if (cell.kind === 'untilled' || cell.kind === 'empty' || cell.kind === 'rotten')
       return intent(m.prompt_dig(), { act: 'shovel', at })
-    if (cell.kind === 'growing' || cell.kind === 'ripe') return intent(m.prompt_dig_up_plant(), { act: 'shovel', at })
+    if (cell.kind === 'ripe') return { kind: 'blocked', text: m.prompt_hand_pick_fruits() }
+    if (cell.kind === 'growing') return intent(m.prompt_dig_up_plant(), { act: 'shovel', at })
     if (cell.kind === 'dead') return intent(m.prompt_dig_out_dead(), { act: 'shovel', at })
     return needSeeds(cell)
   }
@@ -865,6 +897,7 @@ export function readPrompt(w: World, at: Coord): Prompt {
       }
       return intent(m.prompt_plant({ name: cropLabel(w.act.hand.item.crop) }), { act: 'plant', at })
     }
+    if (cell.kind === 'untilled') return { kind: 'blocked', text: m.prompt_need_dig() }
     return needSeeds(cell)
   }
   if (w.act.hand.kind === 'hold' && w.act.hand.item.kind === 'container' && (isTilled(cell) || cell.kind === 'tree')) {
@@ -897,6 +930,7 @@ export function readPrompt(w: World, at: Coord): Prompt {
     return intent(m.prompt_pick_up(), { act: 'pickup', at })
   }
   if (w.canTend(at)) return intent(m.prompt_tend(), { act: 'tend', at })
+  if (cell.kind === 'infertile') return { kind: 'blocked', text: m.prompt_need_extract({ n: EXTRACT_SOIL_LITERS }) }
   if (w.act.hand.kind === 'empty' || isPlot(cell)) return intent(m.prompt_move_here(), { act: 'walk', at })
   return needSeeds(cell)
 }
@@ -934,6 +968,12 @@ export function squareSiteOk(w: World, at: Coord): boolean {
     }
   }
   return true
+}
+
+export function warehouseSiteOk(w: World, at: Coord): boolean {
+  if (!squareSiteOk(w, at)) return false
+  const base = { shape: 'rect' as const, col: at.col, row: at.row, w: WAREHOUSE_W, h: WAREHOUSE_H }
+  return warehousePads(base).every(p => placeSolidOk(w, p))
 }
 
 export function sorterSiteOk(w: World, at: Coord, facing: Facing): boolean {
@@ -1109,7 +1149,8 @@ export function compostLine(units: number, progress: number): string {
 }
 
 function needSeeds(cell: { kind: string }): Prompt {
-  return { kind: 'blocked', text: cell.kind === 'infertile' ? m.prompt_does_not_need_seeds() : m.prompt_need_seeds() }
+  if (cell.kind === 'infertile') return { kind: 'blocked', text: m.prompt_need_extract({ n: EXTRACT_SOIL_LITERS }) }
+  return { kind: 'blocked', text: m.prompt_need_seeds() }
 }
 
 function intent(text: string, i: Intent): Prompt {

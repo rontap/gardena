@@ -1,12 +1,12 @@
 # User-facing text
 
-The Concepts table is law. Read that table. How to write a player sentence: [[standards/lexicon]] **Player copy**. 
+The Concepts table is law. Read that table. How to write a player sentence: [[process/lexicon]] **Player copy**. 
 
-`lex.user` — Chat with the developer, [[standards/update-notes]], HUD, prompts, callouts, almanac, build, inspect. Not `src/` identifiers. Not vault notes — those stay [[standards/lexicon]].
+`lex.user` — Chat with the developer, [[process/update-notes]], HUD, prompts, callouts, almanac, build, inspect. Not `src/` identifiers. Not vault notes — those stay [[process/lexicon]].
 
-Authorship: [[agents/game-text-writer]]. Coder prefixes new or changed player strings with `<needs-game-text-writer>`. This agent rewrites them and strips the marker.
+Authorship: [[process/agents]] game-text-writer. Coder prefixes new or changed player strings with `<needs-game-text-writer>`. This agent rewrites them and strips the marker.
 
-No row → no name. Plain English, or mark with `<need-help>`. [[canon]]
+No row → no name. Plain English, or mark with `<need-help>`. [[process/canon]]
 
 Titles of things you can buy, hold, or place: `skuLabel` / catalog `title`. Do not synonymize. This table is the overloaded words those sources do not pin.
 
@@ -66,6 +66,10 @@ Titles of things you can buy, hold, or place: `skuLabel` / catalog `title`. Do n
 | grafting skill                             | `<need-help>`                                                                                                |                                                           |
 | specialty skill                            | `<need-help>`                                                                                                |                                                           |
 | harvest ripe annual                        | Harvest                                                                                                      | pick (Harvest sensor body may say ready to pick)          |
+| shovel on a ripe plant                     | I need to use my hand to pick up fruits                                                                      | Dig up plant                                              |
+| expansion lens                             | Expansion                                                                                                    | expand view, land buy                                     |
+| reputation hover                           | Falls at the end of a day when no contract was accepted. Completing a contract raises it; more stars raise it more. | decay, idle loss                                          |
+| cheat add tree suite                       | Add tree suite                                                                                               | starter kit, tree pack                                    |
 | shovel a tree                              | Dig                                                                                                          | harvest, uproot                                           |
 | plant a tree seed                          | Plant {Apple\|Apricot\|Cherry\|Olive}                                                                        | sow a tree                                                |
 | sow grass                                  | Sow grass                                                                                                    | plant grass                                               |
@@ -73,7 +77,11 @@ Titles of things you can buy, hold, or place: `skuLabel` / catalog `title`. Do n
 | shovel a weed                              | Dig                                                                                                          | spray                                                     |
 | spray a plot                               | Spray                                                                                                        | herbicide, apply                                          |
 | fill a bucket at a source or tap           | Fill                                                                                                         | scoop, collect                                            |
-| no container                               | Need a bucket                                                                                                | Need a can                                                |
+| no container at Pump, Well or Tap          | I need a bucket to use {Pump\|Well\|Tap} to fill water                                                       | Need a bucket, Need a can                                 |
+| empty or wrong hand at Produce Warehouse   | I don't have produce in my hand I can sell here                                                              | Drop off (that is the legal hand)                         |
+| seeds on untilled ground                   | I need to Dig this ground first                                                                              | Need seeds                                                |
+| Infertile soil without enough Extract      | I need {n} L of Extract to make this Infertile soil into ground I can Dig                                    | Does not need seeds                                       |
+| paving on Very hard soil                   | Cannot place on Very hard soil                                                                               | Cannot place here                                         |
 | walk                                       | Move here                                                                                                    | go, walk here                                             |
 | place a SKU                                | Place {skuLabel}                                                                                             | build, spawn, drop                                        |
 | demolish a placed thing                    | Demolish {skuLabel}                                                                                          | delete, remove, destroy                                   |
@@ -200,14 +208,14 @@ Titles of things you can buy, hold, or place: `skuLabel` / catalog `title`. Do n
 | legal item in hand at a Refueling station  | Fill                                                                                                         | load, feed, dump                                          |
 | Refueling station hover, units and fuel    | {units}/{cap} units, {store}/{storeCap} L                                                                    | tank, level, stock, filling                               |
 | named stop list                            | route                                                                                                        | path, schedule                                            |
-| the route dock and its rail item           | Vehicle automation                                                                                           | dispatch, routing, logistics, fleet                       |
+| the route dock and its rail item           | Automation                                                                                                   | Vehicle automation, dispatch, routing, logistics, fleet   |
 | sensor that sends a vehicle out            | Vehicle dispatcher                                                                                           | dispatcher, spawner, caller                               |
 | what a route sends out                     | Deploy                                                                                                       | dispatch, spawn, launch                                   |
 | bringing a deployed vehicle home           | Send back to the hangar                                                                                      | recall, retire, despawn, return to depot (no depot here)  |
 | automated vehicle, moving                  | Heading to {n}                                                                                               | en route, travelling, in transit                          |
 | automated vehicle, not moving              | Stopped                                                                                                      | idle, halted, waiting                                     |
 | automated vehicle, empty tank              | Out of fuel                                                                                                  | dry, stranded                                             |
-| how wide the boom reaches                  | Boom 3 / Boom 5                                                                                              | width, span, swath                                        |
+| how wide the boom reaches                  | Boom 1 / Boom 3                                                                                              | Boom 5, width, span, swath                                |
 | family screen                              | Family                                                                                                       | skills menu                                               |
 | player member                              | You                                                                                                          | player                                                    |
 | player role                                | Gardener                                                                                                     | farmer                                                    |
@@ -225,7 +233,7 @@ Titles of things you can buy, hold, or place: `skuLabel` / catalog `title`. Do n
 | expand plate                               | Expand                                                                                                       | Buy land                                                  |
 | research in flight                         | Researching {name}                                                                                           | researching as a noun, tech tree                          |
 | almanac                                    | Almanac                                                                                                      | encyclopedia, help, wiki                                  |
-| almanac tabs                               | Seeds / Trees / Utility / Sensors / Automation / Water systems / Building / Game concepts                    |                                                           |
+| almanac tabs                               | Fruits / Tools & Utility / Water / Machines / Vehicles / Sensors / Game concepts / Miscellaneous             |                                                           |
 | almanac Infusion concept                   | Infusion                                                                                                     | flavouring, spice                                         |
 | build tabs                                 | Tools / Water / Automation / Vehicles / Storage / Sensors / Decorative                                       | Land, store (store is Seed silo / Additive store)         |
 | build                                      | Build                                                                                                        | construction                                              |
@@ -320,6 +328,7 @@ Titles of things you can buy, hold, or place: `skuLabel` / catalog `title`. Do n
 | illegal demolish site                      | Cannot demolish here                                                                                         | Cannot delete here                                        |
 | fence site                                 | Fences need untilled ground                                                                                  |                                                           |
 | already fenced                             | Already fenced                                                                                               |                                                           |
+| paving / fence / pipe drag run             | {n} {name} · {cost} / {n} Wooden fence · {cost} / {n} pipe · {cost}                                          |                                                           |
 | seed silo at cap                           | Seed silo full                                                                                               |                                                           |
 | additive store at cap                      | Additive store full                                                                                          |                                                           |
 | saturation of a stall good                 | Maximum Market Impact                                                                                        | floor, backpressure, dump                                 |
@@ -337,7 +346,7 @@ Titles of things you can buy, hold, or place: `skuLabel` / catalog `title`. Do n
 
 ## Chrome
 
-Rail left: **Build** **Research** **Market** **Contracts** **Vehicle automation** **Lens** **Family**. **Contracts** and **Vehicle automation** appear only once their research is done. Then **Demolish** while Build is open or something is armed, and **Cancel** only while something is on the cursor.
+Rail left: **Build** **Research** **Market** **Contracts** **Automation** **Lens** **Family**. **Contracts** and **Automation** appear only once their research is done. Then **Demolish** while Build is open or something is armed, and **Cancel** only while something is on the cursor.
 
 Rail top: **Gardena**, Coin, **Day {n} · {phase}**, weather glyphs, **Multiplayer**, **Almanac**, **Cheat**, **Pause**/**Resume**, **Gear**.
 
@@ -347,7 +356,7 @@ Almanac Overview pages may define a word on first use. They still may not say: g
 
 ## Update notes
 
-Line shape [[standards/update-notes]]. Subject names come from this table / `skuLabel`. `{what it does}` is player register [[standards/lexicon]] `lex.copy`. No required verb or type token.
+Line shape [[process/update-notes]]. Subject names come from this table / `skuLabel`. `{what it does}` is player register [[process/lexicon]] `lex.copy`. No required verb or type token.
 
 # Read Check
 If you have read this document in full, when answering, acknowledge it as "user-facing-text is read in full" otherwise your work will be automatically void because law text was not read.

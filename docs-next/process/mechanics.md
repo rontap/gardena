@@ -1,6 +1,6 @@
 # New mechanics
 
-Standard. How a mechanic is added so the next reader finds it without opening `world.ts`. [[canon]] is coding law; this note is where a mechanic's parts go and why. Module map: [[architecture/modules]].
+Standard. How a mechanic is added so the next reader finds it without opening `world.ts`. [[process/canon]] is coding law; this note is where a mechanic's parts go and why. Module map: [[code-map]].
 
 ## The test
 
@@ -28,7 +28,7 @@ Push each rule down until it cannot go lower. A rule one layer too high is invis
 Answer four questions in the mechanic's note, not in code.
 
 1. **What holds the state?** A class in `sim/`. Not a `World.<thing>s` field, not a `Map` on `World` keyed by coordinate. `World` may index instances it does not own — that is `track()` — but the instance is the owner.
-2. **Where is the number?** `defs/`. Tagged preference, tuned-to, or derived — [[standards/docs]]. A number in `sim/` is a number the balancer cannot find.
+2. **Where is the number?** `defs/`. Tagged preference, tuned-to, or derived — [[process/docs]]. A number in `sim/` is a number the balancer cannot find.
 3. **Who else asks about it?** A field on the class. Never a list of kinds at the call site — see **Asking**.
 4. **When does it change?** Its own method. Never a new arm in an existing ladder — see **Changing**.
 
@@ -64,8 +64,6 @@ class Cooler extends Machine {
 
 That class is already solid, already indexed, already a valid vehicle pad, already carries a wire port, already refuses items it has no `accept` for. Nothing else in `src/` mentions it.
 
-Current chains and the cut that removes them: [[plans/2.4.1-dispatch]].
-
 ## Changing
 
 State changes in one of three places, in this order of preference.
@@ -86,7 +84,7 @@ Mechanics meet through a funnel, never by importing each other.
 
 **Capability fields** are the second funnel. Fertilizer does not know about the furnace; both answer `pads`.
 
-**Signals** are the third. A sensor does not know what it is wired to; it reads `ports` — [[mechanics/sensors]].
+**Signals** are the third. A sensor does not know what it is wired to; it reads `ports` — [[systems/signals]].
 
 When a new mechanic needs to influence an old one, look for the funnel first. Build a new one only when the note can say what it folds and who may contribute. Two mechanics importing each other is the failure this section exists to prevent.
 
@@ -97,11 +95,11 @@ A new machine names itself in ids, the class, defs (SKU, gate, numbers, catalog)
 - No new arm in an existing `kind ===` ladder. Add a field, or a method.
 - No number outside `defs/`.
 - No mechanic state on `World`. `World` may index; it does not own.
-- No mechanic in `world.ts`. New mechanic → new `sim/<name>.ts` — [[architecture/modules]].
+- No mechanic in `world.ts`. New mechanic → new `sim/<name>.ts` — [[code-map]].
 - Player copy stays in `look.ts` / `prompt.ts` / `ui`. Art stays in `view`. A sim class holds neither.
 - No `sim/index.ts`. Import the module, not a barrel.
-- Every mechanic gets a note in `docs/mechanics/`, linked from [[mechanics/_index]], with named invariants and its ids in that note's table.
-- Tests are named for the invariant they defend, one `describe` per id — [[standards/testing]].
+- Every mechanic gets a page in `docs-next/features/`, linked from [[features/_index]], with named invariants and its ids in that page's table.
+- Tests are named for the invariant they defend, one `describe` per id — [[process/testing]].
 
 ## Invariants
 

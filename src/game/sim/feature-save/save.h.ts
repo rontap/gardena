@@ -169,7 +169,7 @@ export type SaveVehicle =
       id: VehicleId
       fuel: number
       hitch: TrailerId | 'none'
-      boom: 3 | 5
+      boom: 1 | 3
       working: number
       pose:
         | { kind: 'stored'; hangar: Coord }

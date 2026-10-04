@@ -458,6 +458,7 @@ export function itemInner(item: Face): string {
   if (item.kind === 'silo-seed') return svgInner(itemSiloSeed)
   if (item.kind === 'silo-spray') return svgInner(itemSiloSpray)
   if (item.kind === 'silo-produce') return svgInner(itemSiloProduce)
+  if (item.kind === 'warehouse') return WAREHOUSE
   if (item.kind === 'lever') return stageOnly(itemLever, 'off')
   if (item.kind === 'button') return stageOnly(itemButton, 'off')
   if (item.kind === 'lamp') return stageOnly(itemLamp, 'off')
@@ -564,6 +565,7 @@ export function skuInner(id: SkuId): string {
   if (id === 'buy-silo-seed') return itemInner({ kind: 'silo-seed' })
   if (id === 'buy-silo-spray') return itemInner({ kind: 'silo-spray' })
   if (id === 'buy-silo-produce') return itemInner({ kind: 'silo-produce' })
+  if (id === 'buy-warehouse') return itemInner({ kind: 'warehouse' })
   return itemInner(skuItem(id))
 }
 

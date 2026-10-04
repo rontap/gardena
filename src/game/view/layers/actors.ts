@@ -1,6 +1,5 @@
 import { Container } from 'pixi.js'
-import { TRAILER_LEN } from '../../defs/items.ts'
-import { hitchP, trailerCenter, wrapHeading } from '../../sim/feature-vehicles/vehicle.ts'
+import { hitchP, trailerCenter, trailerRear, wrapHeading } from '../../sim/feature-vehicles/vehicle.ts'
 import type { SeatId, World } from '../../sim/world.ts'
 import type { VehicleId } from '../../sim/ids.ts'
 import type { Item } from '../../sim/item.ts'
@@ -121,13 +120,11 @@ export class ActorsLayer {
           body.position.set(c.x * TILE, c.y * TILE)
           body.rotation = t.pose.heading
           const rake = this.pool.take(atlasTex('trailer-rake'))
-          const sc = v.boom / 5
-          const rx = c.x - (TRAILER_LEN / 2) * Math.cos(t.pose.heading)
-          const ry = c.y - (TRAILER_LEN / 2) * Math.sin(t.pose.heading)
-          rake.anchor.set(0, 0.5)
-          rake.position.set(rx * TILE, ry * TILE)
+          const rear = trailerRear(p, t.pose.heading)
+          rake.anchor.set(0.5, 0)
+          rake.position.set(rear.x * TILE, rear.y * TILE)
           rake.rotation = t.pose.heading + Math.PI / 2
-          rake.scale.set(sc, 1)
+          rake.scale.set(v.boom / 3, 1)
         }
       }
       const veh = this.pool.take(atlasTex(v.kind === 'tractor' ? 'tractor' : 'quad'))

@@ -15,7 +15,7 @@ import {
   MILL_WORK,
 } from '../src/game/defs/items.ts'
 import { qualityMul } from '../src/game/defs/varieties.ts'
-import { PAD } from '../src/game/sim/building.ts'
+import { PAD, WAREHOUSE_BASE } from '../src/game/sim/building.ts'
 import { REP_DONE } from '../src/game/sim/feature-contracts/market.ts'
 import { DT_MAX } from '../src/game/sim/world.ts'
 import { gotoPlay } from './helpers.ts'
@@ -369,7 +369,7 @@ test('contract complete uses infused reputation fraction', async ({ page }) => {
   test.setTimeout(60_000)
   await gotoPlay(page)
   await viewReady(page)
-  await page.evaluate(pad => {
+  await page.evaluate(([pad, warehouse]) => {
     const w = (
       window as unknown as {
         __world?: {
@@ -382,7 +382,7 @@ test('contract complete uses infused reputation fraction', async ({ page }) => {
             }[]
           }
           seats: { actor: { x: number; y: number }; hand: unknown }[]
-          enqueue: (i: { act: string }) => void
+          enqueue: (i: { act: string; at: { col: number; row: number } }) => void
         }
       }
     ).__world
@@ -415,8 +415,8 @@ test('contract complete uses infused reputation fraction', async ({ page }) => {
       kind: 'hold',
       item: { kind: 'jam', crop: 'grape', variety: 'base', quality: 0, count: 4, unitSale: 72, infused: true },
     }
-    w.enqueue({ act: 'consign' })
-  }, PAD)
+    w.enqueue({ act: 'consign', at: warehouse })
+  }, [PAD, { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row }] as const)
   await drain(page)
   const snap = await readWorld<{ n: number; rep: number }>(
     page,

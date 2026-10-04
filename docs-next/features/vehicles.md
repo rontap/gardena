@@ -1,6 +1,6 @@
 # Vehicles
 
-Code: `feature-vehicles/vehicle.ts` (driving, boom, loading, routes), `feature-vehicles/pick.ts` (what a route stop moves), `feature-vehicles/vehicle.h.ts` (types), `ui/hangar.tsx`, `ui/vehicle.tsx` (parked vehicle), `ui/feature-vehicles/automation.tsx` (**Vehicle automation**), the driving buttons in `App.tsx`; see [[code-map]].
+Code: `feature-vehicles/vehicle.ts` (driving, boom, loading, routes), `feature-vehicles/pick.ts` (what a route stop moves), `feature-vehicles/vehicle.h.ts` (types), `ui/hangar.tsx`, `ui/vehicle.tsx` (parked vehicle), `ui/feature-vehicles/automation.tsx` (**Automation**), the driving buttons in `App.tsx`; see [[code-map]].
 Unlocked: `unlock-vehicles` (hangar, Quad, Tractor, trailers), `unlock-silos` (field silos), `unlock-dispatch` (routes, Traffic light, Refueling station, Vehicle dispatcher) ([[features/research]]).
 
 ## Purpose
@@ -20,7 +20,7 @@ The kinds, prices, capacities and what each trailer does to a plot are on [[item
 | parked | on the field | none | false |
 | automated | on the field | none | true |
 
-A trailer is either stored in a hangar or attached to one Tractor; it is never on the field alone. A Tractor keeps its boom width (3 or 5) when a trailer is changed. `TRAILER_CAP` is the only limit on trailer cargo.
+A trailer is either stored in a hangar or attached to one Tractor; it is never on the field alone. A Tractor keeps its boom width (1 or 3) when a trailer is changed. `TRAILER_CAP` is the only limit on trailer cargo.
 
 ### Hangar
 
@@ -55,7 +55,7 @@ The vehicle is steered like a tank: W forward, S reverse, A and D turn, at a rat
 
 A step that would leave owned land is not taken. Each rank of `driving-classes` raises top speed and acceleration by 5% and lowers fuel use by 5% ([[features/family]]).
 
-While driving, the gardener rides at the vehicle's position, and a gardener's job list stays empty. The driving buttons: **Disembark**; **Dock**, only on a hangar pad; **Unload** and **Load**, only with cargo, stopped on a loading spot; and on a Tractor, **Boom 3** / **Boom 5**.
+While driving, the gardener rides at the vehicle's position, and a gardener's job list stays empty. The driving buttons: **Disembark**; **Dock**, only on a hangar pad; **Unload** and **Load**, only with cargo, stopped on a loading spot; and on a Tractor, **Boom 1** / **Boom 3**.
 
 ### Fuel
 
@@ -63,7 +63,7 @@ Fuel is a share of a full tank, `FUEL_LITERS` litres. It is used only while the 
 
 ### Boom
 
-A Tractor's trailer works the tiles under its boom: a strip `boom` tiles wide and `BOOM_LONG` long, centred on the hitch behind the Tractor and turned with the trailer (`boomHits`). It works only while the Tractor is driven or automated, moving forward, and not turning; reversing or steering works nothing. Each tile is worked once as the boom passes it (seeding, spraying or harvesting, [[items/other/trailers]]); a tree is worked once at its origin tile.
+A Tractor's trailer works the tiles under its boom: a strip `boom` tiles wide (`1` or `3`) and `BOOM_LONG` long, centred on the rear of the trailer (`trailerRear`) and turned with the trailer (`boomHits`). A new Tractor starts at width 3. The rake art sits at `trailerRear` with Pixi `anchor` `(0.5, 0)` so the bar is centered on the trailer and the tines hang away from the body, scaled `boom / 3` on a 3-tile drawing. It works only while the Tractor is driven or automated, moving forward, and not turning; reversing or steering works nothing. Each tile is worked once as the boom passes it (seeding, spraying or harvesting, [[items/other/trailers]]); a tree is worked once at its origin tile.
 
 While the boom changed at least one tile in the last `BOOM_WORK_SECONDS`, the Tractor's top speed is × `BOOM_WORK_MUL`. Passing over tiles it cannot work, for example with an empty hopper, does not slow it.
 
@@ -77,7 +77,7 @@ A parked vehicle's cargo can also be swapped by hand: click a parked Quad for it
 
 ### Routes
 
-After `unlock-dispatch`, **Vehicle automation** on the left rail lists routes (`World.routes`). A new game has one empty **Route 1**; **New route** adds **Route {n}**, double-click renames, **Delete route** removes one (refused while any of its vehicles is on the field: **Send its vehicles back first.**).
+After `unlock-dispatch`, **Automation** ([[shell]]) lists routes (`World.routes`). A new game has one empty **Route 1**; **New route** adds **Route {n}**, double-click renames, **Delete route** removes one (refused while any of its vehicles is on the field: **Send its vehicles back first.**).
 
 A route has:
 
@@ -93,7 +93,7 @@ A route has:
 
   Stops can be dragged to another position in the list, or moved to another tile. A load or unload moves nothing if nothing matches, and the vehicle still continues. Demolishing a building removes the stops on its spots.
 - **What a stop takes** (load and unload only): **Anything**, or narrowed step by step to a kind (**Seeds**, **Fruit**, **Produce**, **Alcohol**, **Compostable**, **Tools**, **Other**), then one good, then one variety (`Pick`). The editor offers only what that building's side handles (`padGoods`) and fixes a step that has one option. The pick only narrows; the building's accept rule still decides.
-- **Vehicle**: a Quad, or a Tractor with a trailer kind or **No trailer** and **Boom 3** / **Boom 5** (`Route.deploy`).
+- **Vehicle**: a Quad, or a Tractor with a trailer kind or **No trailer** and **Boom 1** / **Boom 3** (`Route.deploy`).
 - **After the last stop**: **Loop again**, or **Send back to the hangar**, which stores the vehicle in the nearest hangar at once.
 
 **Deploy** on a route takes the first hangar that stores the named vehicle (and the named trailer, in the same hangar) and sends it out unmanned from that hangar's pad; the reason it cannot shows instead: **Add a stop first.**, **No Quad stored in a hangar.**, **No Tractor stored in a hangar.**, **No hangar stores a Tractor and a {trailer} together.** **Out on this route** lists its vehicles with **Heading to {n}**, **Stopped** or **Out of fuel**, and **Send back to the hangar** stores one in the nearest hangar at once. 
@@ -107,7 +107,7 @@ An automated vehicle drives itself toward the current stop: it turns in place un
 - Hangar panel: stored vehicles and trailers, with state **Stored**, **Driven**, **Automated**, **Deployed**, **Attached**; the buy buttons, **Deploy**, **Automate**, **Refill all**.
 - Driving: the dash with fuel (**F: {pct}%**), speed (**V: {n} km/h**), steering, and the cargo; the driving buttons above.
 - Parked vehicle panel: its slots or trailer, and **Embark**.
-- **Vehicle automation** dock: routes, stops, picks, the vehicle, the end, the vehicles out. Hovering the map with a route open shows **Add stop here**, **Add load here**, **Add unload here**, **Add wait here**, **Add refuel here**.
+- **Automation** dock: routes, stops, picks, the vehicle, the end, the vehicles out. Hovering the map with a route open shows **Add stop here**, **Add load here**, **Add unload here**, **Add wait here**, **Add refuel here**.
 - Map: while driving, or with the **Vehicle interactions** view on (after `unlock-vehicles`, [[shell]]), hangar and silo pads and every loading spot are drawn as arrows, dimmed where the current vehicle cannot use them. The camera follows the vehicle being driven.
 - Command Center: an empty tank on a vehicle is a red row.
 
@@ -121,7 +121,7 @@ Saved: every vehicle (kind, fuel, pose, slots, or hitch, boom and `working`, rou
 
 ## Art
 
-`prop-quad.svg`, `prop-tractor.svg` (group `hat`, tinted per driver), `prop-trailer-{seed,spray,harvest}.svg`, `prop-trailer-rake.svg` (the boom, drawn 5 tiles wide and scaled to the width), `prop-hangar.svg`; dashes `ui-dash-quad.svg`, `ui-dash-tractor.svg`; spot arrows `ui-pad-drop.svg`, `ui-pad-take.svg`, `ui-pad-refuel.svg`, `ui-hangar-return.svg`. A moving Tractor shows `exhaust` ([[art/vfx]]).
+`prop-quad.svg`, `prop-tractor.svg` (group `hat`, tinted per driver), `prop-trailer-{seed,spray,harvest}.svg`, `prop-trailer-rake.svg` (the boom, drawn 3 tiles wide and scaled `boom / 3`), `prop-hangar.svg`; dashes `ui-dash-quad.svg`, `ui-dash-tractor.svg`; spot arrows `ui-pad-drop.svg`, `ui-pad-take.svg`, `ui-pad-refuel.svg`, `ui-hangar-return.svg`. A moving Tractor shows `exhaust` ([[art/vfx]]).
 
 ## Invariants
 

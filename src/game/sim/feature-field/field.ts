@@ -329,6 +329,7 @@ export function sproutGrass(w: World): boolean {
     const at = { col, row }
     const c = w.cell(at)
     if (c.kind !== 'untilled' || c.ground === 'very-hard' || c.cover.kind !== 'bare') continue
+    if (w.pavingAt(at) !== 'none') continue
     if (onCell(w.drops, at).length > 0) continue
     const variant = Math.floor(grass.at(col, row, w.bigTicks) * 3) as 0 | 1 | 2
     w.setCell(at, { kind: 'untilled', ground: c.ground, hardness: c.hardness, cover: { kind: 'grass', variant } })

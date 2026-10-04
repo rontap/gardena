@@ -6,7 +6,7 @@
 | pulled by | a Tractor ([[items/other/vehicles]]) |
 | code | `Trailer` in `feature-vehicles/vehicle.h.ts`, `boomCell` in `vehicle.ts` |
 
-A trailer loads and unloads at building loading spots that handle its items ([[systems/building-io]]). It works the plots under its boom while the Tractor moves forward without steering. **Width 3** or **Width 5** (`boom`) sets how many tiles across it covers.
+A trailer loads and unloads at building loading spots that handle its items ([[systems/building-io]]). It works the plots under its boom while the Tractor moves forward without steering. Boom width is on [[features/vehicles]].
 
 ## Kinds
 

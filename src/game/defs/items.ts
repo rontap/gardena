@@ -150,6 +150,7 @@ export const INFUSE_REAGENTS: { readonly [K in Infusable['kind']]: readonly [Rea
 }
 export const EXTRACT_BAG_LITERS = 5
 export const EXTRACT_POUR = 1
+export const EXTRACT_SOIL_LITERS = 2
 export const EXTRACT_WORK = 0.6
 export const EXTRACT_GROWTH = 0.2
 export const EXTRACT_SECONDS = 40
@@ -244,6 +245,9 @@ export const BOOM_WORK_MUL = 0.5
 export const SILO_SEED_PRICE = 40
 export const SILO_SPRAY_PRICE = 40
 export const SILO_PRODUCE_PRICE = 40
+export const WAREHOUSE_PRICE = 65
+export const WAREHOUSE_W = 2
+export const WAREHOUSE_H = 2
 
 export const LEVER_PRICE = 3
 export const BUTTON_PRICE = 3

@@ -185,7 +185,7 @@ test('Enter embark/disembark; boom toggle paints rake width', async ({ page }) =
           buyTrailer: (at: { col: number; row: number }, k: string) => void
           deploy: (id: number, at: { col: number; row: number }, hitch: number | 'none') => void
           seats: { actor: { x: number; y: number } }[]
-          vehicles: { pose: Pose; boom?: 3 | 5 }[]
+          vehicles: { pose: Pose; boom?: 1 | 3 }[]
         }
       }
     ).__world
@@ -200,9 +200,9 @@ test('Enter embark/disembark; boom toggle paints rake width', async ({ page }) =
     const p = await poseOf(page)
     return p.kind === 'field' && p.driver === 0
   }).toBe(true)
-  await expect(page.getByRole('button', { name: 'Boom 5' })).toBeVisible()
-  await page.getByRole('button', { name: 'Boom 5' }).click()
   await expect(page.getByRole('button', { name: 'Boom 3' })).toBeVisible()
+  await page.getByRole('button', { name: 'Boom 3' }).click()
+  await expect(page.getByRole('button', { name: 'Boom 1' })).toBeVisible()
   await page.keyboard.press('Enter')
   await expect.poll(async () => {
     const p = await poseOf(page)

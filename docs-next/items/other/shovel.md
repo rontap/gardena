@@ -8,7 +8,7 @@
 | obtained from | see grades |
 | sold at | not sold |
 
-The tool for tilling and for digging things out of plots. Every new seat starts with a Shovel in hand.
+The tool for tilling and for digging things out of plots.
 
 ## Grades
 
@@ -20,7 +20,7 @@ Values from `SHOVELS` in `defs/items.ts`.
 | uses | 60 | 120 | 480 |
 | work seconds | 1 | 0.7 | 0.3 |
 | shop | `buy-shovel`, from the start | `buy-better-shovel`, after `unlock-hardened-tools` | not sold |
-| other sources | every new seat's hand | a Common burrow | contract prize (`tool` cell); a Rare burrow, with 20% of its uses |
+| other sources | — | a Common burrow | contract prize (`tool` cell); a Rare burrow, with 20% of its uses |
 
 All three grades do the same actions; they differ only in uses and work seconds.
 
@@ -31,7 +31,8 @@ All three grades do the same actions; they differ only in uses and work seconds.
 | untilled soft ground | tilled plot | 1 |
 | untilled hard ground | tilled plot | 2; refused (**Cannot dig**) with fewer left |
 | very hard ground | nothing; needs a [[items/other/pickaxe]] | — |
-| growing or ripe plant | one seed of that crop, variety and quality drops; plot empty | 1 |
+| growing plant | one seed of that crop, variety and quality drops; plot empty | 1 |
+| ripe plant | refused (**I need to use my hand to pick up fruits**) | — |
 | dead plant, Rotten produce | plot empty | 1 |
 | weed | plot empty, weed chance −0.3 ([[features/weeds]]) | 1 |
 | tree | tree removed; its tree seed drops | 1 |

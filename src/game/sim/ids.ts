@@ -246,6 +246,7 @@ export type SkuId =
   | 'buy-silo-seed'
   | 'buy-silo-spray'
   | 'buy-silo-produce'
+  | 'buy-warehouse'
   | 'buy-lever'
   | 'buy-button'
   | 'buy-lamp'

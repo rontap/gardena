@@ -41,6 +41,7 @@ export class WorldView {
   edit: RouteEdit
   pendingPipe: Edge[] = []
   pendingFence: Coord[] = []
+  pendingPave: Coord[] = []
   private hideVerts: { col: number; row: number }[] = []
   private hoverAoe: ReturnType<typeof hoverSprinkler>
   private ptr: { x: number; y: number } | undefined
@@ -131,6 +132,11 @@ export class WorldView {
     this.patch('pipes')
   }
 
+  setPendingPave(cells: Coord[]): void {
+    this.pendingPave = cells
+    this.patch('overlay')
+  }
+
   setHover(wx: number, wy: number, place: Place): void {
     this.ptr = { x: wx, y: wy }
     this.hoverAoe = place.kind === 'none' ? hoverSprinkler(this.world, wx, wy) : undefined
@@ -206,7 +212,7 @@ export class WorldView {
       this.plots.patch(world)
       this.props.patch(world)
       this.pipes.patch(world, this.lens, place, this.hideVerts, this.pendingFence)
-      this.overlay.patch(world, this.lens, this.edit, place, this.hoverAoe, this.ptr)
+      this.overlay.patch(world, this.lens, this.edit, place, this.hoverAoe, this.ptr, this.pendingPave)
       this.actors.patch(world)
       this.onPipeLoc?.()
     }
@@ -214,7 +220,7 @@ export class WorldView {
       this.pipes.patch(world, this.lens, place, this.hideVerts, this.pendingFence)
     }
     if (kind === 'overlay') {
-      this.overlay.patch(world, this.lens, this.edit, place, this.hoverAoe, this.ptr)
+      this.overlay.patch(world, this.lens, this.edit, place, this.hoverAoe, this.ptr, this.pendingPave)
     }
   }
 

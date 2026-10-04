@@ -31,8 +31,6 @@ A stack holds at most `stackMax`: `STACK_MAX` for raw items, `STACK_MAX_CRAFTED`
 
 Each seat has one hand slot. Picking up, harvesting and taking from a store put the item in the hand. If the hand holds a different item, a pick-up from a plot is refused with a speech line; a pick-up from the ground swaps the hand item with the ground item. A pick-up of a stackable item merges up to the stack limit and leaves the rest.
 
-A new solo game starts with a shovel in the hand. A joining guest also starts with a shovel.
-
 ### Inventory
 
 Each seat has an inventory of 16 slots. It is opened with **Inventory** at the house: the gardener walks to the door (`DOOR`) and the inventory panel opens. Clicking a slot swaps it with the hand (`swap`). Empty slots are moved to the end after each change.
@@ -62,7 +60,7 @@ The field silos for vehicles (Seeding silo, Additive silo, Produce silo) use the
 
 | tool | used for |
 |---|---|
-| shovel | till, dig up plants and dead plants, dig weeds, dig trees and burrows |
+| shovel | till, dig up growing plants and dead plants, dig weeds, dig trees and burrows ([[items/other/shovel]]) |
 | pickaxe | mine rock and very hard soil |
 | axe | chop a grown tree |
 | bucket | water plots and trees |

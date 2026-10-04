@@ -56,7 +56,7 @@ export type Intent =
   | { act: 'compost'; at: Coord }
   | { act: 'harvest'; at: Coord }
   | { act: 'fill'; at: Coord }
-  | { act: 'consign' }
+  | { act: 'consign'; at: Coord }
   | { act: 'pickup'; at: Coord }
   | { act: 'drop'; at: Coord }
   | { act: 'inventory' }
@@ -234,6 +234,7 @@ export type Hydrate = {
   wires: Wire[]
   valveHold: ValveHold[]
   hangars: Hangar[]
+  warehouses: Warehouse[]
   seedSilos: SiloSeed[]
   spraySilos: SiloSpray[]
   produceSilos: SiloProduce[]

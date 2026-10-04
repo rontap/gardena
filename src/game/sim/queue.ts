@@ -2,7 +2,7 @@ import { BURROW_MUL } from '../defs/burrow.ts'
 import { TEND_WORK } from '../defs/skills.ts'
 import { DIG_HARD_SPAN, EXTRACT_WORK, GRAFT_WORK, SPRAY_WORK } from '../defs/items.ts'
 import { m } from '../../paraglide/messages.js'
-import { PAD, DOOR, occupiedCells, type Base, type Coord, type ChunkId, type Pump, type Tap, type Well } from './building.ts'
+import { DOOR, occupiedCells, warehousePads, type Base, type Coord, type ChunkId, type Pump, type Tap, type Well } from './building.ts'
 import { SOURCE, TAP_RATE } from './water.ts'
 import { flipLever, pressButton } from './sensor.ts'
 import { type Edge } from './pipe.ts'
@@ -31,7 +31,11 @@ export function dest(i: Intent, world: World): Coord {
     if ('base' in c) return destOrigin(c, world.owned)
     return { ...i.at }
   }
-  if (i.act === 'consign') return { ...PAD }
+  if (i.act === 'consign') {
+    const c = world.cell(i.at)
+    if (c.kind === 'warehouse') return { ...warehousePads(c.base)[0] }
+    return { ...i.at }
+  }
   if (i.act === 'inventory') return { ...DOOR }
   if (i.act === 'toggle') return i.at
   if (i.act === 'vehicle' || i.act === 'embark') {

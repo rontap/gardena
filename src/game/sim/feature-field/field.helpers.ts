@@ -12,6 +12,7 @@ import {
   EXTRACT_POUR,
   EXTRACT_SEASON,
   EXTRACT_SECONDS,
+  EXTRACT_SOIL_LITERS,
   NEIGHBOUR_REACH,
 } from '../../defs/items.ts'
 import { experiencedTier } from '../../defs/skills.ts'
@@ -248,6 +249,7 @@ export function canShovel(w: World, at: Coord): boolean {
   if (c.kind === 'untilled' && c.cover.kind === 'mushroom') return false
   if (c.kind === 'untilled' && c.ground === 'very-hard') return false
   if (c.kind === 'untilled' && c.ground === 'hard') return w.act.hand.item.usesLeft >= 2
+  if (c.kind === 'ripe') return false
   return true
 }
 
@@ -268,7 +270,7 @@ export function doShovel(w: World, at: Coord): boolean {
     w.cue({ kind: 'burrow' })
     return true
   }
-  if (c.kind === 'growing' || c.kind === 'ripe') {
+  if (c.kind === 'growing') {
     w.drops.push({
       at: { ...at },
       item: { kind: 'seeds', crop: c.plant.crop, variety: c.plant.variety, quality: c.plant.quality, count: 1 },
@@ -467,8 +469,9 @@ export function extractGain(dt: number, target: { boost: number }): number {
 
 export function canExtract(w: World, at: Coord): boolean {
   if (w.act.hand.kind !== 'hold' || w.act.hand.item.kind !== 'extract') return false
-  if (w.act.hand.item.liters < EXTRACT_POUR) return false
   const c = w.cell(at)
+  if (c.kind === 'infertile') return w.act.hand.item.liters >= EXTRACT_SOIL_LITERS
+  if (w.act.hand.item.liters < EXTRACT_POUR) return false
   if (c.kind === 'growing') return !c.plant.boosted
   if (c.kind !== 'tree' || c.boosted) return false
   return c.juvenile < 1 || (!c.trunk && c.yield.kind === 'off')
@@ -478,6 +481,13 @@ export function doExtract(w: World, at: Coord): void {
   if (!canExtract(w, at)) return
   const bag = w.act.hand as { kind: 'hold'; item: Extract<Item, { kind: 'extract' }> }
   const c = w.cell(at)
+  if (c.kind === 'infertile') {
+    w.setCell(at, { kind: 'untilled', ground: 'soft', hardness: 0, cover: { kind: 'bare' } })
+    bag.item.liters -= EXTRACT_SOIL_LITERS
+    if (bag.item.liters < EXTRACT_POUR) w.act.hand = { kind: 'empty' }
+    w.ping()
+    return
+  }
   const seconds = extractSeconds(bag.item.infused)
   if (c.kind === 'growing') {
     c.plant.boost = seconds

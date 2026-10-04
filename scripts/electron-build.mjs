@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const version = readFileSync(join(root, 'docs/GLOBAL_VERSION.md'), 'utf8').match(/^\d+\.\d+\.\d+$/m)?.[0]
-if (!version) throw new Error('no version in docs/GLOBAL_VERSION.md')
+const version = readFileSync(join(root, 'docs-next/process/versions.md'), 'utf8').match(/^\d+\.\d+\.\d+$/m)?.[0]
+if (!version) throw new Error('no version in docs-next/process/versions.md')
 
 execFileSync(
   process.execPath,

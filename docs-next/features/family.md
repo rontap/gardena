@@ -58,13 +58,9 @@ Percentages add per rank; they do not compound.
 | `broker` | **Broker** | 3 | `unlock-contracts` | one more contract offer and one more running contract per rank ([[features/contracts]]) |
 | `industrial` | **Industrial farmer** | 3 | `unlock-contracts` | money contracts pay + `INDUSTRIAL_PCT` % per rank |
 
-### Standing
-
-The panel's header shows one bar that belongs to the farm, not to a skill: **Reputation** (from contracts, [[features/contracts]]).
-
 ## Screen
 
-- **Family** on the left rail opens the tree panel (`TreePanel`, shared with Research): one chart per family member, each skill a card with its name, rank and next rank's cost (**{n} points**); hovering shows its description for the next rank (`skillBlurb`).
+- **Family** on the left rail opens the tree panel (`TreePanel`, shared with Research): one chart per family member, each skill a card with its name, rank and next rank's cost (**{n} points**); hovering shows its description for the next rank (`skillBlurb`). Double-click a skill card runs `pickSkill` (the same command as **Get skill**).
 - The selected card's detail says why it cannot be taken: **Needs {names} first.** (the research gate, else the parent skill), **Needs {n} points.**, **Done** at the last rank; a guest sees **Only the host can choose a skill.**
 - Footer: the bank, **{n} point to spend** / **points to spend**.
 - Command Center: a row while points are unspent; clicking it opens Family.
@@ -79,7 +75,7 @@ Saved: `family.owned` (skill and rank) and `points`. Skill `Modifier`s are rebui
 
 ## Art
 
-Skill icons `src/assets/skills/skill-{id}.svg`, one per skill for every rank; `skill-point.svg`, `skill-unknown.svg`, `skill-locked.svg`; standing icon `stat-reputation.svg` ([[art/svg]]). `skill-mycologist.svg` is a Fly agaric with a Truffle at its foot.
+Skill icons `src/assets/skills/skill-{id}.svg`, one per skill for every rank; `skill-point.svg`, `skill-unknown.svg`, `skill-locked.svg` ([[art/svg]]). `skill-mycologist.svg` is a Fly agaric with a Truffle at its foot.
 
 ## Invariants
 

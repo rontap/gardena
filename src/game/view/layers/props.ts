@@ -109,7 +109,7 @@ export class PropsLayer {
     world.produceSilos.forEach(h => put('silo-produce', h.base.col, h.base.row))
     put('seed-silo', world.silo.base.col, world.silo.base.row)
     put('additive-store', world.additives.base.col, world.additives.base.row)
-    put('warehouse', world.warehouse.base.col, world.warehouse.base.row)
+    world.warehouses.forEach(h => put('warehouse', h.base.col, h.base.row))
     put(
       world.postbox.slots.some(s => s.kind === 'hold') ? 'postbox-on' : 'postbox-off',
       world.postbox.base.col,

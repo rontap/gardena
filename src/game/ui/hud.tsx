@@ -188,7 +188,7 @@ export function Hud({
           {world.done.has('unlock-dispatch') && (
             <FaceBtn
               art={UI_BTN_VEHICLES}
-              label={m.vehicles_automation()}
+              label={m.hud_automation()}
               selected={panel === 'automation'}
               onClick={onAutomation}
             />

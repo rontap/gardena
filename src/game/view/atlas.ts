@@ -41,6 +41,7 @@ import hard2 from '../../assets/tiles/tile-hard-2.svg?raw'
 import veryHard0 from '../../assets/tiles/tile-very-hard-0.svg?raw'
 import veryHard1 from '../../assets/tiles/tile-very-hard-1.svg?raw'
 import veryHard2 from '../../assets/tiles/tile-very-hard-2.svg?raw'
+import infertile from '../../assets/tiles/tile-infertile.svg?raw'
 import tilePaved from '../../assets/tiles/tile-paved.svg?raw'
 import tileAsphalt from '../../assets/tiles/tile-asphalt.svg?raw'
 import tileKerb from '../../assets/tiles/tile-kerb.svg?raw'
@@ -252,6 +253,7 @@ export type AtlasKey =
   | 'tile-kerb'
   | `hard-${0 | 1 | 2}`
   | `vh-${0 | 1 | 2}`
+  | 'infertile'
   | `tile-${TileId}`
   | 'rotten'
   | `tuft-${0 | 1 | 2}`
@@ -586,6 +588,7 @@ async function load(): Promise<void> {
   put('vh-0', veryHard0)
   put('vh-1', veryHard1)
   put('vh-2', veryHard2)
+  put('infertile', infertile)
   put('tile-paved', tilePaved)
   put('tile-asphalt', tileAsphalt)
   put('tile-kerb', tileKerb)

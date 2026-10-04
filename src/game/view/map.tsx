@@ -2,17 +2,17 @@ import { useEffect, useRef, useState, type WheelEvent as ReactWheelEvent } from 
 import { m } from '../../paraglide/messages.js'
 import { HANGAR_H, HANGAR_W, MILL_H, MILL_W, SILO_H, SILO_W } from '../defs/items.ts'
 import { FADE, occupiedCells, skuBase, type Coord } from '../sim/building.ts'
-import { isFenceSite } from '../sim/plot.ts'
+import { isFenceSite, isPavingSite } from '../sim/plot.ts'
 import { onCell } from '../sim/drop.ts'
-import { itemLine, skuLabel } from '../sim/item.ts'
+import { isTileSku, itemLine, skuLabel } from '../sim/item.ts'
 import type { RouteId, SkuId } from '../sim/ids.ts'
 import { aoe, edgeKey, vertsOf, type Edge, type Vertex } from '../sim/pipe.ts'
 import type { WireEnd } from '../sim/sensor.ts'
 import type { PromptHit } from '../sim/prompt.ts'
 import { furnaceCoveringCells } from '../sim/feature-machines/machine.ts'
 import { dest } from '../sim/queue.ts'
-import type { Place, World } from '../sim/world.ts'
-import { Coin } from '../ui/frame.tsx'
+import type { ExpandFace, Place, World } from '../sim/world.ts'
+import { Chrome, Coin } from '../ui/frame.tsx'
 import { TILE, clampCam, type Camera } from './camera.ts'
 import {
   atlasHtml,
@@ -31,6 +31,7 @@ import {
   VERTEX_HIT,
   onEdgeBand,
   fenceOk,
+  pavingOk,
   pipeOk,
   roundVertex,
   routeCells,
@@ -97,6 +98,21 @@ function placeLine(id: SkuId): string {
   return m.prompt_place({ name: skuLabel(id) })
 }
 
+function expandBox(face: ExpandFace): { left: number; top: number; width: number; height: number } {
+  const along = TILE * 3
+  const out = TILE * 2
+  if (face.dir === 'n') {
+    return { left: (face.at.col - 1) * TILE, top: (face.at.row - 1) * TILE, width: along, height: out }
+  }
+  if (face.dir === 's') {
+    return { left: (face.at.col - 1) * TILE, top: face.at.row * TILE, width: along, height: out }
+  }
+  if (face.dir === 'e') {
+    return { left: face.at.col * TILE, top: (face.at.row - 1) * TILE, width: out, height: along }
+  }
+  return { left: (face.at.col - 1) * TILE, top: (face.at.row - 1) * TILE, width: out, height: along }
+}
+
 function wideGhost(id: SkuId): string {
   if (id === 'buy-pumpjack') return PUMP
   if (id === 'buy-research-station') return STATION
@@ -124,7 +140,17 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
   const hostRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<WorldView | undefined>(undefined)
   const drag = useRef<
-    { x: number; y: number; cx: number; cy: number; pipe: boolean; fence: boolean; stop: number | 'none'; wireFrom?: WireEnd } | undefined
+    {
+      x: number
+      y: number
+      cx: number
+      cy: number
+      pipe: boolean
+      fence: boolean
+      pave: boolean
+      stop: number | 'none'
+      wireFrom?: WireEnd
+    } | undefined
   >(undefined)
   const boxRef = useRef({ left: 0, top: 0, w: 800, h: 600 })
   const pendingMove = useRef<{ x: number; y: number; buttons: number; shift: boolean } | undefined>(undefined)
@@ -135,12 +161,16 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
   const [worldPtr, setWorldPtr] = useState<{ x: number; y: number } | undefined>(undefined)
   const [pendingPipe, setPendingPipe] = useState<Edge[]>([])
   const [pendingFence, setPendingFence] = useState<Coord[]>([])
+  const [pendingPave, setPendingPave] = useState<Coord[]>([])
+  const [expandTip, setExpandTip] = useState<string | undefined>(undefined)
   const [booted, setBooted] = useState(false)
   const [bootHold, setBootHold] = useState(true)
   const anchorRef = useRef<Vertex | undefined>(undefined)
   const fenceAnchorRef = useRef<Coord | undefined>(undefined)
+  const paveAnchorRef = useRef<Coord | undefined>(undefined)
   const pendingRef = useRef<Edge[]>([])
   const pendingFenceRef = useRef<Coord[]>([])
+  const pendingPaveRef = useRef<Coord[]>([])
   const onReadyRef = useRef(onReady)
   useEffect(() => {
     if (!booted) return
@@ -152,6 +182,7 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
   camRef.current = cam
   pendingRef.current = pendingPipe
   pendingFenceRef.current = pendingFence
+  pendingPaveRef.current = pendingPave
   onReadyRef.current = onReady
   const place = world.seats[world.local].place
   const placing = place.kind === 'sku' || place.kind === 'delete'
@@ -214,6 +245,7 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
     (tipDrop.item.kind === 'shovel' || tipDrop.item.kind === 'pickaxe' || tipDrop.item.kind === 'container')
       ? itemLine(tipDrop.item, world.modifiers)
       : undefined
+  const shownTip = tip !== undefined ? tip : expandTip
   const hoverFoot = strokeFoot(world, strokeCell, place)
   const hoverOutline = footOutline(hoverFoot)
   const coverOutline = footOutline(coverFoot(world, strokeCell, place))
@@ -300,6 +332,10 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
   }, [lens, route, world])
 
   useEffect(() => {
+    if (lens !== 'expand') setExpandTip(undefined)
+  }, [lens])
+
+  useEffect(() => {
     if (place.kind !== 'sku' || place.id !== 'buy-pipe') {
       anchorRef.current = undefined
       if (pendingPipe.length > 0) {
@@ -316,7 +352,15 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
         viewRef.current?.setPendingFence([])
       }
     }
-  }, [place.kind, place.kind === 'sku' ? place.id : '', pendingPipe.length, pendingFence.length])
+    if (place.kind !== 'sku' || !isTileSku(place.id)) {
+      paveAnchorRef.current = undefined
+      if (pendingPave.length > 0) {
+        pendingPaveRef.current = []
+        setPendingPave([])
+        viewRef.current?.setPendingPave([])
+      }
+    }
+  }, [place.kind, place.kind === 'sku' ? place.id : '', pendingPipe.length, pendingFence.length, pendingPave.length])
 
   useEffect(() => {
     const el = hostRef.current
@@ -354,8 +398,10 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
       const d = drag.current
       const anchor = anchorRef.current
       const fenceAnchor = fenceAnchorRef.current
+      const paveAnchor = paveAnchorRef.current
       const pipeDrag = d !== undefined && d.pipe && (p.buttons & 1) === 1
       const fenceDrag = d !== undefined && d.fence && (p.buttons & 1) === 1
+      const paveDrag = d !== undefined && d.pave && (p.buttons & 1) === 1
       if (placeId === 'buy-pipe' && anchor !== undefined && (pipeDrag || d === undefined)) {
         const next: Edge[] = routeEdges(anchor, roundVertex(w.x, w.y), p.shift).filter(e => pipeOk(world, 'buy-pipe', e))
         if (next.length !== pendingRef.current.length || next.some((e, i) => edgeKey(e) !== edgeKey(pendingRef.current[i]))) {
@@ -378,7 +424,20 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
         }
         return
       }
-      if (pipeDrag || fenceDrag) return
+      if (placeId !== undefined && isTileSku(placeId) && paveAnchor !== undefined && (paveDrag || d === undefined)) {
+        const hoverAt = { col: Math.floor(w.x), row: Math.floor(w.y) }
+        const next = routeCells(paveAnchor, hoverAt, p.shift).filter(c => pavingOk(world, c))
+        if (
+          next.length !== pendingPaveRef.current.length ||
+          next.some((c, i) => c.col !== pendingPaveRef.current[i].col || c.row !== pendingPaveRef.current[i].row)
+        ) {
+          pendingPaveRef.current = next
+          setPendingPave(next)
+          viewRef.current?.setPendingPave(next)
+        }
+        return
+      }
+      if (pipeDrag || fenceDrag || paveDrag) return
       if (d !== undefined && d.stop === 'none' && (p.buttons & 1) === 1 && world.driverVehicle(world.local) === undefined) {
         if (Math.hypot(p.x - d.x, p.y - d.y) > 3) {
           pushCam({
@@ -426,6 +485,7 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
             : undefined
   const runCost = pendingPipe.length * world.skuPrice('buy-pipe')
   const fenceRunCost = pendingFence.length * world.skuPrice('buy-fence')
+  const paveRunCost = placeId !== undefined && isTileSku(placeId) ? pendingPave.length * world.skuPrice(placeId) : 0
   const followText =
     pendingPipe.length > 0
       ? world.money < runCost
@@ -435,6 +495,10 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
         ? world.money < fenceRunCost
           ? m.prompt_cannot_afford()
           : m.prompt_fence_run({ n: pendingFence.length, cost: fenceRunCost })
+      : pendingPave.length > 0 && placeId !== undefined && isTileSku(placeId)
+        ? world.money < paveRunCost
+          ? m.prompt_cannot_afford()
+          : m.prompt_tile_run({ n: pendingPave.length, name: skuLabel(placeId), cost: paveRunCost })
       : edgeTool || sprinklerTool || deleteTool
         ? world.promptHit(stayHit).text
         : placeId !== undefined
@@ -462,12 +526,16 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
         const wpt = worldAt(cam, boxRef.current, e.clientX, e.clientY)
         anchorRef.current = undefined
         fenceAnchorRef.current = undefined
+        paveAnchorRef.current = undefined
         pendingRef.current = []
         pendingFenceRef.current = []
+        pendingPaveRef.current = []
         setPendingPipe([])
         setPendingFence([])
+        setPendingPave([])
         viewRef.current?.setPending([])
         viewRef.current?.setPendingFence([])
+        viewRef.current?.setPendingPave([])
         const onStop = place.kind === 'none' ? stopUnder(world, route, wpt.x, wpt.y) : 'none'
         if (route !== 'none' && onStop !== 'none') {
           world.removeStop(route, onStop)
@@ -486,15 +554,23 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
           place.id === 'buy-fence' &&
           world.inWorld(fenceAt) &&
           (world.hasFence(fenceAt) || isFenceSite(world.cell(fenceAt)))
-        const down = pipe || fence ? undefined : clickHit(world, wpt.x, wpt.y, lens)
+        const pave =
+          !pipe &&
+          !fence &&
+          place.kind === 'sku' &&
+          isTileSku(place.id) &&
+          world.inWorld(fenceAt) &&
+          (world.pavingAt(fenceAt) !== 'none' || isPavingSite(world.cell(fenceAt)))
+        const down = pipe || fence || pave ? undefined : clickHit(world, wpt.x, wpt.y, lens)
         const wireFrom = down !== undefined && down.kind === 'port' && place.kind === 'none' ? down.end : undefined
         const stop =
-          pipe || fence || place.kind !== 'none' ? 'none' : stopUnder(world, route, wpt.x, wpt.y)
-        drag.current = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, pipe, fence, stop, wireFrom }
+          pipe || fence || pave || place.kind !== 'none' ? 'none' : stopUnder(world, route, wpt.x, wpt.y)
+        drag.current = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, pipe, fence, pave, stop, wireFrom }
         if (stop !== 'none') viewRef.current?.setDragStop(stop)
         e.currentTarget.setPointerCapture(e.pointerId)
         if (pipe && anchorRef.current === undefined) anchorRef.current = roundVertex(wpt.x, wpt.y)
         if (fence && fenceAnchorRef.current === undefined) fenceAnchorRef.current = fenceAt
+        if (pave && paveAnchorRef.current === undefined) paveAnchorRef.current = fenceAt
       }}
       onPointerMove={e => {
         pendingMove.current = { x: e.clientX, y: e.clientY, buttons: e.buttons, shift: e.shiftKey }
@@ -537,6 +613,24 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
           if (!fenceOk(world, at)) return
           world.click(at)
           fenceAnchorRef.current = at
+          return
+        }
+        if (d.pave) {
+          const run = pendingPaveRef.current
+          const sku = world.seats[world.local].place
+          if (run.length > 0 && sku.kind === 'sku' && isTileSku(sku.id)) {
+            if (world.money >= run.length * world.skuPrice(sku.id)) run.forEach(cell => world.click(cell))
+            paveAnchorRef.current = undefined
+            pendingPaveRef.current = []
+            setPendingPave([])
+            viewRef.current?.setPendingPave([])
+            return
+          }
+          const at = { col: Math.floor(wpt.x), row: Math.floor(wpt.y) }
+          if (!world.inWorld(at)) return
+          if (!isPavingSite(world.cell(at))) return
+          world.click(at)
+          paveAnchorRef.current = at
           return
         }
         const at = { col: Math.floor(wpt.x), row: Math.floor(wpt.y) }
@@ -781,34 +875,36 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
             }}
           />
         ))}
-        {world.local === 0 && faces.map(face => {
-          const s = TILE * 0.85
-          const o = (TILE - s) / 2
+        {world.local === 0 && lens === 'expand' && faces.map(face => {
           const noPermit = world.expandLeft() <= 0
           const poor = world.money < face.price
+          const box = expandBox(face)
+          const plateHover = poor ? m.prompt_cannot_afford() : m.prompt_expand({ price: face.price })
           return (
             <button
               key={`${face.id.cx},${face.id.cy}`}
               type="button"
-              className={`absolute flex items-center justify-center gap-0.5 leading-none ${
-                noPermit ? 'bg-ink/40 text-house/50' : poor ? 'cursor-pointer bg-ink/55 text-house/50 hover:bg-ink/75' : 'group cursor-pointer bg-ink/55 text-house hover:bg-ink/75'
-              }`}
-              style={{ left: face.at.col * TILE + o, top: face.at.row * TILE + o, width: s, height: s, pointerEvents: noPermit ? 'none' : 'auto' }}
+              className={`absolute border-0 bg-transparent p-0 ${noPermit || poor ? 'cursor-default' : 'cursor-pointer'}`}
+              style={{ left: box.left, top: box.top, width: box.width, height: box.height, pointerEvents: noPermit ? 'none' : 'auto' }}
               onPointerDown={e => e.stopPropagation()}
+              onPointerEnter={() => setExpandTip(plateHover)}
+              onPointerLeave={() => setExpandTip(undefined)}
               onPointerUp={e => {
                 e.stopPropagation()
                 if (noPermit || poor) return
                 world.expand(face.id)
               }}
             >
-              {noPermit ? (
-                <span className="text-base">No permit left</span>
-              ) : (
-                <>
-                  <span className="text-lg">Expand</span>
-                  <Coin n={face.price} />
-                </>
-              )}
+              <Chrome className={`relative flex h-full w-full flex-col items-center justify-center overflow-hidden px-1 ${noPermit || poor ? 'opacity-50' : ''}`}>
+                {noPermit ? (
+                  <span className="relative z-20 text-center text-sm leading-tight">{m.hud_expand_no_permit()}</span>
+                ) : (
+                  <span className="relative z-20 flex flex-col items-center gap-0.5 text-base leading-none">
+                    <span>{m.hud_expand()}</span>
+                    <Coin n={face.price} />
+                  </span>
+                )}
+              </Chrome>
             </button>
           )
         })}
@@ -826,12 +922,12 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
           <div className="bg-house px-2 py-0.5 text-base text-ink">{followText}</div>
         </div>
       )}
-      {tip !== undefined && (
+      {shownTip !== undefined && (
         <div
           className="pointer-events-none fixed z-30 bg-ink px-2 py-1 text-base text-house"
           style={{ left: ptr.x + 14, top: ptr.y - 28 }}
         >
-          {tip}
+          {shownTip}
         </div>
       )}
       {millPlace && placeId !== undefined && hoverCell === undefined && (

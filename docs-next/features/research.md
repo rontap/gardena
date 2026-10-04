@@ -68,7 +68,7 @@ A row unlocks in three ways, and the tree lists all three under the row (`buildT
 | `unlock-adv-irrigation` | Vertical and Large sprinklers | |
 | `unlock-water-storage` | Pumpjack, Well | |
 | `unlock-vehicles` | Vehicle hangar | Quad, Tractor and trailers in the hangar; **Vehicle interactions** view |
-| `unlock-silos` | the three field silos | |
+| `unlock-silos` | the three field silos, Produce Warehouse | |
 | `unlock-dispatch` | Traffic light, Refueling station, Vehicle dispatcher | routes and **Automate** ([[features/vehicles]]) |
 | `unlock-sensors` | Lever, Button, Lamp, fertilizer and harvest sensors, Vehicle detector (also needs `unlock-vehicles`) | the **Sensors** view |
 | `unlock-advanced-sensors` | Logic gate, NOT gate, Pulser, Counter | |
@@ -80,7 +80,7 @@ A row unlocks in three ways, and the tree lists all three under the row (`buildT
 | `unlock-furnace` | Furnace | |
 | `unlock-contracts` | | the contract board, and reputation loss on a day with no contract taken ([[features/contracts]]) |
 | `unlock-landscaping` | the four pavings, Fence, Grass seeds | |
-| `unlock-expand` | | buying land, one expansion permit, **Land quality** view ([[features/expansion]]) |
+| `unlock-expand` | | buying land, one expansion permit, **Land quality** and **Expansion** views ([[features/expansion]]) |
 | `expand-land`, `eminent-domain` | | one expansion permit each |
 | `unlock-weather-station` | | tomorrow's weather on the top rail ([[features/weather-day]]) |
 | `unlock-necronomicon` | the Necronomicon | |
@@ -91,7 +91,7 @@ Carrot and Potato seeds, Shovel, Bucket, fertilizer, Chest and Compost box are b
 
 - **Research** on the left rail opens the tree panel (`TreePanel`, shared with Family): one chart per tree, drawn left to right with Mermaid, each row a card with its name, cost and time, and under it what it unlocks (**Unlocks**, **Unlocks Skills**, **Unlocks Research**).
 - A card that cannot be started says why: **Already researched.**, **Running now.**, **Another project is running. One at a time.**, **Needs {names} first.**, **Not enough money.**
-- Footer: **{name} · {secs}s left** while a project runs, else **One project at a time. It runs while you garden.**
+- Footer: while a project runs, **{name} · {secs}s left** and a bar of elapsed ÷ the row's `seconds`, both following `job.left` (`useRefresh`); else **One project at a time. It runs while you garden.** Double-click a row card starts that project (`startResearch`).
 - Command Center: the running project with a bar, and **research completed** when it finishes; Build cards for locked items say **Needs the {name} research**.
 
 ## Guest

@@ -29,6 +29,8 @@ import {
   JAM_SECONDS,
   MILL_H,
   MILL_W,
+  WAREHOUSE_H,
+  WAREHOUSE_W,
   POSTBOX_SLOTS,
   PRODUCE_SLOTS,
   SILO_FIELD_ADDITIVE_CAP,
@@ -213,6 +215,7 @@ export const SKU_FOOT: { readonly [K in string]?: { w: number; h: number } } = {
   'buy-silo-seed': { w: SILO_W, h: SILO_H },
   'buy-silo-spray': { w: SILO_W, h: SILO_H },
   'buy-silo-produce': { w: SILO_W, h: SILO_H },
+  'buy-warehouse': { w: WAREHOUSE_W, h: WAREHOUSE_H },
   ...Object.fromEntries([...ONE_CELL_SKUS, ...SENSOR_CELL_SKUS].map(id => [id, { w: 1, h: 1 }])),
 }
 

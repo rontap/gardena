@@ -227,13 +227,13 @@ test('rotten consign pays after Fermentation, refused before', async ({ page }) 
   await gotoPlay(page)
   await viewReady(page)
   const snap = await page.evaluate(
-    ([pad, dt]) => {
+    ([pad, warehouse, dt]) => {
       const w = (
         window as unknown as {
           __world?: {
             done: Set<string>
             seats: { hand: unknown; actor: { x: number; y: number }; queue: unknown[] }[]
-            enqueue: (i: { act: string }) => void
+            enqueue: (i: { act: string; at: { col: number; row: number } }) => void
             tick: (d: number) => void
             money: number
             ping: () => void
@@ -246,7 +246,7 @@ test('rotten consign pays after Fermentation, refused before', async ({ page }) 
       w.seats[0].actor.y = pad.row + 0.5
       w.seats[0].hand = { kind: 'hold', item: rotten }
       const start = w.money
-      w.enqueue({ act: 'consign' })
+      w.enqueue({ act: 'consign', at: warehouse })
       w.tick(dt)
       const refused = {
         hand: (w.seats[0].hand as { kind: string }).kind,
@@ -254,7 +254,7 @@ test('rotten consign pays after Fermentation, refused before', async ({ page }) 
       }
       w.done.add('unlock-fermentation')
       const before = w.money
-      w.enqueue({ act: 'consign' })
+      w.enqueue({ act: 'consign', at: warehouse })
       w.tick(dt)
       w.ping()
       return {
@@ -263,7 +263,7 @@ test('rotten consign pays after Fermentation, refused before', async ({ page }) 
         gained: w.money - before,
       }
     },
-    [PAD, DT_MAX] as const,
+    [PAD, WAREHOUSE, DT_MAX] as const,
   )
   expect(snap.refused.hand).toBe('hold')
   expect(snap.refused.gained).toBe(0)

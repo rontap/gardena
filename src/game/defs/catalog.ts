@@ -25,6 +25,7 @@ import {
   EXTRACT_INFUSED_SECONDS,
   EXTRACT_POUR,
   EXTRACT_SECONDS,
+  EXTRACT_SOIL_LITERS,
   MILL_TRUFFLE_OUT,
   PRODUCE_SLOTS,
   ROTTEN_GROUND_DAYS,
@@ -372,6 +373,7 @@ export function catalogEntries(pace: number): CatalogEntry[] {
       blurb: m.almanac_desc_extract({
         liters: EXTRACT_BAG_LITERS,
         pour: EXTRACT_POUR,
+        soil: EXTRACT_SOIL_LITERS,
         seconds: sec(EXTRACT_SECONDS),
         infused: sec(EXTRACT_INFUSED_SECONDS),
       }),

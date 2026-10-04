@@ -7,6 +7,7 @@ import {
   EXTRACT_POUR,
   EXTRACT_SEASON,
   EXTRACT_SECONDS,
+  EXTRACT_SOIL_LITERS,
   EXTRACT_WORK,
   INFUSE_REAGENTS,
   INFUSE_SECONDS,
@@ -76,6 +77,31 @@ function tree(w: World, juvenile: number, y: Tree['yield']): Tree {
   w.setCell({ col: AT.col, row: AT.row + 1 }, t)
   return t
 }
+
+describe('plants.extract-soil', () => {
+  test('`EXTRACT_SOIL_LITERS` L of Extract or Infused Extract on Infertile soil makes untilled soft ground, hardness 0, bare; less than that, or any other item, is refused', () => {
+    const w = new World(2)
+    w.setCell(AT, { kind: 'infertile' })
+    stand(w, AT)
+    w.seats[0].hand = { kind: 'hold', item: { ...makeExtract(false), liters: EXTRACT_SOIL_LITERS - EXTRACT_POUR } }
+    expect(canExtract(w, AT)).toBe(false)
+    expect(readPrompt(w, AT)).toMatchObject({ kind: 'blocked', text: m.prompt_need_extract({ n: EXTRACT_SOIL_LITERS }) })
+    pour(w, AT, makeExtract(false))
+    expect(w.cell(AT)).toEqual({ kind: 'untilled', ground: 'soft', hardness: 0, cover: { kind: 'bare' } })
+    expect(w.seats[0].hand).toEqual({
+      kind: 'hold',
+      item: { ...makeExtract(false), liters: EXTRACT_BAG_LITERS - EXTRACT_SOIL_LITERS },
+    })
+    const v = new World(2)
+    v.setCell(AT, { kind: 'infertile' })
+    pour(v, AT, makeExtract(true))
+    expect(v.cell(AT)).toEqual({ kind: 'untilled', ground: 'soft', hardness: 0, cover: { kind: 'bare' } })
+    v.setCell(AT, { kind: 'infertile' })
+    v.seats[0].hand = { kind: 'hold', item: { kind: 'seeds', crop: 'carrot', variety: 'base', quality: 0, count: 1 } }
+    expect(canExtract(v, AT)).toBe(false)
+    expect(readPrompt(v, AT)).toMatchObject({ kind: 'blocked', text: m.prompt_need_extract({ n: EXTRACT_SOIL_LITERS }) })
+  })
+})
 
 describe('plants.extract', () => {
   test('Extract adds `EXTRACT_GROWTH` ÷ `EXTRACT_SECONDS` growth per second for the bag\'s seconds, the same at any point of growth; Infused Extract runs `EXTRACT_INFUSED_SECONDS`; once per plant, and a second pour shows no prompt and uses nothing.', () => {

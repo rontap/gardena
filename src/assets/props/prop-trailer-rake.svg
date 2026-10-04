@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 8" fill="none" shape-rendering="crispEdges">
-  <rect fill="#1c1710" x="0" y="0" width="120" height="4"/>
-  <rect fill="#8a9198" x="1" y="1" width="118" height="2"/>
-  <rect fill="#4c4844" x="1" y="2" width="118" height="1"/>
-  <rect fill="#2c322c" x="1" y="3" width="118" height="1"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 8" fill="none" shape-rendering="crispEdges">
+  <rect fill="#1c1710" x="0" y="0" width="72" height="4"/>
+  <rect fill="#8a9198" x="1" y="1" width="70" height="2"/>
+  <rect fill="#4c4844" x="1" y="2" width="70" height="1"/>
+  <rect fill="#2c322c" x="1" y="3" width="70" height="1"/>
   <rect fill="#1c1710" x="2" y="3" width="2" height="5"/>
   <rect fill="#4c4844" x="2" y="4" width="2" height="4"/>
   <rect fill="#1c1710" x="6" y="3" width="2" height="5"/>
@@ -37,28 +37,4 @@
   <rect fill="#4c4844" x="62" y="4" width="2" height="4"/>
   <rect fill="#1c1710" x="66" y="3" width="2" height="5"/>
   <rect fill="#4c4844" x="66" y="4" width="2" height="4"/>
-  <rect fill="#1c1710" x="70" y="3" width="2" height="5"/>
-  <rect fill="#4c4844" x="70" y="4" width="2" height="4"/>
-  <rect fill="#1c1710" x="74" y="3" width="2" height="5"/>
-  <rect fill="#4c4844" x="74" y="4" width="2" height="4"/>
-  <rect fill="#1c1710" x="78" y="3" width="2" height="5"/>
-  <rect fill="#4c4844" x="78" y="4" width="2" height="4"/>
-  <rect fill="#1c1710" x="82" y="3" width="2" height="5"/>
-  <rect fill="#4c4844" x="82" y="4" width="2" height="4"/>
-  <rect fill="#1c1710" x="86" y="3" width="2" height="5"/>
-  <rect fill="#4c4844" x="86" y="4" width="2" height="4"/>
-  <rect fill="#1c1710" x="90" y="3" width="2" height="5"/>
-  <rect fill="#4c4844" x="90" y="4" width="2" height="4"/>
-  <rect fill="#1c1710" x="94" y="3" width="2" height="5"/>
-  <rect fill="#4c4844" x="94" y="4" width="2" height="4"/>
-  <rect fill="#1c1710" x="98" y="3" width="2" height="5"/>
-  <rect fill="#4c4844" x="98" y="4" width="2" height="4"/>
-  <rect fill="#1c1710" x="102" y="3" width="2" height="5"/>
-  <rect fill="#4c4844" x="102" y="4" width="2" height="4"/>
-  <rect fill="#1c1710" x="106" y="3" width="2" height="5"/>
-  <rect fill="#4c4844" x="106" y="4" width="2" height="4"/>
-  <rect fill="#1c1710" x="110" y="3" width="2" height="5"/>
-  <rect fill="#4c4844" x="110" y="4" width="2" height="4"/>
-  <rect fill="#1c1710" x="116" y="3" width="2" height="5"/>
-  <rect fill="#4c4844" x="116" y="4" width="2" height="4"/>
 </svg>

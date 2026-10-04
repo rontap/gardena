@@ -27,6 +27,12 @@ export const LENS_ROWS: Row[] = [
     ],
   },
   {
+    id: 'expand',
+    label: () => m.hud_lens_expand(),
+    blurb: () => m.hud_lens_expand_blurb(),
+    swatches: [],
+  },
+  {
     id: 'ripe',
     label: () => m.hud_lens_ripe(),
     blurb: () => m.hud_lens_ripe_blurb(),
@@ -94,12 +100,13 @@ export function LensPanel({
 }) {
   const rows = LENS_ROWS.filter(row => {
     if (row.id === 'water') return world.done.has('unlock-auto-irrigation')
-    if (row.id === 'land') return world.done.has('unlock-expand')
+    if (row.id === 'land' || row.id === 'expand') return world.done.has('unlock-expand')
     if (row.id === 'sensors') return world.done.has('unlock-sensors')
     if (row.id === 'vehicles') return world.done.has('unlock-vehicles')
     return true
   })
-  const locked = LENS_ROWS.filter(row => row.id === 'water' || row.id === 'land').length - rows.filter(row => row.id === 'water' || row.id === 'land').length
+  const gated = (id: Lens) => id === 'water' || id === 'land' || id === 'expand'
+  const locked = LENS_ROWS.filter(row => gated(row.id)).length - rows.filter(row => gated(row.id)).length
   return (
     <Dock title={m.hud_lens()} onClose={onClose} width="w-80">
       <button

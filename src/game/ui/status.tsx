@@ -300,9 +300,6 @@ function MachineCraft({ world, hover }: { world: World; hover: PromptHit }) {
 }
 
 function LookBlock({ body, armed }: { body: string; armed: boolean }) {
-  const nl = body.indexOf('\n')
-  const title = nl < 0 ? body : body.slice(0, nl)
-  const rest = nl < 0 ? '' : body.slice(nl + 1)
   return (
     <div
       data-look
@@ -310,8 +307,14 @@ function LookBlock({ body, armed }: { body: string; armed: boolean }) {
         armed ? 'bg-roof/20 text-sm text-roof' : 'bg-dirt/25 text-sm text-ink/80'
       }`}
     >
-      <div className="truncate font-display text-sm leading-tight whitespace-nowrap">{title}</div>
-      {rest !== '' && <div className="mt-1 whitespace-pre-line">{rest}</div>}
+      {body.split('\n').map((line, i) => (
+        <div
+          key={i}
+          className={`truncate font-display text-sm leading-tight whitespace-nowrap ${i > 0 ? 'mt-1' : ''}`}
+        >
+          {line}
+        </div>
+      ))}
     </div>
   )
 }

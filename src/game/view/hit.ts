@@ -1,13 +1,13 @@
 import { SENSOR_CELL_SKUS, type RouteId, type SkuId } from '../sim/ids.ts'
 import type { Coord } from '../sim/building.ts'
-import { isFenceSite, type Cell } from '../sim/plot.ts'
+import { isFenceSite, isPavingSite, type Cell } from '../sim/plot.ts'
 import { aoe, edgeKey, type Edge, type Sprinkler, type Vertex } from '../sim/pipe.ts'
 import { drivesOut, nearestWire, portXY, type PortId, type WireEnd } from '../sim/sensor.ts'
 import type { Place, World } from '../sim/world.ts'
 import type { PromptHit } from '../sim/prompt.ts'
 import { DROP_FACE, DROP_INSET, DROP_STEP, TILE } from './camera.ts'
 
-export type Lens = 'off' | 'water' | 'land' | 'ripe' | 'kind' | 'variety' | 'pipes' | 'sensors' | 'vehicles'
+export type Lens = 'off' | 'water' | 'land' | 'expand' | 'ripe' | 'kind' | 'variety' | 'pipes' | 'sensors' | 'vehicles'
 
 export type RouteEdit = { route: RouteId | 'none'; drag: number | 'none' }
 
@@ -172,6 +172,12 @@ export function fenceOk(world: World, at: Coord): boolean {
   if (!world.inWorld(at)) return false
   if (world.hasFence(at)) return false
   return isFenceSite(world.cell(at))
+}
+
+export function pavingOk(world: World, at: Coord): boolean {
+  if (!world.inWorld(at)) return false
+  if (world.pavingAt(at) !== 'none') return false
+  return isPavingSite(world.cell(at))
 }
 
 export function pipeOk(world: World, id: SkuId, e: Edge): boolean {

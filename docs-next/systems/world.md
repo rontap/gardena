@@ -60,7 +60,7 @@ Changes that are not player actions (growth, water, machines, vehicles on routes
 
 ### Other fields
 
-The starting buildings are fields: `house`, `warehouse`, `postbox`, `silo`, `additives`, `pumps`. Placed buildings that other code looks up by type are also kept in lists: `taps`, `stills`, `wells`, `waterSystems`, `hangars`, and the three field silo types. Pipes (`segments`), sprinklers, wires, fences and paving are stored outside the tile grid, keyed by edge, corner or tile. Items on the ground are in `drops`.
+The starting buildings are fields: `house`, `warehouse` (the starter Produce Warehouse), `postbox`, `silo`, `additives`, `pumps`. Placed buildings that other code looks up by type are also kept in lists: `taps`, `stills`, `wells`, `waterSystems`, `hangars`, the three field silo types, and every Produce Warehouse including the starter. Pipes (`segments`), sprinklers, wires, fences and paving are stored outside the tile grid, keyed by edge, corner or tile. Items on the ground are in `drops`.
 
 `money`, `loanDays` (loan payback days left, [[features/weather-day]]), `clock`, `done` and `job` (research), `family` and `points` (skills), `contracts`, `stall` (Market), `recaps` and `recapUnseen` (end-of-day summaries), `grandma` and `grandmaUnseen`, `tutorial`, `familiarity`, `vehicles`, `trailers` and `routes` are fields on `World`.
 
@@ -80,7 +80,7 @@ Whether an end-of-day summary is unread is stored in `recapUnseen`.
 
 | id | rule | test |
 |---|---|---|
-| `world.dest` | a job on a multi-tile building walks to its origin; the inventory job walks to the door; Drop off walks to the Produce Warehouse loading spot (`PAD`) | `world.test.ts` |
+| `world.dest` | a job on a multi-tile building walks to its origin; the inventory job walks to the door; Drop off walks to that Produce Warehouse's first loading spot (`warehousePads`) | `world.test.ts` |
 | `world.queue` | a seat's job list holds at most `QUEUE_CAP` jobs; one more shows the list-full message | `queue.test.ts` |
 
 ## When you change this

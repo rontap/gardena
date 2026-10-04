@@ -123,7 +123,7 @@ describe('vehicles I', () => {
     expect(v.slots.every(s => s.kind === 'empty')).toBe(true)
   })
 
-  test('Unlimited quads, tractors, trailers. `Act.buyVehicle` pays `QUAD_PRICE` / `TRACTOR_PRICE`, not `skuPrice`. Tractor buy `boom` 5. `Act.buyTrailer` pays `TRAILER_*_PRICE`. Hangar-buys not `skuPrice`. `buy-hangar` and three silo SKUs automation `skuPrice`.', () => {
+  test('Unlimited quads, tractors, trailers. `Act.buyVehicle` pays `QUAD_PRICE` / `TRACTOR_PRICE`, not `skuPrice`. Tractor buy `boom` 3. `Act.buyTrailer` pays `TRAILER_*_PRICE`. Hangar-buys not `skuPrice`. `buy-hangar` and three silo SKUs automation `skuPrice`.', () => {
     const w = farm()
     const before = w.money
     w.buyVehicle(AT, 'quad')
@@ -138,7 +138,7 @@ describe('vehicles I', () => {
     const t = w.vehicles[2]
     expect(t.kind).toBe('tractor')
     if (t.kind !== 'tractor') return
-    expect(t.boom).toBe(5)
+    expect(t.boom).toBe(3)
   })
 
   test('Guests: hangar cue HUD, buy hangar, buy Quad, refill, `swapVehicle`, embark, disembark, dock, drive, delete empty hangar. Guest `swapChest`.', () => {
@@ -690,13 +690,13 @@ describe('vehicles II', () => {
     expect(w.trailers[0].slots.length).toBe(HARVEST_SLOTS)
     w.deploy(1, AT, 1)
     const soil = () => new Soil(1, 1, 0.03)
-    const ripe = { col: 9, row: 16 }
-    const young = { col: 10, row: 16 }
-    const mid = { col: 11, row: 16 }
-    const late = { col: 12, row: 16 }
-    const dead = { col: 13, row: 16 }
-    const rotten = { col: 9, row: 15 }
-    const weed = { col: 10, row: 15 }
+    const ripe = { col: 10, row: 16 }
+    const young = { col: 11, row: 16 }
+    const mid = { col: 12, row: 16 }
+    const late = { col: 10, row: 15 }
+    const dead = { col: 11, row: 15 }
+    const rotten = { col: 12, row: 15 }
+    const weed = { col: 13, row: 16 }
     const ripePlant = new Plant('carrot', 'base', 0)
     ripePlant.freshness = 0.9
     const youngPlant = new Plant('wheat', 'base', 0)
@@ -831,22 +831,22 @@ describe('vehicles II', () => {
     expect(FERT_PLOT_MAX).toBe(1)
   })
 
-  test('`Act.setBoom { w: 3 | 5 }` legal while this seat drives that tractor (hitch optional). Latest same `t` wins. Guest may. `boomHits` takes width. Tractor boom default 5.', () => {
+  test('`Act.setBoom { w: 1 | 3 }` legal while this seat drives that tractor (hitch optional). Latest same `t` wins. Guest may. `boomHits` takes width. Tractor boom default 3.', () => {
     const w = farm()
     w.buyVehicle(AT, 'tractor')
     w.deploy(1, AT, 'none')
     const v = w.vehicles[0]
     expect(v.kind).toBe('tractor')
     if (v.kind !== 'tractor') return
-    expect(v.boom).toBe(5)
-    w.setBoom(3)
     expect(v.boom).toBe(3)
-    w.apply({ a: Act.setBoom, t: w.now, p: 0, w: 5 })
+    w.setBoom(1)
+    expect(v.boom).toBe(1)
     w.apply({ a: Act.setBoom, t: w.now, p: 0, w: 3 })
-    expect(v.boom).toBe(3)
+    w.apply({ a: Act.setBoom, t: w.now, p: 0, w: 1 })
+    expect(v.boom).toBe(1)
     w.disembark()
-    w.setBoom(5)
-    expect(v.boom).toBe(3)
+    w.setBoom(3)
+    expect(v.boom).toBe(1)
   })
 
   test('Enter: if this seat is a driver → `Act.disembark`. Else closest field vehicle with `driver === \'none\'`, Euclidean actor→pose ≤ 1.5 → `Act.embark { id }`. Several: min dist, then `World.vehicles` order. Stored / driven: skip. `enter()` does not write `actor.x`/`actor.y`. Snap and 1.5-tile reach live in `embarkBody`, so click-to-board uses the same reach. Running auto: pause, board, speed 0, cursor stays. Dash Disembark / parked Embark stay. No walk-to-embark on Enter. Seated `Act.click` field acts no-op. No coast-walk. `Act.disembark` while driver: speed 0, `driver \'none\'`, actor at vehicle `x,y`, drive `{0,0}`, queue `[]`, hitch stays. Always legal while driving. `Act.dock` else no-op. Guest may disembark and dock.', () => {
@@ -1069,7 +1069,7 @@ describe('vehicles II', () => {
     expect(auto.route).toBe(1)
   })
 
-  test('`Route.deploy` is `{ kind: \'quad\' }` or `{ kind: \'tractor\'; trailer: TrailerKind | \'none\'; boom: 3 | 5 }`. A new route starts `{ kind: \'quad\' }`. Deploy takes the first hangar in `World.hangars` order that stores that vehicle and, when a trailer is named, that trailer too. The deployed tractor takes the route\'s `boom`. A route with no stops is not deployable.', () => {
+  test('`Route.deploy` is `{ kind: \'quad\' }` or `{ kind: \'tractor\'; trailer: TrailerKind | \'none\'; boom: 1 | 3 }`. A new route starts `{ kind: \'quad\' }`. Deploy takes the first hangar in `World.hangars` order that stores that vehicle and, when a trailer is named, that trailer too. The deployed tractor takes the route\'s `boom`. A route with no stops is not deployable.', () => {
     const w = farm()
     const route = w.routes[0]
     expect(route.deploy).toEqual({ kind: 'quad' })

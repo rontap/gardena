@@ -2,12 +2,12 @@
 import {describe, expect, test} from 'vitest'
 import {m} from '../../paraglide/messages.js'
 import {CROPS, freshMul, HAPPY_START} from '../defs/crops.ts'
-import {ADDITIVE_CAP_LITERS, PRODUCE_SLOTS, SILO_FIELD_ADDITIVE_CAP, SILO_FIELD_SEED_CAP, CONTAINERS, FERT_BAG_LITERS, GRIND_MAX, GRIND_MIN, SILO_SEED_CAP, SPRINKLER_TILE_RATE, GRIND_WORK} from '../defs/items.ts'
-import {qualityMul, STARTER_FRUIT, STARTER_FRUIT_N, STARTER_TREE_GRAFTS, VARIETY, type VarietyId} from '../defs/varieties.ts'
+import {ADDITIVE_CAP_LITERS, PRODUCE_SLOTS, SILO_FIELD_ADDITIVE_CAP, SILO_FIELD_SEED_CAP, CONTAINERS, EXTRACT_SOIL_LITERS, FERT_BAG_LITERS, GRIND_MAX, GRIND_MIN, SILO_SEED_CAP, SPRINKLER_TILE_RATE, GRIND_WORK} from '../defs/items.ts'
+import {qualityMul, type VarietyId} from '../defs/varieties.ts'
 import {RESEARCH, SKUS} from '../defs/research.ts'
 import {SKILL_IDS, SKILLS} from '../defs/skills.ts'
-import {TREE_IDS, type AnnualId, type ResearchId, type SkuId} from './ids.ts'
-import {Chest, DOOR, Grinder, HOUSE_BASE, PAD, PUMP_BASE, ADDITIVE_BASE, SILO_BASE, occupiedCells} from './building.ts'
+import {type AnnualId, type ResearchId, type SkuId} from './ids.ts'
+import {Chest, DOOR, Grinder, HOUSE_BASE, PAD, PUMP_BASE, ADDITIVE_BASE, SILO_BASE, WAREHOUSE_BASE, occupiedCells} from './building.ts'
 import {SUGAR_BAG, SUGAR_SHOP} from '../defs/items.ts'
 import {dump, parse} from './feature-save/save.ts'
 import {fruitMoney, itemLine, makePickaxe, makeShovel, skuLabel, type Hand} from './item.ts'
@@ -810,22 +810,11 @@ describe('beta-3 invariants', () => {
 })
 
 describe('beta-4 invariants', () => {
-    test("`inventory.slots` — House starter: four `'base'` tree seeds, one graft of every tree variety, and a stack of every starter Heirloom fruit. Twelve of sixteen.", () => {
+    test("`inventory.slots` — a new seat starts with an empty inventory of 16 slots. The hand holds a shovel.", () => {
         const w = new World()
-        const inv = w.seats[0].inventory
-        const trees = inv.flatMap(s => (s.kind === 'hold' && s.item.kind === 'tree-seed' ? [s.item] : []))
-        expect(trees.map(t => t.tree).sort()).toEqual(['apple', 'apricot', 'cherry', 'olive'])
-        expect(trees.every(t => t.variety === 'base' && t.quality === 0)).toBe(true)
-        const grafts = inv.flatMap(s => (s.kind === 'hold' && s.item.kind === 'graft' ? [s.item] : []))
-        expect(grafts.map(g => g.variety).sort()).toEqual([...STARTER_TREE_GRAFTS].sort())
-        expect(grafts.every(g => g.count === 1 && g.quality === 0 && VARIETY[g.variety as Exclude<VarietyId, 'base'>].crop === g.crop)).toBe(true)
-        const fruit = inv.flatMap(s => (s.kind === 'hold' && s.item.kind === 'fruit' ? [s.item] : []))
-        expect(fruit.map(f => f.variety).sort()).toEqual([...STARTER_FRUIT].sort())
-        expect(fruit.every(f => f.count === STARTER_FRUIT_N && f.quality === 0 && f.freshness === 1)).toBe(true)
-        expect(inv.filter(s => s.kind === 'hold').length).toBe(
-            TREE_IDS.length + STARTER_TREE_GRAFTS.length + STARTER_FRUIT.length,
-        )
-        expect(inv.length).toBe(16)
+        expect(w.seats[0].inventory).toHaveLength(16)
+        expect(w.seats[0].inventory.every(s => s.kind === 'empty')).toBe(true)
+        expect(w.seats[0].hand.kind === 'hold' && w.seats[0].hand.item.kind).toBe('shovel')
     })
 
     test('buy-chest place 1x1 own slots', () => {
@@ -989,12 +978,33 @@ describe('beta-4 invariants', () => {
         )
     })
 
-    test('infertile prompt is does not need seeds', () => {
+    test('infertile prompt names Extract', () => {
         const w = new World()
         w.setCell(AT, {kind: 'infertile'})
         const p = w.prompt(AT)
         expect(p.kind).toBe('blocked')
-        expect(p.text).toBe('Does not need seeds')
+        expect(p.text).toBe(m.prompt_need_extract({n: EXTRACT_SOIL_LITERS}))
+    })
+
+    test('warehouse empty hand speaks no produce', () => {
+        const w = new World()
+        w.click(WAREHOUSE_BASE)
+        expect(w.speech?.text).toBe(m.prompt_warehouse_no_produce())
+    })
+
+    test('pump empty hand speaks need a bucket', () => {
+        const w = new World()
+        w.click(PUMP_WEST)
+        expect(w.speech?.text).toBe(m.prompt_fill_need_bucket({name: m.names_building_pump()}))
+    })
+
+    test('seeds on untilled need Dig', () => {
+        const w = new World()
+        w.setCell(AT, bare('soft', 0))
+        w.seats[0].hand = {kind: 'hold', item: {kind: 'seeds', crop: 'carrot', variety: 'base', quality: 0, count: 1}}
+        const p = w.prompt(AT)
+        expect(p.kind).toBe('blocked')
+        expect(p.text).toBe(m.prompt_need_dig())
     })
 
     test('pickaxe on ripe does not queue and speaks', () => {
@@ -1735,7 +1745,7 @@ describe('world.dest', () => {
         w.confirmPlace(jack)
         expect(dest({act: 'fill', at: {col: jack.col + 1, row: jack.row}}, w)).toEqual(jack)
         expect(dest({act: 'inventory'}, w)).toEqual(DOOR)
-        expect(dest({act: 'consign'}, w)).toEqual(PAD)
+        expect(dest({act: 'consign', at: {col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row}}, w)).toEqual(PAD)
         const additiveSouth = {col: ADDITIVE_BASE.col, row: ADDITIVE_BASE.row + 1}
         expect(dest({act: 'additives', at: additiveSouth}, w)).toEqual(additiveSouth)
     })

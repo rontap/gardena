@@ -99,7 +99,7 @@ Common, Uncommon and Rare name a burrow's rarity, and only that ([[features/burr
 
 | avoid | use | example |
 |---|---|---|
-| Boom 3 / Boom 5 | Width 3 / Width 5 | working width in tiles |
+| Boom 1 / Boom 3 | Width 1 / Width 3 | working width in tiles |
 | Deploy (from hangar) | Take out | |
 | Automate | Start route | |
 | Dock | Park in hangar | |
@@ -112,6 +112,7 @@ Common, Uncommon and Rare name a burrow's rarity, and only that ([[features/burr
 |---|---|---|
 | shelf | tab | "Research unlocks this tab." |
 | lens | view | **Water view**, **No view** |
+| Vehicle automation | Automation | left rail |
 | "{n} more lens waits on research" | {n} more views unlock with research | |
 | plate (expand) | Buy land button | |
 | "{n} farm expansion opportunities" | {n} land expansions available | |

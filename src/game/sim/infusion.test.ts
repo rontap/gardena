@@ -33,7 +33,7 @@ const ASSETS = import.meta.glob('../../assets/**/*.svg', { query: '?raw', import
   string,
   string
 >
-import { Furnace, Infuser, Mill, occupiedCells, PAD } from './building.ts'
+import { Furnace, Infuser, Mill, occupiedCells, PAD, WAREHOUSE_BASE } from './building.ts'
 import { dump, parse } from './feature-save/save.ts'
 import { Accepts, ANY_NEED, lineItem, mul, SAT_IMPACT_CRAFT, SAT_MAX_CUT, SAT_STEP_CRAFT, saleUnits, REP_DONE, REP_MAX } from './feature-contracts/market.ts'
 import type { Demand } from './feature-contracts/market.h.ts'
@@ -438,7 +438,7 @@ describe('infusion.rep', () => {
       world.seats[0].actor.x = PAD.col + 0.5
       world.seats[0].actor.y = PAD.row + 0.5
       world.seats[0].hand = { kind: 'hold', item: jam(n, infused) }
-      world.enqueue({ act: 'consign' })
+      world.enqueue({ act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } })
       world.tick(DT_MAX)
     }
     const done = new World(1)

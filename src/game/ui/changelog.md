@@ -1,3 +1,21 @@
+# 2.10.6 QoL VIII
+
+Clearer panels, a second Produce Warehouse you can build, and Expand plates that live on their own view.
+
+- ✨ Added Produce Warehouse to Build under Storage. Place more drop-off points; every Produce Warehouse uses the same Market and contracts.
+- 🔧 Changed farm expansion. Expand plates show on the Expansion view, as larger rustic boxes. The Command Center row for farm expansion opportunities opens that view.
+- 🔧 Changed Tractor boom widths to Boom 1 and Boom 3. The boom sits at the back of the trailer, centered.
+- 🔧 Changed the left rail to Automation.
+- 🔧 Changed Family. Double-click a skill to get it. Reputation is only on Contracts.
+- 🔧 Changed Contracts Reputation to a full-width bar. Hovering it explains how reputation falls and rises.
+- 🔧 Changed the Research footer so remaining time and the bar follow the running project.
+- 🔧 Changed the Necronomicon so the page list scrolls.
+- 🔧 Changed Furnace recipe amounts so they are easier to read.
+- 🔧 Changed the inspect panel so Grass and an item on it are both titles.
+- 🔧 Changed the Command Center. Day Finished, finished research, and a completed contract share one row; a new one of those three replaces the last.
+- 🐛 Fixed buttons that ignored a click on the picture inside them.
+- 🐛 Fixed digging a ripe plant with a Shovel. Harvest with an empty hand.
+
 # 2.10.5 VFX & UI update
 
 More sounds and effects for what happens on the farm, clearer plant bars, and new Almanac pages.

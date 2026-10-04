@@ -25,7 +25,7 @@ The map is split into chunks of `CHUNK` × `CHUNK` tiles (`chunkOf`, `chunkRect`
 
 ### Buying a chunk
 
-After `unlock-expand`, an **Expand** button with the price sits just outside the middle of each side of the owned land that faces an unowned chunk (`faces`). Clicking it buys that chunk at once (`expand`, a command). The purchase is refused unless all of these hold:
+After `unlock-expand`, an **Expand** plate with the price sits just outside the middle of each side of the owned land that faces an unowned chunk (`faces`), only while the **Expansion** lens is on. Clicking it buys that chunk at once (`expand`, a command). The purchase is refused unless all of these hold:
 
 - `unlock-expand` is done;
 - a permit is left (`expandLeft() > 0`);
@@ -66,14 +66,14 @@ Unowned tiles up to `FADE` tiles outside the owned land are drawn faded, from th
 
 ## Screen
 
-- **Expand** with a coin and the price on each buyable side, greyed when the farm cannot pay; **No permit left** when `expandLeft` is 0. Hovering it: **Expand {price}**, or **Cannot afford**.
-- Command Center: **{n} farm expansion opportunity** / **opportunities** while permits are left.
+- **Expansion** lens (after `unlock-expand`): **Expand** plates on each buyable side, about two tiles by three, rustic `Chrome` box, **Expand** and the price, greyed when the farm cannot pay; **No permit left** when `expandLeft` is 0. Hovering it: **Expand {price}**, or **Cannot afford**. The plates are gone when this lens is off.
+- Command Center: **{n} farm expansion opportunity** / **opportunities** while permits are left; clicking it turns the Expansion lens on, and does not open the Lens dock.
 - End-of-day summary: the land tax line.
 - The **Land quality** view (after `unlock-expand`) colours ground by goodness ([[shell]]).
 
 ## Guest
 
-A guest cannot expand: `permit` refuses `expand` from a guest, and the **Expand** buttons are drawn only for the host.
+A guest cannot expand: `permit` refuses `expand` from a guest, and the **Expand** plates are drawn only for the host.
 
 ## Save and sync
 

@@ -151,7 +151,7 @@ export function isSolid(c: Cell): boolean {
 }
 
 export function isPavingSite(c: Cell): boolean {
-  if (c.kind === 'untilled') return openCover(c)
+  if (c.kind === 'untilled') return openCover(c) && c.ground !== 'very-hard'
   if (c.kind === 'rock' || c.kind === 'tree') return false
   return isSolid(c)
 }

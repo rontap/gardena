@@ -142,7 +142,7 @@ function trailerArt(k: TrailerKind): string {
 }
 
 function grid(d: RouteDeploy): Cell[] {
-  const boom = d.kind === 'tractor' ? d.boom : 5
+  const boom = d.kind === 'tractor' ? d.boom : 3
   const quad = d.kind === 'quad'
   const trailer = (k: TrailerKind | 'none'): RouteDeploy => ({ kind: 'tractor', trailer: k, boom })
   return [
@@ -606,13 +606,13 @@ function Boom({ world, route }: { world: World; route: Route }) {
     <>
       <Label>{m.vehicles_boom_title()}</Label>
       <div className="flex gap-1">
-        {([3, 5] as const).map(b => (
+        {([1, 3] as const).map(b => (
           <Btn
             key={b}
             selected={deploy.boom === b}
             onClick={() => world.setRouteDeploy(route.id, { kind: 'tractor', trailer: deploy.trailer, boom: b })}
           >
-            {b === 3 ? m.vehicles_boom_3() : m.vehicles_boom_5()}
+            {b === 1 ? m.vehicles_boom_1() : m.vehicles_boom_3()}
           </Btn>
         ))}
       </div>

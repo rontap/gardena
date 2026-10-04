@@ -1,5 +1,6 @@
 // COMMANDMENT: never test specifically for versions, ever. expect(GAME_VERSION).toBe is disallowed.
 import {describe, expect, test} from 'vitest'
+import {m} from '../../paraglide/messages.js'
 import {DIG_HARD_SPAN} from '../defs/items.ts'
 import {HAPPY_START} from '../defs/crops.ts'
 import {DOOR, HOUSE_BASE, Rock, Tree} from './building.ts'
@@ -10,6 +11,7 @@ const WEED_CHANCE = HARDNESS.normal.weedChance
 import {bare, isPavingSite} from './plot.ts'
 import {goodness, groundOf, hardnessOf, HARD_MAX} from './noise.ts'
 import {World} from './world.ts'
+import {sproutGrass} from './feature-field/field.ts'
 
 const AT = {col: 10, row: 12}
 
@@ -119,15 +121,30 @@ describe('tiles.paving', () => {
         expect(w.pavingAt(at)).toBe('none')
     })
 
-    test('tiles.paving-site - Paving lays on any untilled cell or under a solid building, never on tilled soil, a burrow, a rock or a tree. Paving over paving replaces it.', () => {
+    test('tiles.paving-grass - placing paving on grass cover sets that cover to bare', () => {
+        const w = new World(1)
+        w.unlockAll()
+        const at = {col: 10, row: 22}
+        w.setCell(at, {kind: 'untilled', ground: 'soft', hardness: 0, cover: {kind: 'grass', variant: 0}})
+        w.money = 999
+        w.buy('buy-tile-paved')
+        w.confirmPlace(at)
+        expect(w.pavingAt(at)).toBe('paved')
+        expect(w.cell(at)).toEqual({kind: 'untilled', ground: 'soft', hardness: 0, cover: {kind: 'bare'}})
+    })
+
+    test('tiles.paving-site - Paving lays on untilled ground that is not Very hard, or under a solid building, never on tilled soil, a burrow, a rock, a tree, or Very hard soil. Paving over paving replaces it.', () => {
         const w = new World(1)
         w.unlockAll()
         const soft = {col: 10, row: 21}
         const tilled = {col: 11, row: 21}
+        const hard = {col: 12, row: 21}
         w.setCell(soft, bare('soft', 0))
         w.setCell(tilled, {kind: 'empty', soil: new Soil(1, 1, 0.03)})
+        w.setCell(hard, bare('very-hard', 0.9))
         expect(isPavingSite(w.cell(soft))).toBe(true)
         expect(isPavingSite(w.cell(tilled))).toBe(false)
+        expect(isPavingSite(w.cell(hard))).toBe(false)
         expect(isPavingSite(w.cell({col: HOUSE_BASE.col, row: HOUSE_BASE.row}))).toBe(true)
         expect(isPavingSite(new Rock({shape: 'rect', col: 0, row: 0, w: 1, h: 1}))).toBe(false)
         w.money = 999
@@ -142,6 +159,29 @@ describe('tiles.paving', () => {
         w.buy('buy-tile-paved')
         w.confirmPlace(tilled)
         expect(w.pavingAt(tilled)).toBe('none')
+        w.money = 999
+        w.buy('buy-tile-paved')
+        expect(w.prompt(hard).text).toBe(m.prompt_paving_very_hard())
+        w.confirmPlace(hard)
+        expect(w.pavingAt(hard)).toBe('none')
+    })
+
+    test('weeds.grass-pave - wild grass does not sprout on a paved tile', () => {
+        const w = new World(1)
+        w.forEachCell((at, c) => {
+            if (c.kind !== 'untilled') return
+            w.setCell(at, {kind: 'untilled', ground: 'soft', hardness: 0, cover: {kind: 'bare'}})
+            w.paving.set(`${at.col},${at.row}`, 'paved')
+        })
+        for (let i = 0; i < 200; i++) {
+            w.bigTicks = 50 + i
+            sproutGrass(w)
+        }
+        let grass = 0
+        w.forEachCell((_at, c) => {
+            if (c.kind === 'untilled' && c.cover.kind === 'grass') grass += 1
+        })
+        expect(grass).toBe(0)
     })
 })
 

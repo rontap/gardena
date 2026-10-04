@@ -30,7 +30,7 @@ Prompt **Mine**.
 
 | target | result | uses | time |
 |---|---|---|---|
-| very hard ground | Infertile soil, which a shovel cannot till | 1 | work seconds |
+| very hard ground | Infertile soil; a shovel cannot till it; `EXTRACT_SOIL_LITERS` L of Extract or Infused Extract makes untilled soft ground | 1 | work seconds |
 | one-tile rock | soft untilled ground | 1 | work seconds |
 | two-tile rock | both tiles become soft untilled ground | 2; refused with fewer left | work seconds × 2 |
 

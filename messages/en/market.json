@@ -5,6 +5,7 @@
   "market_sell_all": "Sell all - ",
   "market_sell_all_label": "Sell all",
   "market_reputation": "Reputation",
+  "market_reputation_hover": "Falls at the end of a day when no contract was accepted. Completing a contract raises it; more stars raise it more.",
   "market_rep_change": "{sign}{n} Reputation",
   "market_no_running": "You currently don't have any contracts. Click one of the available contracts on the left to begin working on it. New contracts are available daily.",
   "market_no_available": "There are no more contracts for today. New contracts will be available the next day.",

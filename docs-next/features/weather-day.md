@@ -48,7 +48,7 @@ Only the Seed silo counts: seeds in a hand, an inventory or a Seeding silo, and 
 
 ### End-of-day summary
 
-Each ended day adds a `Recap` to `World.recaps` and its day to `recapUnseen`. The Command Center shows **Day {n} Finished** for each unread summary; clicking it opens the summary, which pauses a solo game while open ([[shell]]). Closing it (**Close**, Escape or the backdrop) marks it read (`seeRecap`); the skill point, on an odd ended day, was already granted at the end of the day.
+Each ended day adds a `Recap` to `World.recaps` and its day to `recapUnseen`. The Command Center shows **Day {n} Finished** ([[shell]]); clicking it opens the summary, which pauses a solo game while open. Closing it (**Close**, Escape or the backdrop) marks it read (`seeRecap`); the skill point, on an odd ended day, was already granted at the end of the day.
 
 The summary shows: **Day {n}**, **Harvested** and **Lost** plant counts, research finished that day, each contract settled (**Completed**, **Missed**, **Cancelled**) and **A new board is up.**, then the money lines **Support from grandma** (only when not 0), **Tax**, **Water**, **Loan payback** (only on a payback day), **Loan** with **{packs} packs of {seeds} went into the {silo}.** under it (only on a loan day), **Days of payback left** (only while `loanDays` is above 0), and **Balance**. `Recap.loan`, `Recap.payback` and `Recap.loanDays` hold those numbers for the ended day.
 

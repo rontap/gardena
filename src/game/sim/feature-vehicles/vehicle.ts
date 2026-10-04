@@ -125,7 +125,7 @@ export function makeTractor(
   id: VehicleId,
   fuel: number,
   hitch: TrailerId | 'none',
-  boom: 3 | 5,
+  boom: 1 | 3,
   pose: VehiclePose,
 ): Extract<Vehicle, { kind: 'tractor' }> {
   return { kind: 'tractor', id, fuel, hitch, boom, working: 0, pose, route: 'none', cursor: 0, running: false, dwell: 0 }
@@ -196,6 +196,10 @@ export function hitchP(x: number, y: number, heading: number): { x: number; y: n
 
 export function trailerCenter(p: { x: number; y: number }, heading: number): { x: number; y: number } {
   return { x: p.x - (TRAILER_LEN / 2) * Math.cos(heading), y: p.y - (TRAILER_LEN / 2) * Math.sin(heading) }
+}
+
+export function trailerRear(p: { x: number; y: number }, heading: number): { x: number; y: number } {
+  return { x: p.x - TRAILER_LEN * Math.cos(heading), y: p.y - TRAILER_LEN * Math.sin(heading) }
 }
 
 export function followHitch(
@@ -609,6 +613,7 @@ export const PAD_SKUS: readonly SkuId[] = [
   'buy-silo-seed',
   'buy-silo-spray',
   'buy-silo-produce',
+  'buy-warehouse',
 ]
 
 export const HANGAR_PAD_SKUS: readonly SkuId[] = ['buy-hangar']
@@ -625,7 +630,7 @@ export function padBuildings(w: World): PadCell[] {
     const c = w.cell(at)
     if (c.kind === 'chest' || c.kind === 'freezer') out.push(c)
   }
-  out.push(w.silo, w.additives, w.warehouse)
+  out.push(w.silo, w.additives, ...w.warehouses)
   out.push(...w.seedSilos, ...w.spraySilos, ...w.produceSilos)
   return out
 }
@@ -763,7 +768,7 @@ export function buyVehicleBody(w: World, at: Coord, k: VehicleKind): void {
   const id = w.nextVehicleId
   w.nextVehicleId += 1
   const pose = { kind: 'stored' as const, hangar: { ...origin } }
-  w.vehicles.push(k === 'quad' ? makeQuad(id, 1, emptyVehicleSlots(), pose) : makeTractor(id, 1, 'none', 5, pose))
+  w.vehicles.push(k === 'quad' ? makeQuad(id, 1, emptyVehicleSlots(), pose) : makeTractor(id, 1, 'none', 3, pose))
   w.ping()
 }
 
@@ -960,7 +965,7 @@ export function refillBody(w: World, at: Coord): void {
   w.ping()
 }
 
-export function setBoomBody(w: World, width: 3 | 5): void {
+export function setBoomBody(w: World, width: 1 | 3): void {
   const v = driverVehicle(w, w.act.id)
   if (v?.kind !== 'tractor') return
   v.boom = width
@@ -1027,7 +1032,7 @@ export type Deployable =
       hangar: RectBase
       vehicle: Extract<Vehicle, { kind: 'tractor' }>
       trailer: Trailer | undefined
-      boom: 3 | 5
+      boom: 1 | 3
     }
 
 export function vehiclesOnRoute(w: World, id: RouteId): number {
@@ -1397,7 +1402,7 @@ function boom(
   if (!active) return
   if (steer !== 0) return
   if (v.pose.speed <= 0) return
-  const p = hitchP(v.pose.x, v.pose.y, v.pose.heading)
+  const p = trailerRear(hitchP(v.pose.x, v.pose.y, v.pose.heading), heading)
   const seen = new Set<string>()
   const worked = boomHits(p, heading, v.boom, at => w.inWorld(at)).map(at => {
     const c = w.cell(at)

@@ -12,7 +12,7 @@ Every major concept, one row. The **term** is the word `docs-next/`, commits and
 | soil | — | a plot's water, fertilizer and weed chance | `Soil` | [[features/plants]] |
 | ground | Grass, Hard soil, Very hard soil, Infertile soil | an untilled tile's type; sets what a tool can do there | `untilled` cell, `ground` | [[features/plants]] |
 | hardness | → Dig time | how long a shovel takes on untilled ground, 0 to 1 | `hardness` | [[features/plants]] |
-| paving | Paving slab, Brickwork, Cobblestone | a decorative layer on untilled ground | `World.paving`, `TileId` | [[features/build]] |
+| paving | Asphalt, Paving slab, Brickwork, Cobblestone | a decorative layer on untilled ground that is not Very hard soil | `World.paving`, `TileId` | [[items/buildings/paving]] |
 | grass | Grass, Cut grass | cover on untilled ground; the item picked from it | `cover.kind === 'grass'`, `turf` | [[features/weeds]] |
 | weed | Weed, Pulled weed | a plant that sprouts on empty plots | `weed` cell, `Weed` | [[features/weeds]] |
 | burrow | Burrow | a hole in untilled ground that gives one find when dug: an item, a skill point or an expansion permit | `cover.kind === 'burrow'` | [[features/burrow]] |
@@ -37,7 +37,7 @@ Every major concept, one row. The **term** is the word `docs-next/`, commits and
 | dead plant | Dead plant | what a plant becomes when it dies too dry or with no fertilizer | `dead` cell | [[features/plants]] |
 | rotten produce | Rotten produce | what a plant becomes when it dies too wet, or fruit at 0 freshness | `rotten` cell and item | [[features/plants]] |
 | tend | Tend | a once-per-plant happiness boost with the Careful tending skill | `doTend` | [[features/plants]] |
-| extract (poured) | Pour extract | Extract poured on a growing plant, sapling or stump adds a share of the growth bar over a set time; on an out-of-season tree it adds to the season chance; once per plant or tree stage | `Plant.boost`, `Tree.boost`, `boosted` | [[features/plants]], [[features/trees]] |
+| extract (poured) | Pour extract | Extract poured on a growing plant, sapling or stump adds a share of the growth bar over a set time; on an out-of-season tree it adds to the season chance; once per plant or tree stage; `EXTRACT_SOIL_LITERS` L on Infertile soil makes untilled soft ground | `Plant.boost`, `Tree.boost`, `boosted`, `EXTRACT_SOIL_LITERS` | [[features/plants]], [[features/trees]] |
 | tree | {Name} tree | a two-tile fruit tree with seasons | `Tree` | [[features/trees]] |
 | graft | {Crop} ({Variety}) graft | an item that changes a young plant's or tree's variety | `graft` item | [[features/trees]] |
 
@@ -148,4 +148,6 @@ Every major concept, one row. The **term** is the word `docs-next/`, commits and
 | save | Save | the `World` as JSON | `Save`, `dump`, `parse` | [[systems/save]] |
 | stream | — | a named seeded random sequence | `rng.stream(name)` | [[systems/rng]] |
 | lens | Lens → view | a map overlay | `Lens` | [[shell]] |
+| expansion lens | Expansion | the lens that shows Expand plates | `expand` | [[features/expansion]] |
 | notice | row in Command Center | one line in the right-hand column | `Notice` | [[shell]] |
+| singleton notice | — | Command Center slot shared by Day Finished, research completed and contract completed; one listed at a time | `recap`, `research-done`, `contract-done` | [[shell]] |

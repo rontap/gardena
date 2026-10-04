@@ -48,6 +48,7 @@ import {
   Grinder,
   Mill,
   PAD,
+  WAREHOUSE_BASE,
   PotStill,
   chunkRect,
 } from './building.ts'
@@ -138,6 +139,7 @@ function expectedGrassAt(w: World, bigTicks: number): { col: number; row: number
     const at = ownedGrassPick(w, bigTicks, i)
     const c = w.cell(at)
     if (c.kind !== 'untilled' || c.ground === 'very-hard' || c.cover.kind !== 'bare') continue
+    if (w.pavingAt(at) !== 'none') continue
     if (w.drops.some(d => d.at.col === at.col && d.at.row === at.row)) continue
     return at
   }
@@ -344,7 +346,7 @@ describe('1.2 machines', () => {
       item: { kind: 'spirit', spirit: 'vodka', variety: 'base', quality: 0, count: 1, unitSale: 72, infused: false },
     }
     const before = w.money
-    w.enqueue({ act: 'consign' })
+    w.enqueue({ act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } })
     w.tick(DT_MAX)
     expect(w.money).toBe(before + 72)
     expect(w.seats[0].hand.kind).toBe('empty')
@@ -773,7 +775,7 @@ describe('1.5.2', () => {
     expect(w.cell(at3).kind).toBe('empty')
   })
 
-  test('Each `BIG_TICK`, world roll: `mul` 0 → skip; else `min(1, ramped(GRASS_CHANCE, bigTicks) * ownedCellCount) * mul > grass.at(bigTicks)`. `ownedCellCount = owned.length * CHUNK * CHUNK`. Same day-one ramp. `mul` from current weather. If it fires, pick eligible untilled (untilled, not very-hard, cover bare, no drop) via grass stream try-index `i` mapped onto owned cells, not `bounds()` AABB. At most one tuft. Variant `grass.at(col, row, bigTicks)`.', () => {
+  test('Each `BIG_TICK`, world roll: `mul` 0 → skip; else `min(1, ramped(GRASS_CHANCE, bigTicks) * ownedCellCount) * mul > grass.at(bigTicks)`. `ownedCellCount = owned.length * CHUNK * CHUNK`. Same day-one ramp. `mul` from current weather. If it fires, pick eligible untilled (untilled, not very-hard, cover bare, no drop, no paving) via grass stream try-index `i` mapped onto owned cells, not `bounds()` AABB. At most one tuft. Variant `grass.at(col, row, bigTicks)`.', () => {
     expect(ramped(GRASS_CHANCE, 0, GRASS_RAMP_START)).toBeLessThan(0)
     expect(ramped(GRASS_CHANCE, 1, GRASS_RAMP_START)).toBeLessThan(0)
     const fresh = new World(1)
@@ -1401,7 +1403,7 @@ describe('market.quality', () => {
       },
     }
     const before = w.money
-    w.enqueue({ act: 'consign' })
+    w.enqueue({ act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } })
     w.tick(DT_MAX)
     const unit = qualityMul(0) * purposeMul('bintje', 'produce') * CROPS.potato.sale
     const paid = saleUnits(0, 2, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT[tierOf('bintje')], unit, 0).paid

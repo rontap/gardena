@@ -246,6 +246,7 @@ export class World {
   readonly wires: Wire[] = []
   readonly valveHold = new Map<string, ValveHold>()
   readonly hangars: Hangar[] = []
+  readonly warehouses: Warehouse[] = []
   readonly seedSilos: SiloSeed[] = []
   readonly spraySilos: SiloSpray[] = []
   readonly produceSilos: SiloProduce[] = []
@@ -360,6 +361,8 @@ export class World {
       h.valveHold.forEach(x => this.valveHold.set(edgeKey(x.e), x))
       this.hangars.length = 0
       h.hangars.forEach(x => this.hangars.push(x))
+      this.warehouses.length = 0
+      h.warehouses.forEach(x => this.warehouses.push(x))
       this.seedSilos.length = 0
       h.seedSilos.forEach(x => this.seedSilos.push(x))
       this.spraySilos.length = 0
@@ -448,6 +451,7 @@ export class World {
     this.sink.reset(this.rng.seed)
     this.house = new House(HOUSE_BASE, DOOR)
     this.warehouse = new Warehouse(WAREHOUSE_BASE)
+    this.warehouses.push(this.warehouse)
     this.postbox = new Postbox(POSTBOX_BASE)
     this.silo = new SeedSilo(SILO_BASE)
     this.additives = new AdditiveStore(ADDITIVE_BASE)
@@ -1548,7 +1552,7 @@ export class World {
     return this.vehicles.reduce((n, v) => n + (1 - v.fuel) * QUAD_REFILL, 0)
   }
 
-  setBoom(w: 3 | 5): void {
+  setBoom(w: 1 | 3): void {
     this.commit({ a: Act.setBoom, t: this.now, p: this.local, w })
   }
 
@@ -1729,6 +1733,8 @@ export class World {
   cheatStudy(): void {
     this.commit({ a: Act.cheat, t: this.now, p: this.local, k: 'study' })
   }
+
+  cheatTrees(): void { this.commit({ a: Act.cheat, t: this.now, p: this.local, k: 'trees' }) }
 
   cheatProduce(): void {
     this.commit({ a: Act.cheat, t: this.now, p: this.local, k: 'produce' })

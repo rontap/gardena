@@ -133,6 +133,7 @@ export type Cmd =
   | { a: typeof Act.cheat; t: number; p: SeatId; k: 'skills' }
   | { a: typeof Act.cheat; t: number; p: SeatId; k: 'produce' }
   | { a: typeof Act.cheat; t: number; p: SeatId; k: 'study' }
+  | { a: typeof Act.cheat; t: number; p: SeatId; k: 'trees' }
   | { a: typeof Act.drive; t: number; p: SeatId; throttle: -1 | 0 | 1; steer: -1 | 0 | 1 }
   | { a: typeof Act.stride; t: number; p: SeatId; x: -1 | 0 | 1; y: -1 | 0 | 1 }
   | { a: typeof Act.buyVehicle; t: number; p: SeatId; c: XY; k: VehicleKind }
@@ -144,7 +145,7 @@ export type Cmd =
   | { a: typeof Act.swapVehicle; t: number; p: SeatId; v: VehicleId; i: VehicleSlot }
   | { a: typeof Act.swapTrailer; t: number; p: SeatId; u: TrailerId; i: HarvestSlot }
   | { a: typeof Act.refill; t: number; p: SeatId; c: XY }
-  | { a: typeof Act.setBoom; t: number; p: SeatId; w: 3 | 5 }
+  | { a: typeof Act.setBoom; t: number; p: SeatId; w: 1 | 3 }
   | { a: typeof Act.armWire; t: number; p: SeatId; from: WireEnd }
   | { a: typeof Act.placeWire; t: number; p: SeatId; from: WireEnd; to: WireEnd }
   | { a: typeof Act.tuneWater; t: number; p: SeatId; c: XY; wilt: boolean; over: boolean }

@@ -63,13 +63,13 @@ A guest can sacrifice, pay the gold page and perform the ritual (`permit` allows
 
 | id | rule | test |
 |---|---|---|
-| `necro.reveal` | `unlock-necronomicon` is known and open only once `grandma` is `told` and `unlock-grinder` is done | `necronomicon.test.ts` |
-| `necro.grandma` | the beat only moves forward, and every beat passed becomes an unseen letter | `necronomicon.test.ts` |
-| `necro.one` | one book per farm; it cannot be demolished | `necronomicon.test.ts` |
-| `necro.claim` | one sacrifice feeds one page; `early-fruit` claims fruit before `crop` and takes one unit | `necronomicon.test.ts` |
-| `necro.ritual` | the ritual runs only at Twilight and closes every full open page at once | `necronomicon.test.ts` |
-| `necro.point` | each page the ritual closes grants `NECRO_PAGE_POINT` skill points | `necronomicon.test.ts` |
-| `necro.gold` | the gold page is paid whole or not at all | `necronomicon.test.ts` |
+| `necronomicon.research` | `unlock-necronomicon` is known and open only once `grandma` is `told` and `unlock-grinder` is done; `buy-necronomicon` is an Automation SKU behind it | `necronomicon.test.ts` |
+| `necronomicon.grandma` | the beat only moves forward, and every beat passed becomes an unseen letter, one Command Center row that skips the two-pass delay | `necronomicon.test.ts` |
+| `necronomicon.one` | one book per farm: the shelf stops offering it and a second buy is refused while one stands; it cannot be demolished | `necronomicon.test.ts` |
+| `necronomicon.pages` | pages open as the table says; one sacrifice feeds one page; `early-fruit` claims fruit before `crop`, one unit at a time; cut fruit and items no page asks for are refused | `necronomicon.test.ts` |
+| `necronomicon.sacrifice` | a chest west of the book feeds the open pages; the gold page is paid whole, only while open and only when the farm can pay | `necronomicon.test.ts` |
+| `necronomicon.ritual` | the ritual runs only at Twilight and closes every full open page at once; each closed page grants `NECRO_PAGE_POINT` skill points; a book with a full page raises one Command Center row | `necronomicon.test.ts` |
+| `necronomicon.save` | the save keeps the locked crop, the counts, the fruit given and the closed pages, and the farm keeps `grandma` with every unread letter | `necronomicon.test.ts` |
 
 ## When you change this
 

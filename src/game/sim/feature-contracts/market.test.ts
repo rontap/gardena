@@ -34,6 +34,7 @@ import {
   clampSat,
   rollDayDemand,
   BUDGET_OVERDRAFT,
+  CONTRACT_OFF,
   CONTRACT_TUNING,
   contractGoods,
   DIFFICULTY_CEILING,
@@ -397,10 +398,13 @@ describe('contracts', () => {
     }
   })
 
-  test('Sugar is a stall good but is never demanded by a contract. Extract is neither a stall good nor a contract good.', () => {
-    expect(contractGoods(CONTRACT_TUNING)).not.toContain('sugar')
+  test('Sugar, beer and flour (`CONTRACT_OFF`) are stall goods but are never demanded by a contract; bread is a contract good. Extract is neither a stall good nor a contract good.', () => {
+    CONTRACT_OFF.forEach(g => {
+      expect(STALL_IDS).toContain(g)
+      expect(contractGoods(CONTRACT_TUNING)).not.toContain(g)
+    })
+    expect(contractGoods(CONTRACT_TUNING)).toContain('bread')
     expect(contractGoods(CONTRACT_TUNING)).not.toContain('extract')
-    expect(STALL_IDS).toContain('sugar')
     expect(STALL_IDS).not.toContain('extract')
     for (const seed of [1, 7, 99, 12345]) {
       const rng = new Rng(seed)
@@ -408,7 +412,7 @@ describe('contracts', () => {
         for (const rep of [0, 10, 20]) {
           rollBoard(rng, day, 6, rep).forEach(offer => {
             offer.lines.forEach(d => {
-              expect(demandGood(d)).not.toBe('sugar')
+              expect(CONTRACT_OFF).not.toContain(demandGood(d))
               expect(demandGood(d)).not.toBe('extract')
             })
           })

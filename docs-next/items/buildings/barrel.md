@@ -37,6 +37,14 @@ A full barrel ages. After `BARREL_MATURE` seconds it can be collected; quality i
 
 Prompts: **Fill barrel**; **Collect {name}** once mature.
 
+## Invariants
+
+| id | rule | test |
+|---|---|---|
+| `machines.barrel` | the age cap `caskAgeTop(q)` runs from `CASK_AGE_MIN` at quality 0 to `CASK_AGE_MAX` at quality 1; `caskMulOf` reads the variety and age multiplier back out of a bottle's `unitSale` | `machine.test.ts` |
+| `machines.expert-brewer` | without `expert-brewer` a full Barrel puts its bottle out at `BARREL_MATURE`; with it, the Barrel keeps aging and puts the bottle out at `BARREL_MATURE` + `BARREL_AGE`, at the top value; a mature Barrel with `expert-brewer` names the cask, variety, days left and multiplier on hover | `machine.test.ts` |
+| `machines.cask-premium` | a bottle from an Heirloom variety is named **Premium {cask}**, any other variety the plain cask name; the Market bin keeps `CASK_NAME` | `machine.test.ts` |
+
 ## Art
 
 `prop-barrel.svg`.

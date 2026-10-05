@@ -110,7 +110,6 @@ export const Processed = [
   Jam(Tomato(Base)),
   Jam(Apricot(Base)),
   Jam(Grape(Base)),
-  Flour,
   Oil,
   Bread,
 ] as const

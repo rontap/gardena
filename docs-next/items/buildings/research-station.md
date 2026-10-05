@@ -28,6 +28,14 @@ Chest input on the left; no output. Vehicle loading spots; signal input ([[syste
 
 Prompt: **Study**. Hover: **Crop Variety Station**, **{name} · {left} left · {n}%**, or **Nothing left to learn about {name}**. Panel: `station.tsx`. A crop at `familiarityMax` shows a chip **{n} skill point** in the same row as the other study chips, with the skill-point icon. Hover: **Skill point**, **Studying this crop to its last level pays {n} skill point.**
 
+## Invariants
+
+| id | rule | test |
+|---|---|---|
+| `station.io` | the station takes fruit of any crop; the first fruit locks crop and variety and later fruit must match; one fruit leaves per study, nothing is put out, and an empty station drops the lock | `machine.test.ts` |
+| `station.cut` | fruit carries `cut`, `false` when harvested; cut fruit sells, mills and burns like any other, and a stack is cut when either merged part was | `machine.test.ts` |
+| `station.many` | a farm may have any number of stations; demolishing one keeps all familiarity, which is stored on the farm | `place.test.ts` |
+
 ## Art
 
 `prop-research-station.svg`, groups `off` and `on`. While it studies (`stationWorking`), `station` plays on the screen and `station-lights` on the three lights: two green and one blue, the blue stepping from light to light ([[art/vfx]]).

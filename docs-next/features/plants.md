@@ -155,10 +155,20 @@ Digging with a shovel plays a dig on every stretch of work and a turn of soil at
 | `plants.drink` | a growing plant uses its crop's water and fertilizer from the plot's soil                                                           | `plants.test.ts` |
 | `plants.extract` | Extract adds `EXTRACT_GROWTH` ÷ `EXTRACT_SECONDS` growth per second for the bag's seconds, × `STUNT` per red range, none without a needed neighbour; ripening ends it; once per plant, and a second pour shows no prompt and uses nothing | `extract.test.ts` |
 | `plants.extract-soil` | `EXTRACT_SOIL_LITERS` L of Extract or Infused Extract on Infertile soil makes untilled soft ground, hardness 0, bare; less than that, or any other item, is refused | `extract.test.ts` |
-| —              | quality is fixed at ripening from seed quality, happiness and the `better-*` skill; bought seed at `HAPPY_START` stays at quality 0 | `plants.test.ts` |
+| `quality.ripen` | quality is fixed at ripening from seed quality, happiness and the `better-*` skill; bought seed at `HAPPY_START` stays at quality 0; tree fruit drops at quality 0 | `plants.test.ts` |
+| `quality.carry` | seed from the Grinder takes the fruit's quality; a graft gives its target the graft's quality | `plants.test.ts` |
+| `quality.sale` | fruit sale is `sale` × `qualityMul(quality)` × `purposeMul(variety, 'produce')` × skill sale multipliers; `qualityMul(0)` is 1 | `varieties.test.ts` |
+| `variety.identity` | every plant, tree, seed, fruit and graft carries a variety of its own crop, and Plain is valid on every crop; a variety is set at planting and changes only by a graft or the ripening roll | `varieties.test.ts` |
+| `variety.purpose` | each Named and Heirloom variety has one purpose; `purposeMul` pays `PURPOSE_MUL[tier].on` on it and `.off` on the other two, and Plain pays 1; a crop has at most one Named and one Heirloom; six Heirlooms, two per purpose | `varieties.test.ts` |
+| `variety.ladder` | the next variety up is Named, or Heirloom when the crop has no Named, then Heirloom; Heirlooms and Plain-only crops have none; the roll's chance is the formula under **Variety** and nothing else | `varieties.test.ts` |
+| `plants.variety-roll` | the roll runs at ripening and reads the crop's familiarity from the farm; on success the ripe plot holds the next variety at quality 0 | `plants.test.ts` |
+| `variety.neighbour` | a plant or tree of a `NEIGHBOUR_IDS` variety with no neighbour within `NEIGHBOUR_REACH` does not advance toward fruit, while water, fertilizer, happiness and death go on; an Heirloom, a ripe plant and a plant with a red range are not neighbours | `plants.test.ts` |
+| `graft.attach` | a graft of the same crop gives a growing plant, a sapling or a stump its variety and quality; ripe and empty plots, other crops and Heirlooms are not targets; the last graft leaves the hand empty | `plants.test.ts`, `machine.test.ts` |
+| `plants.annual` | the annual crops are `ANNUAL_IDS`; grass is among them but grows as sown grass, never as a plant; olive is a tree; a tree seed on a tilled plot does nothing | `plants.test.ts` |
+| `plants.packs` | crop numbers come from `CROPS`; a seed pack is `pack-{crop}` for every annual but vanilla, and gives Plain seeds; there is no pack for vanilla or any tree | `plants.test.ts` |
+| `soil.hardness` | untilled ground carries a hardness from 0 to 1 that matches its ground band; generation writes 1 − `goodness`, clearing a rock or a tree writes 0; shovel time is work seconds × (1 + `DIG_HARD_SPAN` × hardness) | `soil.test.ts` |
 | —              | two plots ripening on the same day roll on different stream values                                                                  | `plants.test.ts` |
 | —              | a picked fruit keeps losing freshness in the hand, house, chest, ground, Quad and Harvester trailer; freezers slow it               | `plants.test.ts` |
-| —              | the last graft leaves the hand empty; an Heirloom cannot be grafted over                                                            | `plants.test.ts` |
 | —              | harvest merges only into the same crop and variety; a full hand keeps the fruit on the plant                                        | `plants.test.ts` |
 
 ## When you change this

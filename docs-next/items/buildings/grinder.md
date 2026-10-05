@@ -31,6 +31,12 @@ Chest input on the left, output on the right. Vehicle loading spots: fruit is un
 
 Prompt: **Grind**. Hover shows **{n} → seeds**.
 
+## Invariants
+
+| id | rule | test |
+|---|---|---|
+| `machines.grind-tree` | the least seeds per fruit rises from `GRIND_MIN` at quality 0 to `GRIND_MAX` at quality 1, where the roll no longer varies | `plants.test.ts` |
+
 ## Art
 
 `prop-grinder.svg`. While working, a bar along the bottom of the footprint shows `progress` ([[features/machines]]).

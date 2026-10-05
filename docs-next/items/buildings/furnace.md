@@ -61,6 +61,19 @@ Chest input on the left of the bottom tile, output on the right; vehicle loading
 
 Prompts: **Burn**, **Bake** with flour in hand.
 
+## Invariants
+
+| id | rule | test |
+|---|---|---|
+| `machines.furnace-feed` | burning takes the items in the Recipe table at their `FURNACE_VALUE`, mixed, up to `FURNACE_CAP` points; it refuses jam, casks, Extract, vanilla extract, flakes, bread, ash and tools; variety, quality and `infused` do not change the points | `machine.test.ts` |
+| `infusion.furnace` | the first item sets the recipe: flour sets bake, anything burnable sets burn; the other kind is refused until the Furnace is empty | `infusion.test.ts` |
+| `machines.furnace-burn` | `FURNACE_NEED` points burn in `FURNACE_SECONDS` into `FURNACE_ASH` ash; leftover points stay; the signal input on stops the batch | `machine.test.ts` |
+| `machines.furnace-haste` | a burning Furnace adds `FURNACE_HASTE` to every machine with a tile within `FURNACE_REACH` of either of its tiles, never to itself; a paused, empty or waiting Furnace adds nothing; the Barrel takes no speed-up | `machine.test.ts` |
+| `machines.furnace-haste-look` | a machine within reach of `n` burning Furnaces other than itself shows one hover line with `FURNACE_HASTE` × `n`; with `n` = 0, and on the Barrel, there is no line | `machine.test.ts` |
+| `machines.furnace-cover` | the speed-up area is every tile within `FURNACE_REACH` of either Furnace tile; placing a Furnace or hovering a placed one outlines it | `machine.test.ts` |
+| `machines.furnace-io` | chest input and output sit on the bottom tile's row, the top row has none; loading spots are above the top tile and below the bottom tile; the signal output is on while the Furnace holds no points | `machine.test.ts` |
+| `machines.furnace-smoke` | while burning or baking, the Furnace shows the `furnace` effect at its bottom tile and `furnace-smoke` at its top tile; idle, it shows neither | `machine.test.ts` |
+
 ## Art
 
 `prop-furnace.svg`, groups `off` and `on`. While working, a bar along the bottom of the footprint shows `progress` ([[features/machines]]).

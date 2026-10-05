@@ -22,6 +22,12 @@ Seeds that turn a tilled plot back into untilled grass ground. Sowing uses the p
 
 Not sold. Grass seed has no Market value.
 
+## Invariants
+
+| id | rule | test |
+|---|---|---|
+| `plants.grass` | grass seed is `{ kind: 'seeds'; crop: 'grass' }`, Plain only; sowing it by hand or with the Seeder on an empty plot makes sown grass, never a plant; `pack-grass` is sold at the Seed silo after `unlock-landscaping` | `plants.test.ts` |
+
 ## Art
 
 `crop-grass.svg`.

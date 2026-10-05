@@ -1,7 +1,19 @@
-import { prizeBandOf } from '../defs/companies.ts'
+import { m } from '../../paraglide/messages.js'
+import { CROPS } from '../defs/crops.ts'
 import { HARDNESS, type Difficulty } from '../defs/rules.ts'
-import type { Purpose } from '../defs/varieties.ts'
-import { CONDITIONS, CONTRACT_TUNING, priceOf, referenceGoldPerDay, rollBoard } from '../sim/feature-contracts/market.ts'
+import type { Purpose, VarietyId } from '../defs/varieties.ts'
+import {
+  CONDITIONS,
+  CONTRACT_TUNING,
+  GROUP_IDS,
+  HEIRLOOM_ANNUAL_POOL,
+  HEIRLOOM_TREE_POOL,
+  NAMED_ANNUAL_POOL,
+  NAMED_TREE_POOL,
+  priceOf,
+  rollBoard,
+  sharesAt,
+} from '../sim/feature-contracts/market.ts'
 import type {
   Condition,
   ContractOffer,
@@ -10,12 +22,12 @@ import type {
   Demand,
   GroupId,
   Prize,
-  PrizeBand,
+  PrizeTool,
   Range,
   Stars,
 } from '../sim/feature-contracts/market.h.ts'
 import { tierOf, type VarietyTier } from '../defs/varieties.ts'
-import { CASK_IDS, SPIRIT_KINDS, type StallGoodId } from '../sim/ids.ts'
+import { CASK_IDS, SPIRIT_KINDS, type PlantCrop, type StallGoodId, type TreeId } from '../sim/ids.ts'
 import { Rng } from '../sim/rng.ts'
 import { STALL_IDS, isCropStall } from '../sim/stall.ts'
 
@@ -28,6 +40,37 @@ export type LineKind = 'single' | 'any-jam' | 'any-spirit'
 export type RewardKind = 'money' | 'prize'
 
 export type PrizeKind = Exclude<Prize['kind'], 'cash'>
+
+export type ItemPrize = Exclude<Prize, { kind: 'cash' }>
+
+export type RewardRarity = 'common' | 'uncommon' | 'rare' | 'heirloom'
+
+export type FixedCount = { kind: 'fixed'; n: number } | { kind: 'range'; lo: number; hi: number }
+
+export type SeedCount = FixedCount | { kind: 'dyn' }
+
+export type Weighted<T> = readonly { of: T; weight: number }[]
+
+export type TreeChoice = { tree: TreeId; variety: VarietyId }
+
+export type SeedChoice = { crop: PlantCrop; variety: VarietyId }
+
+export type RewardEntry =
+  | { kind: 'tree-seed'; choices: Weighted<TreeChoice>; count: FixedCount }
+  | { kind: 'seeds'; choices: Weighted<SeedChoice>; count: SeedCount }
+  | { kind: 'tool'; choices: Weighted<PrizeTool> }
+  | { kind: 'skill-points'; count: FixedCount }
+  | { kind: 'freezer' }
+  | { kind: 'expansion-slot' }
+
+export type RewardTuning = {
+  shares: { readonly [K in RewardRarity]: Range }
+  entries: { readonly [K in RewardRarity]: readonly RewardEntry[] }
+}
+
+export type Drawn = { kind: 'cash' } | { kind: 'prize'; rarity: RewardRarity; count: number }
+
+export type Offered = { offer: ContractOffer; drawn: Drawn }
 
 export type ScalarKey = { [K in keyof ContractTuning]: ContractTuning[K] extends number ? K : never }[keyof ContractTuning]
 
@@ -45,7 +88,6 @@ export type Stats = {
   offers: number
   lines: number
   prized: number
-  reference: number
   conditionCount: readonly Share<number>[]
   conditions: readonly Share<Condition>[]
   varieties: readonly Share<VarietyAsked>[]
@@ -57,7 +99,7 @@ export type Stats = {
   stars: readonly Share<Stars>[]
   deadlines: readonly Share<DeadlineBand>[]
   days: readonly Share<number>[]
-  prizeColumns: readonly Share<PrizeBand>[]
+  rarities: readonly Share<RewardRarity>[]
   prizeKinds: readonly Share<PrizeKind>[]
   groupLines: readonly Share<Purpose>[]
   groupValue: readonly Share<Purpose>[]
@@ -74,9 +116,9 @@ export type Sample = { day: number; rep: number; slots: number; difficulty: Diff
 
 export type Odds = { key: LineKey; group: Purpose; at: readonly number[] }
 
-export const ANY_GROUP: { readonly [K in AnyKey]: GroupId } = { 'any-jam': 'jam', 'any-spirit': 'spirit' }
+export type RarityOdds = { rarity: RewardRarity; at: readonly number[] }
 
-const GROUP_IDS: readonly GroupId[] = ['jam', 'spirit']
+export const ANY_GROUP: { readonly [K in AnyKey]: GroupId } = { 'any-jam': 'jam', 'any-spirit': 'spirit' }
 
 export const DEADLINE_KINDS: readonly DeadlineBand[] = ['short', 'normal']
 
@@ -88,15 +130,84 @@ export const STAR_LIST: readonly Stars[] = [1, 2, 3, 4]
 
 export const GROUPS: readonly Purpose[] = ['produce', 'processed', 'alcohol']
 
+export const REWARD_RARITIES: readonly RewardRarity[] = ['common', 'uncommon', 'rare', 'heirloom']
+
 const LINE_KINDS: readonly LineKind[] = ['single', 'any-jam', 'any-spirit']
 
 const REWARD_KINDS: readonly RewardKind[] = ['money', 'prize']
 
-const PRIZE_BANDS: readonly PrizeBand[] = [0, 1, 2, 3]
-
-const PRIZE_KINDS: readonly PrizeKind[] = ['tree-seed', 'seeds', 'tool', 'skill-points', 'freezer', 'expansion-slot', 'fertilizer']
+const PRIZE_KINDS: readonly PrizeKind[] = ['tree-seed', 'seeds', 'tool', 'skill-points', 'freezer', 'expansion-slot']
 
 const LINE_KEYS: readonly LineKey[] = [...STALL_IDS, 'any-jam', 'any-spirit']
+
+const ONE: FixedCount = { kind: 'fixed', n: 1 }
+
+const DYN: SeedCount = { kind: 'dyn' }
+
+const K_RARITY = 50
+
+const K_ENTRY = 51
+
+const K_CHOICE = 52
+
+const K_COUNT = 53
+
+function evenly<T>(xs: readonly T[]): Weighted<T> {
+  return xs.map(of => ({ of, weight: 1 }))
+}
+
+function plainTrees(xs: readonly (readonly [TreeId, number])[]): Weighted<TreeChoice> {
+  return xs.map(([tree, weight]) => ({ of: { tree, variety: 'base' }, weight }))
+}
+
+function plainSeeds(xs: readonly (readonly [PlantCrop, number])[]): Weighted<SeedChoice> {
+  return xs.map(([crop, weight]) => ({ of: { crop, variety: 'base' }, weight }))
+}
+
+export const REWARD_TUNING: RewardTuning = {
+  shares: { common: [60, -30], uncommon: [20, 30], rare: [5, 40], heirloom: [-10, 60] },
+  entries: {
+    common: [
+      { kind: 'tree-seed', choices: plainTrees([['apple', 2], ['cherry', 1], ['apricot', 1]]), count: ONE },
+      {
+        kind: 'seeds',
+        choices: plainSeeds([['carrot', 3], ['potato', 3], ['wheat', 3], ['tomato', 2], ['raspberry', 2], ['grape', 2]]),
+        count: DYN,
+      },
+    ],
+    uncommon: [
+      { kind: 'seeds', choices: evenly(NAMED_ANNUAL_POOL), count: { kind: 'fixed', n: 2 } },
+      { kind: 'tree-seed', choices: plainTrees([['apple', 1], ['apricot', 2], ['cherry', 2], ['olive', 1]]), count: ONE },
+      {
+        kind: 'seeds',
+        choices: plainSeeds([
+          ['carrot', 1],
+          ['potato', 1],
+          ['wheat', 1],
+          ['tomato', 2],
+          ['raspberry', 2],
+          ['grape', 2],
+          ['chilli', 1],
+          ['sugar-cane', 1],
+        ]),
+        count: DYN,
+      },
+      { kind: 'skill-points', count: ONE },
+    ],
+    rare: [
+      { kind: 'freezer' },
+      { kind: 'tree-seed', choices: evenly(NAMED_TREE_POOL), count: ONE },
+      { kind: 'seeds', choices: evenly(NAMED_ANNUAL_POOL), count: { kind: 'range', lo: 1, hi: 4 } },
+      { kind: 'tool', choices: evenly<PrizeTool>(['electric-chainsaw', 'diamond-pickaxe', 'rotary-shovel']) },
+    ],
+    heirloom: [
+      { kind: 'expansion-slot' },
+      { kind: 'seeds', choices: evenly(HEIRLOOM_ANNUAL_POOL), count: { kind: 'range', lo: 1, hi: 2 } },
+      { kind: 'tree-seed', choices: evenly(HEIRLOOM_TREE_POOL), count: { kind: 'range', lo: 1, hi: 2 } },
+      { kind: 'seeds', choices: plainSeeds([['vanilla', 1]]), count: { kind: 'fixed', n: 2 } },
+    ],
+  },
+}
 
 export const SCALAR_KEYS: readonly ScalarKey[] = [
   'difficultyStart',
@@ -105,16 +216,6 @@ export const SCALAR_KEYS: readonly ScalarKey[] = [
   'difficultyCeiling',
   'dStarter',
   'deadlineStep',
-  'mixFloor',
-  'mixShare',
-  'budgetOverdraft',
-  'pairCost',
-  'groupCost',
-  'groupChance',
-  'loadMin',
-  'loadMax',
-  'loadCurve',
-  'loadDOffset',
   'amountMin',
   'markupBase',
   'markupPerDifficulty',
@@ -164,29 +265,77 @@ export function levelsOf(t: ContractTuning): readonly number[] {
   return Array.from({ length: Math.floor(t.difficultyCeiling) + 1 }, (_, D) => D)
 }
 
-function sharesOf(t: ContractTuning, k: LineKey): Range {
-  return isStallKey(k) ? t.goods[k].shares : t.groupShares[ANY_GROUP[k]]
-}
-
-function sharesAt(t: ContractTuning, k: LineKey, D: number): number {
-  const [start, final] = sharesOf(t, k)
-  const n = start + ((final - start) * D) / t.difficultyCeiling
-  return n < 0 ? 0 : n
-}
-
 export function oddsOf(t: ContractTuning): readonly Odds[] {
   const rolled = GROUPED_KEYS.flatMap(({ group, keys }) =>
     keys.filter(k => !isStallKey(k) || t.goods[k].on).map(key => ({ key, group })),
   )
   const levels = levelsOf(t)
-  const shares = rolled.map(({ key }) => levels.map(D => sharesAt(t, key, D)))
+  const shares = rolled.map(({ key }) => levels.map(D => sharesAt(t, isStallKey(key) ? key : ANY_GROUP[key], D)))
   const totals = levels.map((_, i) => shares.reduce((n, s) => n + s[i], 0))
   return rolled.map((r, j) => ({ ...r, at: shares[j].map((s, i) => (totals[i] === 0 ? 0 : s / totals[i])) }))
 }
 
-export function sample(t: ContractTuning, s: Sample): readonly ContractOffer[] {
+export function rarityShare(rt: RewardTuning, t: ContractTuning, rarity: RewardRarity, D: number): number {
+  const [start, final] = rt.shares[rarity]
+  const n = start + ((final - start) * D) / t.difficultyCeiling
+  return n < 0 ? 0 : n
+}
+
+export function rarityOdds(rt: RewardTuning, t: ContractTuning): readonly RarityOdds[] {
+  const levels = levelsOf(t)
+  const shares = REWARD_RARITIES.map(r => levels.map(D => rarityShare(rt, t, r, D)))
+  const totals = levels.map((_, i) => shares.reduce((n, s) => n + s[i], 0))
+  return REWARD_RARITIES.map((rarity, j) => ({ rarity, at: shares[j].map((s, i) => (totals[i] === 0 ? 0 : s / totals[i])) }))
+}
+
+function pick<T>(xs: Weighted<T>, u: number): T {
+  const total = xs.reduce((n, x) => n + x.weight, 0)
+  if (total <= 0) throw new Error(m.hud_debug_cb_no_weight())
+  const ends = xs.reduce<readonly number[]>((acc, x) => [...acc, acc[acc.length - 1] + x.weight], [0]).slice(1)
+  return xs[ends.findIndex(e => u * total < e)].of
+}
+
+function fixedCount(c: FixedCount, u: number): number {
+  return c.kind === 'fixed' ? c.n : c.lo + Math.floor(u * (c.hi - c.lo + 1))
+}
+
+function drawEntry(e: RewardEntry, u: number, v: number, reward: number): { prize: ItemPrize; count: number } {
+  if (e.kind === 'tree-seed') return { prize: { kind: 'tree-seed', ...pick(e.choices, u) }, count: fixedCount(e.count, v) }
+  if (e.kind === 'seeds') {
+    const c = pick(e.choices, u)
+    const n = e.count.kind === 'dyn' ? Math.ceil(reward / CROPS[c.crop].seed) : fixedCount(e.count, v)
+    return { prize: { kind: 'seeds', ...c, count: n }, count: n }
+  }
+  if (e.kind === 'tool') return { prize: { kind: 'tool', tool: pick(e.choices, u) }, count: 1 }
+  if (e.kind === 'skill-points') {
+    const n = fixedCount(e.count, v)
+    return { prize: { kind: 'skill-points', n }, count: n }
+  }
+  if (e.kind === 'freezer') return { prize: { kind: 'freezer' }, count: 1 }
+  return { prize: { kind: 'expansion-slot' }, count: 1 }
+}
+
+export function rewarded(rt: RewardTuning, t: ContractTuning, rng: Rng, day: number, offers: readonly ContractOffer[]): readonly Offered[] {
+  const stream = rng.stream('contract')
+  return offers.map(offer => {
+    if (offer.prize.kind === 'cash') return { offer, drawn: { kind: 'cash' } }
+    const at = (k: number) => stream.at(day, offer.slot, k)
+    const rarity = pick(
+      REWARD_RARITIES.map(of => ({ of, weight: rarityShare(rt, t, of, offer.difficulty) })),
+      at(K_RARITY),
+    )
+    const entries = rt.entries[rarity]
+    const { prize, count } = drawEntry(entries[Math.floor(at(K_ENTRY) * entries.length)], at(K_CHOICE), at(K_COUNT), offer.reward)
+    return { offer: { ...offer, prize }, drawn: { kind: 'prize', rarity, count } }
+  })
+}
+
+export function sample(t: ContractTuning, rt: RewardTuning, s: Sample): readonly Offered[] {
   const rate = HARDNESS[s.difficulty].penaltyRate
-  return Array.from({ length: s.boards }, (_, i) => rollBoard(new Rng(i + 1), s.day, s.slots, s.rep, rate, t)).flat()
+  return Array.from({ length: s.boards }, (_, i) => {
+    const rng = new Rng(i + 1)
+    return rewarded(rt, t, rng, s.day, rollBoard(rng, s.day, s.slots, s.rep, rate, t))
+  }).flat()
 }
 
 function spread(xs: readonly number[]): Spread {
@@ -223,15 +372,16 @@ function varietyAsked(d: Demand): VarietyAsked {
   return tierOf(d.need.variety.variety) === 'heirloom' ? 'heirloom' : 'variant'
 }
 
-export function statsOf(t: ContractTuning, offers: readonly ContractOffer[]): Stats {
+export function statsOf(t: ContractTuning, offered: readonly Offered[]): Stats {
+  const offers = offered.map(x => x.offer)
   const lines = offers.flatMap(o => o.lines)
   const prized = offers.filter(o => o.prize.kind !== 'cash')
+  const drawn = offered.flatMap(x => (x.drawn.kind === 'prize' ? [x.drawn] : []))
   const days = [...new Set(offers.map(o => o.days))].sort((a, b) => a - b)
   return {
     offers: offers.length,
     lines: lines.length,
     prized: prized.length,
-    reference: referenceGoldPerDay(t),
     conditionCount: count(
       Array.from({ length: CONDITIONS.length + 1 }, (_, i) => i),
       offers,
@@ -247,7 +397,7 @@ export function statsOf(t: ContractTuning, offers: readonly ContractOffer[]): St
     stars: count(STAR_LIST, offers, o => o.stars),
     deadlines: count(DEADLINE_KINDS, offers, o => o.band),
     days: count(days, offers, o => o.days),
-    prizeColumns: count(PRIZE_BANDS, prized, o => prizeBandOf(t.prizeBandMin, o.difficulty)),
+    rarities: count(REWARD_RARITIES, drawn, d => d.rarity),
     prizeKinds: count(PRIZE_KINDS, prized, o => o.prize.kind),
     groupLines: count(GROUPS, lines, d => groupOf(lineKey(d))),
     groupValue: weigh(GROUPS, lines, d => groupOf(lineKey(d)), d => valueOf(t, d)),
@@ -272,23 +422,48 @@ export function statsOf(t: ContractTuning, offers: readonly ContractOffer[]): St
   }
 }
 
+export function countOf(e: RewardEntry): SeedCount {
+  if (e.kind === 'tree-seed' || e.kind === 'seeds' || e.kind === 'skill-points') return e.count
+  return ONE
+}
+
+export function weightsOf(e: RewardEntry): readonly number[] {
+  if (e.kind === 'tree-seed' || e.kind === 'seeds' || e.kind === 'tool') return e.choices.map(x => x.weight)
+  return []
+}
+
+function choiceKeys(e: RewardEntry): readonly string[] {
+  if (e.kind === 'tree-seed') return e.choices.map(x => `${x.of.tree} ${x.of.variety}`)
+  if (e.kind === 'seeds') return e.choices.map(x => `${x.of.crop} ${x.of.variety}`)
+  if (e.kind === 'tool') return e.choices.map(x => x.of)
+  return []
+}
+
+function countText(c: SeedCount): string {
+  if (c.kind === 'fixed') return String(c.n)
+  if (c.kind === 'range') return `${c.lo}-${c.hi}`
+  return 'dyn'
+}
+
 function row(section: string, key: string, field: string, value: number | string | boolean, origin: number | string | boolean): string {
   return [section, key, field, String(value), String(origin)].join(',')
 }
 
-export function toCsv(t: ContractTuning): string {
+export function toCsv(t: ContractTuning, rt: RewardTuning): string {
   const o = CONTRACT_TUNING
+  const ro = REWARD_TUNING
   return [
     'section,key,field,value,default',
     ...SCALAR_KEYS.map(k => row('setting', k, '', t[k], o[k])),
     ...([2, 3, 4] as const).map(s => row('setting', 'starMin', String(s), t.starMin[s], o.starMin[s])),
-    ...(['jam', 'spirit'] as const).map(g => row('setting', 'groupTier', g, t.groupTier[g], o.groupTier[g])),
-    ...([1, 2, 3] as const).map(i => row('setting', 'prizeBandMin', String(i), t.prizeBandMin[i], o.prizeBandMin[i])),
+    row('setting', 'orderFruit', 'start', t.orderFruit[0], o.orderFruit[0]),
+    row('setting', 'orderFruit', 'final', t.orderFruit[1], o.orderFruit[1]),
     row('setting', 'niceAmounts', '', t.niceAmounts.join(' '), o.niceAmounts.join(' ')),
     ...CONDITIONS.map(c => row('setting', 'conditionWeight', c, t.conditionWeight[c], o.conditionWeight[c])),
+    ...CONDITIONS.map(c => row('setting', 'conditionDays', c, t.conditionDays[c], o.conditionDays[c])),
     ...RANGE_KEYS.flatMap(k => [row('setting', k, 'lo', t[k][0], o[k][0]), row('setting', k, 'hi', t[k][1], o[k][1])]),
     ...STALL_IDS.flatMap(g => [
-      ...(['on', 'tier', 'cost', 'feasible', 'price', 'starter'] as const).map(f => row('good', g, f, t.goods[g][f], o.goods[g][f])),
+      ...(['on', 'price', 'starter'] as const).map(f => row('good', g, f, t.goods[g][f], o.goods[g][f])),
       row('good', g, 'sharesStart', t.goods[g].shares[0], o.goods[g].shares[0]),
       row('good', g, 'sharesFinal', t.goods[g].shares[1], o.goods[g].shares[1]),
     ]),
@@ -297,11 +472,26 @@ export function toCsv(t: ContractTuning): string {
       row('group', g, 'sharesFinal', t.groupShares[g][1], o.groupShares[g][1]),
     ]),
     ...DEADLINE_KINDS.flatMap(b =>
-      (['lo', 'hi', 'cost', 'markup'] as const).map(f => row('deadline', b, f, t.deadlines[b][f], o.deadlines[b][f])),
+      (['lo', 'hi', 'markup'] as const).map(f => row('deadline', b, f, t.deadlines[b][f], o.deadlines[b][f])),
     ),
     ...t.slotBands.flatMap((band, i) => [
       row('position', String(i), 'lo', band[0], o.slotBands[i][0]),
       row('position', String(i), 'hi', band[1], o.slotBands[i][1]),
     ]),
+    ...REWARD_RARITIES.flatMap(r => [
+      row('rarity', r, 'sharesStart', rt.shares[r][0], ro.shares[r][0]),
+      row('rarity', r, 'sharesFinal', rt.shares[r][1], ro.shares[r][1]),
+    ]),
+    ...REWARD_RARITIES.flatMap(r =>
+      rt.entries[r].flatMap((e, i) => {
+        const d = ro.entries[r][i]
+        const key = `${r} ${i + 1} ${e.kind}`
+        const dw = weightsOf(d)
+        return [
+          row('entry', key, 'count', countText(countOf(e)), countText(countOf(d))),
+          ...choiceKeys(e).map((c, j) => row('entry', key, c, weightsOf(e)[j], dw[j])),
+        ]
+      }),
+    ),
   ].join('\n')
 }

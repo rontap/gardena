@@ -146,6 +146,8 @@ Saved: every burrow tile (the cover, no item) and `sinceRare`, the farm's count 
 | `burrow.items` | each rarity's entries are equally likely, and each entry's items; seeds and tree seeds have quality 0; the special tool has 20% of its uses; Common Treasure is 10 to 150 coins, Uncommon 70 to 140 | `burrow.test.ts` |
 | `burrow.permit` | a Rare expansion permit adds one permit and drops nothing | `burrow.test.ts` |
 | `burrow.point` | an Uncommon skill point adds `SKILL_POINT_LOOT` skill points and drops nothing | `burrow.test.ts` |
+| `burrow.treasure` | Treasure is `{ kind: 'treasure'; coins }`: it does not stack and no compost, furnace, Market or silo takes it; picking it up adds its coins to the money and removes it, without entering the hand | `burrow.test.ts` |
+| `burrow.truffle` | only Rare digs give Truffle and only Uncommon digs give Fly agaric; Truffle stacks, composts and burns like Fly agaric, and no store takes it; each rarity has five entries | `burrow.test.ts` |
 | `burrow.mycologist` | chunk (0, 0) draws against 66% + 3% per `mycologist` rank, every other chunk against 33% + 11% per rank | `burrow.test.ts` |
 
 ## When you change this

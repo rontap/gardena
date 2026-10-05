@@ -17,7 +17,7 @@ import { advanceGrandma } from './feature-necronomicon/necronomicon.ts'
 import * as vehicles from './feature-vehicles/vehicle.ts'
 import * as queue from './queue.ts'
 import * as nets from './nets.ts'
-import { addRep, applyDayDemand, recover, tickContracts } from './feature-contracts/market.ts'
+import { addRep, applyDayDemand, recover, startContracts, tickContracts } from './feature-contracts/market.ts'
 import { tutorialTick } from './tutorial.ts'
 import { settleLoan } from './loan.ts'
 import { STALL_IDS } from './stall.ts'
@@ -42,6 +42,7 @@ export function tickJob(world: World, dt: number): void {
   world.tally.research.push(id)
   world.job = { kind: 'idle' }
   if (id === 'unlock-smart-irrigation') world.rebuildWired()
+  if (id === 'unlock-contracts') startContracts(world)
   world.ping()
 }
 

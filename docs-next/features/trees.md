@@ -278,12 +278,14 @@ Chopping with an axe or chainsaw plays a knock on every stretch of work and a cr
 | `trees.tend` | tending an out-of-season tree adds 0.15 to `chance` once per out-of-season | `plants.test.ts` |
 | `trees.extract` | Extract on a sapling or stump adds `EXTRACT_GROWTH` ÷ `EXTRACT_SECONDS` to `juvenile` per second for the bag's seconds; on an out-of-season tree it adds `EXTRACT_SEASON` to `chance`; no prompt on a waiting or in-season tree; once until a chop, a stump becoming a sapling, or a season end | `extract.test.ts` |
 | `water.pour` | a bucket fills a tree to `TREE_WATER_MID` + `waterTolerance` | `trees.test.ts` |
+| `graft.axe` | a chop with `grafting` owned drops `CHOP_GRAFTS` grafts of the tree's variety at quality 0, then the stump follows | `plants.test.ts` |
+| `soil.tree` | both tiles of a tree share one soil, which holds water up to `TREE_WATER_MAX` around `TREE_WATER_MID` and fertilizer up to `TREE_FERT_MAX` | `soil.test.ts` |
 | — | a tree's variety changes by a graft only | `plants.test.ts` |
 | — | chop, trunk, grow and dig in the browser; tree inspect bars; Command Center rows for a tree | `e2e/trees.spec.ts` |
 
 ## When you change this
 
-- New tree species: `TreeId`, `TREE_IDS`, a `TREES` row, a `CROPS` row with `fertUseMul`, `VARIETIES`, the Market rows for its fruit ([[features/market]]), the contract tables `GOOD_COST`, `GOOD_TIER`, `FEASIBLE_PER_DAY` ([[features/contracts]]), art with one ripe group per variety, a species page in `items/crops/`.
+- New tree species: `TreeId`, `TREE_IDS`, a `TREES` row, a `CROPS` row with `fertUseMul`, `VARIETIES`, the Market rows for its fruit ([[features/market]]), the contract table `GOOD_SHARES` ([[features/contracts]]), art with one ripe group per variety, a species page in `items/crops/`.
 - Soil or range rules: the tree shares `waterBand`, `fertBand`, `ageHappiness` and `Soil` with annual crops ([[features/plants]]); change both on purpose.
 - Anything that waters or fertilizes tiles (a new trailer, sprinkler or weather kind) must treat a tree as one target with its own soil.
 

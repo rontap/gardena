@@ -27,7 +27,7 @@ When `t` reaches `DAY_SECONDS`, the day number goes up and the end of day runs b
 - money: + grandma's support, − land tax ([[features/expansion]]), − the water bill ([[features/water]]), − the loan payback, + a new loan (below); money may go below zero;
 - rotten produce left on the ground for `ROTTEN_GROUND_DAYS` is cleared, and weeds full-grown for `WEED_GONE_DAYS` turn to grass ([[features/weeds]]);
 - new burrows, mushrooms around trees come up and old ones are gone, trees move through their seasons, grandma's story moves on ([[features/burrow]], [[features/mushrooms]], [[features/trees]], [[features/necronomicon]]);
-- contracts past their deadline are settled, the contract board changes, and reputation drops by `REP_IDLE` if no contract was accepted that day ([[features/contracts]]); Market demand is set for the new day ([[features/market]]);
+- contracts past their deadline are settled, the contract board changes, and reputation drops by `repIdle` of the game difficulty setting if no contract was accepted that day ([[features/contracts]]); Market demand is set for the new day ([[features/market]]);
 - `pointsForEndedDay`: `POINTS_PER_DAY` skill points when the ended day is odd, and none when it is even ([[features/family]]);
 - the end-of-day summary for the ended day.
 

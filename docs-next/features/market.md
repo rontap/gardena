@@ -132,6 +132,8 @@ A drop-off whose sale pays money (`sellAllBody`) plays the sale chime, `sold` ([
 | `market.sell` | a drop-off fills contracts first, then sells the rest at once; `marketOpen` is always true; the unit values and skills are as in the table above; rotten produce pays 1 coin each only after `unlock-fermentation` | `market.test.ts` |
 | `sat.trapezoid` | *n* units that are not infused, at `sat`, pay unit *i* at cut `min(cap, sat × SAT_MAX_CUT + i × step)`, then `sat` rises by `n × step ÷ SAT_MAX_CUT`; *n* single sales pay the same as one sale of *n* | `market.test.ts` |
 | `sat.infused` | infused units pay `mul` at the good's `sat` from before the sale and do not raise it | `market.test.ts` |
+| `infusion.stall` | infused units of a good all sell at that good's price drop from the start of the drop-off and leave it unchanged; plain units raise it | `infusion.test.ts` |
+| `market.quality` | fruit bins are per crop and variety; a drop-off folds freshness, `qualityMul` and `purposeMul(variety, 'produce')` into each unit's worth; selling adds no second purpose multiplier | `plants.test.ts` |
 | `sat.recover` | `sat` starts at 0 and moves toward 0 by `recoverPerDay(good)` each day, every step | `market.test.ts` |
 | `familiarity.market` | familiarity adds to recovery for fruit goods only | `market.test.ts` |
 | — | the daily demand change moves two different fruit goods by `DEMAND_NUDGE` points, one up and one down | `market.test.ts` |
@@ -139,7 +141,7 @@ A drop-off whose sale pays money (`sellAllBody`) plays the sale chime, `sold` ([
 
 ## When you change this
 
-- New sellable item: `consignUnits`, `toStall`, a `StallGoodId` and its rows in every `StallGoodId`-keyed table (`SAT_RECOVER`, `GOOD_COST`, `GOOD_TIER`, `FEASIBLE_PER_DAY`), `unitOf`, `unitClean`, `stallGoodName`, `canConsign` for the hand prompt, the Produce Warehouse `padGoods` for vehicles, and the contract pages ([[features/contracts]]).
+- New sellable item: `consignUnits`, `toStall`, a `StallGoodId` and its rows in every `StallGoodId`-keyed table (`SAT_RECOVER`, `GOOD_SHARES`), `unitOf`, `unitClean`, `stallGoodName`, `canConsign` for the hand prompt, the Produce Warehouse `padGoods` for vehicles, and the contract pages ([[features/contracts]]).
 - Price rule: `unitClean` and `saleUnits` are shared by the drop-off sale and a contract's miss or cancel sale (`dumpFilled`); change both callers' results together.
 - The Market window's numbers come from `marketDemand` and the sale from `marketQuote`; a change to the sale price math goes into both.
 

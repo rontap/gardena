@@ -140,6 +140,8 @@ Saved: every vehicle (kind, fuel, pose, slots, or hitch, boom and `working`, rou
 | `vehicles.pick` | a pick only narrows what moves; the building still decides | `vehicle.test.ts` |
 | `vehicles.refuel`, `vehicles.liters` | a refuel stop waits `DISPATCH_DWELL`, takes the station's store, buys the rest only if the farm can pay all of it | `vehicle.test.ts` |
 | `vehicles.starter-pads`, `vehicles.silo-pads` | every starting loading spot is drivable ground; field silos load and unload like their starting twins | `vehicle.test.ts` |
+| `vehicles.silo-store` | the Seeding silo holds `SILO_FIELD_SEED_CAP` seeds, the Additive silo `SILO_FIELD_ADDITIVE_CAP` L, the Produce silo `PRODUCE_SLOTS` slots of fruit, Pulled weed and Cut grass; each opens the panel of its starting twin | `world.test.ts` |
+| `vehicles.seeder` | the Seeder holds one seed stack, grass included; on an empty plot under the boom, grass becomes sown grass and any other crop is planted as by hand; one seed per plot | `vehicle.test.ts` |
 
 ## When you change this
 

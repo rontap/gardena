@@ -57,6 +57,13 @@ Chest input on the left of the bottom row, output on the right; vehicle loading 
 
 Prompt: **Infuse**. Hover: **{have}/{need} → Infused {name}**, **{have}/{need} {first} or {second}** with the locked good's two reagents, **Infuser - working {n}%**. With an infused good or Infused Extract in hand: **Already infused**. Recipe panel: one row per good, each with its two reagents.
 
+## Invariants
+
+| id | rule | test |
+|---|---|---|
+| `infusion.machine` | the Infuser is a 2 × 2 machine with Mill input and output, loading spots and a signal input; its recipes are `fixed` (`INFUSE_SECONDS`, `INFUSE_EXTRACT_SECONDS` for Extract), sped up by Furnaces and not by `machinery`; it refuses goods already infused; the infused good keeps its quality and `unitSale` | `infusion.test.ts` |
+| `extract.infuser` | one full Extract bag and one Fly agaric or Truffle extract make one full bag of Infused Extract; a part-used bag is refused; among vanilla extract, flakes and Truffle extract any two infuse every good but Extract, and one alone does not | `extract.test.ts` |
+
 ## Art
 
 `prop-infuser.svg`, groups `off` and `on`. While working, a bar along the bottom of the footprint shows `progress` ([[features/machines]]).

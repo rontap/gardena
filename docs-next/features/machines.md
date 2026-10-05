@@ -112,6 +112,18 @@ Putting an item into any machine plays one load sound: lid open, item in, lid sh
 | — | Mill: `MILL_IN` cane makes `SUGAR_BAG` L of sugar | `plants.test.ts` |
 | — | Pot still starts only when its water network gives the full `STILL_WATER` | `plants.test.ts` |
 | `familiarity.point` | reaching `familiarityMax` grants `FAMILIARITY_POINT` once per grown crop; 13 crops grant 13 | `plants.test.ts`, `machine.test.ts` |
+| `familiarity.gain` | one studied fruit raises its crop's familiarity by `FAMILIARITY_GAIN` of its tier, up to `familiarityMax`, which is `FAMILIARITY_PER_VARIETY` per variety the crop has; each level adds `STATION_SECONDS_STEP` to the station's time per fruit | `machine.test.ts` |
+| `familiarity.refuse` | the research station refuses fruit of a crop at `familiarityMax`, and takes only as many as can still raise it | `machine.test.ts` |
+| `familiarity.seed` | seed bought or won from a contract carries `seed-bank` quality plus `FAMILIARITY_SEED_QUALITY` per familiarity level, capped at 1; seed already held keeps its quality | `machine.test.ts` |
+| `machines.variety-lock` | the Mill, Jam machine, Barrel, Grinder and research station lock crop and variety on the first item; the Pot still takes any variety; the Furnace and Compost box ignore variety and quality | `machine.test.ts` |
+| `machines.quality-carry` | a product's quality is the count-weighted mean of the quality put in; its sale is the base price × `purposeMul(input variety, the machine's path)` × `qualityMul(quality)` | `machine.test.ts` |
+| `machines.recipe-source` | `recipe.ts` is the only list of recipes; the Mill, Jam machine, Pot still and Barrel rows cover every variety of their crops; rows of one machine and one crop whose product reads and draws the same show as one row | `recipe.test.ts` |
+| `machines.recipes-using` | `recipesUsing(item)` matches an input by kind and identity, skips inputs that take many crops (mixed Pot still, Grinder, Compost box), and is the Almanac's Ingredients list, per machine whose research is done | `recipe.test.ts` |
+| `recipes.haste` | `work` times divide by `machineMul`, `fixed` and `age` times do not; `furnaceMul` speeds every machine but the Barrel and the research station; the time label in the catalog stays the unhasted time | `recipe.test.ts` |
+| `recipes.state` | `craftState` reports idle, filling with what is short, working, paused while the signal input is on, and thirsty for a full Pot still without water, pinned to the recipe row the machine is running | `recipe.test.ts` |
+| `recipes.table` | every machine lists at least one recipe; row counts follow the products a player can tell apart, not the variety count; each row's input amounts are the amounts the machine takes | `recipe.test.ts` |
+| `infusion.item` | `infused` is part of the stack identity of jam, casks, spirits and oil, so an infused item never stacks with a plain one; machine output is plain, Infuser output is infused | `infusion.test.ts` |
+| `infusion.overlay` | an infused item's picture is the plain picture plus `overlay-infused.svg`; the Almanac has one Infusion page, under Game concepts | `infusion.test.ts` |
 | — | `METERED` machines show `progress` only while `craftState` is `working` | `meter.test.ts` |
 
 ## When you change this

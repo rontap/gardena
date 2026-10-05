@@ -78,7 +78,7 @@ A row unlocks in three ways, and the tree lists all three under the row (`buildT
 | `unlock-fermentation` | Pot still, Barrel, Sugar cane seeds | dropping off Rotten produce at the Market |
 | `unlock-infusion` | Infuser, Chilli seeds | |
 | `unlock-furnace` | Furnace | |
-| `unlock-contracts` | | the contract board, and reputation loss on a day with no contract taken ([[features/contracts]]) |
+| `unlock-contracts` | | the contract board, Reputation starting at `REP_START`, and Reputation loss on a day with no contract taken ([[features/contracts]]) |
 | `unlock-landscaping` | the four pavings, Fence, Grass seeds | |
 | `unlock-expand` | | buying land, one expansion permit, **Land quality** and **Expansion** views ([[features/expansion]]) |
 | `expand-land`, `eminent-domain` | | one expansion permit each |
@@ -115,6 +115,14 @@ Each row's card face is chosen in `researchInner` (`view/svgs.ts`), mostly the a
 | `research.reveal` | known is parent null or parent open; open is parent null or parent done; `unlock-necronomicon` waits for grandma's story | `research.test.ts` |
 | `research.dispatch` | routes do nothing before `unlock-dispatch` | `research.test.ts` |
 | `research.techtree` | the tree lists every shop item and skill a row unlocks, except `buy-or`, `buy-and` and `buy-water-system` | `research.test.ts`, `techtree.test.ts` |
+| `research.variants` | `unlock-crop-variants` has parent `unlock-multi-crop` and opens `buy-research-station`; `unlock-heirloom` is its child; seed packs are Plain at quality 0 with or without it | `research.test.ts` |
+| `research.better` | `better-potato` and `better-wheat` need `unlock-crop-variants`, `better-tomato` and `better-grape` `unlock-advanced-plants`, `better-raspberry` `unlock-raspberry`; no tree has a `better-*` skill | `research.test.ts` |
+| `research.gates` | `machinery` needs `unlock-grinder`; olive, chilli, tomato and grape have no research row of their own; the only `better-*` skills are the five in `research.better` | `research.test.ts` |
+| `research.hardened` | `unlock-hardened-tools` has parent `unlock-better-tools` and opens `buy-better-shovel`, `buy-better-pickaxe` and `buy-chainsaw`; `buy-axe` opens with `unlock-better-tools` | `research.test.ts` |
+| `research.furnace` | `unlock-furnace` has parent `unlock-preservatives` and opens `buy-furnace`, shown from `unlock-preservatives` | `research.test.ts` |
+| `research.infusion` | `unlock-infusion` has parent `unlock-fermentation` and opens `buy-infuser` and `pack-chilli`; `buy-infuser` is shown from `unlock-fermentation` | `research.test.ts` |
+| `research.tiles` | `buy-tile-paved`, `buy-tile-brick` and `buy-tile-cobble` are shown from the start and open with `unlock-landscaping` | `research.test.ts` |
+| `research.sku-tree` | every sensor SKU is shown from `unlock-sensors`; Pulser and Counter open with `unlock-advanced-sensors`, Day and Weather sensors with `unlock-smart-irrigation`, the Variety sensor with `unlock-crop-variants`, the Traffic light with `unlock-dispatch`, the Water sensor with `unlock-auto-irrigation` | `research.test.ts` |
 
 ## When you change this
 

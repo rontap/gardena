@@ -82,7 +82,10 @@ Skill icons `src/assets/skills/skill-{id}.svg`, one per skill for every rank; `s
 | id | rule | test |
 |---|---|---|
 | `family.pick` | rank *n* costs *n* points; a pick needs known, open, research done, below `maxTier`; only the host picks | `family.test.ts` |
-| `family.cost` | an odd ended day grants `POINTS_PER_DAY`; an even ended day grants 0; ended days 1 through 80 grant 40 | `day.test.ts` |
+| `family.cost` | rank *n* of a skill costs *n* points from `World.points` | `family.test.ts` |
+| `day.points` | an odd ended day grants `POINTS_PER_DAY`; an even ended day grants 0; ended days 1 through 80 grant 40 | `day.test.ts` |
+| `family.skills` | `SKILL_IDS` is the one pool, in the tree's drawing order; `DEPRECATED_SKILL_IDS` stay in `SKILLS` and are never known; a skill is known when its parent is open and its research is done | `family.test.ts` |
+| `family.lens` | the Water need lens needs `unlock-auto-irrigation`, the Land quality lens `unlock-expand`, the vehicle lens `unlock-vehicles` | `family.test.ts` |
 | `family.jam-rot` | `jam` slows the loss of freshness below `JAM_ROT_FRESH` by `JAM_ROT` × rank | `family.test.ts` |
 | `family.grafting` | chopping drops `CHOP_GRAFTS` grafts only with `grafting`; wood always | `family.test.ts` |
 | `family.specialty` | `specialty` raises Named and Heirloom jam, spirit, wine and cider | `family.test.ts` |

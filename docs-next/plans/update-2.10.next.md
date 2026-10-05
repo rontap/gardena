@@ -50,7 +50,7 @@ Rejected, with the reason:
 | miss penalty (`PENALTY_RATE`), share of `clean` | 10% | 20% | 40% | 20% |
 | reputation lost on a missed or cancelled contract (`REP_LOST`), stars 1 / 2 / 3 / 4 | 0.5 / 1 / 1.5 / 2 | 1 / 2 / 3 / 4 | 2 / 3 / 4 / 5 | 1 / 2 / 3 / 4 |
 | cancel fee right after accepting (`CANCEL_MIN`), share of `clean` | 5% | **10%** | 20% | 5% |
-| reputation lost at a day change with no contract accepted (`REP_IDLE`) | 0.2 | **0.4** | 0.8 | 0.3 |
+| reputation lost at a day change with no contract accepted (`REP_IDLE`) | 0.3 | **0.4** | 0.5 | 0.3 |
 | grandma's support (`STIPEND`), ended day 1–3 / 4–6 / 7–10 | 16 / 8 / 4 | 12 / 6 / 3 | 10 / 5 / 2 | 12 / 6 / 3 |
 | loan payback | none | `LOAN_PAYBACK` for `LOAN_DAYS` | `LOAN_PAYBACK` for `LOAN_DAYS` | `LOAN_PAYBACK` for `LOAN_DAYS` |
 

@@ -110,6 +110,10 @@ Building contents are saved with the building's cell. `inn` is worked out from w
 |---|---|---|
 | — | a machine with `inn` at 1 does not advance; dropping in and unloading still fill it | `plants.test.ts` |
 | — | a machine outputs into a chest or freezer on its output side | `machine.test.ts` |
+| `machines.io-side` | the input is the tile left of the bottom row and the output the tile right of it (`machineWest`, `machineEast`); a chest beside a higher row is not connected | `machine.test.ts` |
+| `building.flags` | `BaseBuilding` carries `solid`, `ticks` and `hasted` beside `ports`, `pads` and `takeAll`, each with a default; a building that wants the default declares nothing | `machine.test.ts` |
+| `building.ports-single` | `ports` on the class is the one statement of a cell's signal ports, for buildings and sensors alike | `machine.test.ts` |
+| `machines.tick-self` | `tickMachines` calls `tick` on each origin tile whose cell has `ticks`; the rate and the product are in each class's own `tick` | `machine.test.ts` |
 
 ## When you change this
 

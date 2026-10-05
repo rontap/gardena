@@ -164,7 +164,6 @@ export declare const Processed: readonly [
   Jam<Tomato>,
   Jam<Apricot>,
   Jam<Grape>,
-  Flour,
   Oil,
   Bread,
 ]

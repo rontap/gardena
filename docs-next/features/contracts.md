@@ -20,7 +20,7 @@ Goals. Generation is judged against these four:
 
 Each day has a fixed list of offers. `rollBoard(rng, day, slots, repDay, penaltyRate, t)` builds it from the world seed, the day number, the number of positions and the reputation at the start of the day, and from these alone; `penaltyRate` sets only the penalty. The Contracts panel, the accept command and the play API each call it and get the same list.
 
-- **Settings.** Every number generation reads comes from `t: ContractTuning`, never from a constant. The game passes `CONTRACT_TUNING`, built from the constants this page names: `goods[good]` from `GOOD_TIER`, `GOOD_COST`, `FEASIBLE_PER_DAY`, `unitOf` and `STARTER_CROPS`, with `on` for every Market good except `sugar`; `deadlines[kind]` from `DEADLINE_DAYS`, `DEADLINE_COST` and `MARKUP_BAND`; `conditionWeight` from `CONDITION_WEIGHT`; the rest one field per constant. `#debug-contracts-balance` passes an edited copy.
+- **Settings.** Every number generation reads comes from `t: ContractTuning`, never from a constant. The game passes `CONTRACT_TUNING`, built from the constants this page names: `goods[good]` from `GOOD_SHARES`, `unitOf` and `STARTER_CROPS`, with `on` for every Market good not in `CONTRACT_OFF`; `groupShares` from `GROUP_SHARES`; `deadlines[kind]` from `DEADLINE_DAYS` and `MARKUP_BAND`; `conditionWeight` from `CONDITION_WEIGHT`; `conditionDays` from `CONDITION_DAYS`; `orderFruit` from `ORDER_FRUIT`; the rest one field per constant. `#debug-contracts-balance` passes an edited copy.
 
 - **Positions.** `contractSlots()` = `CONTRACT_OFFERS` + the `broker` rank. Offer ids are `day × CONTRACT_SLOT_MAX + slot`. A `broker` rank taken during the day adds positions at the end; positions `0` to `CONTRACT_OFFERS` − 1 stay the same.
 - **Lifetime.** An offer that is not accepted is gone at the end of the day, when the day number changes. An accepted offer's id goes into `takenToday`, and the list hides it for the rest of the day, also after the contract is cancelled.
@@ -33,13 +33,12 @@ Every random value comes from the `contract` stream, `stream.at(day, slot, k)` (
 | `k` | at | decides |
 |---|---|---|
 | 0 | `(day, slot)` | the position's difficulty |
-| 2 | `(day, slot)` | the good of line 1, by the options' weights |
-| 3 | `(day, slot)` | whether a jam or spirit line 1 becomes Any jam / Any spirit: below `GROUP_CHANCE` |
+| 2 | `(day, slot)` | the good of line 1, by shares |
+| 9 | `(day, slot)` | the variety line 1 asks for, when the offer carries `variety` |
 | 6 | `(day, slot)` | the deadline length |
 | 40 | `(day, slot)` | the condition count's random spread |
 | 41 + *n* | `(day, slot)` | the *n*-th condition draw |
-| 7 | `(day, slot)` | the good of line 2 |
-| 8 | `(day, slot)` | whether a jam or spirit line 2 becomes Any jam / Any spirit: below `GROUP_CHANCE` |
+| 7 | `(day, slot)` | the good of line 2, by shares |
 | 20 + *i* | `(day, 0)` | the company order |
 | 30, 31, 33–36 | `(day, 0)` | the `PRIZE_SLOTS` positions that pay a prize, one value each in that order (`PRIZE_K`) |
 | 32 | `(day, slot)` | which prize, where the company's prize entry has a choice |
@@ -52,21 +51,22 @@ rollBoard(day, slots, repDay)
   for each position:
     slotD           D: the position's difficulty
     offerAt
-      conditionsOf  which conditions the offer carries
-      frameOf       deadline kind and days, budget, one line or two, money target
-      lineOne       the goods line 1 may be, under the conditions
-      spendLine     line 1 good, maybe grouped
-      spendLine     line 2 good, maybe grouped (two goods only)
+      conditionsOf  which conditions the offer draws
+      frameOf       deadline kind and days, one line or two, fruit per offer and per line
+      candidates    the goods and Any groups a line may be
+      spendLine     line 1: a good or Any group by shares, and its variety
+      spendLine     line 2 (two goods only), not line 1's family
+      conditions    the drawn conditions that apply to the goods picked
       difficulty    D plus the goods' adjustment -> final difficulty, stars
       need          line 1's minimum quality, freshness and variety
-      lineAmount    amount of each line
+      lineAmount    units of each line
       payment       clean value, markup, reward, penalty
   withPrizes        PRIZE_SLOTS positions get a prize from their company
 ```
 
 #### Company
 
-`shuffled` shuffles `COMPANY_IDS` once per day and gives position *i* the company at *i* mod the number of companies. The first `CONTRACT_OFFERS` positions have six different companies; `broker` positions repeat the companies of positions 0 and 1. The company decides only the prize.
+`shuffled` shuffles `COMPANY_IDS` once per day and gives position *i* the company at *i* mod the number of companies. The first `CONTRACT_OFFERS` positions have six different companies; `broker` positions repeat the companies of positions 0 to 2. The company decides only the prize.
 
 #### Difficulty
 
@@ -77,85 +77,92 @@ l, h  = round(low × f), round(high × f)            low, high = SLOT_BANDS[slot
 D     = l + floor(u × (h − l + 1)) + repDay, at most DIFFICULTY_CEILING
 ```
 
-`SLOT_BANDS` gives each position its own difficulty range, so one day offers a spread of difficulties. Both ends of every range grow with the day number until `DIFFICULTY_START + DIFFICULTY_PER_DAY × day` reaches `DIFFICULTY_MAX`. Reputation is added as it is, so `D` need not be a whole number.
+`SLOT_BANDS` gives each position its own difficulty range, so one day offers a spread of difficulties. Both ends of every range grow with the day number until `DIFFICULTY_START + DIFFICULTY_PER_DAY × day` reaches `DIFFICULTY_MAX`; the top position's range then ends at `DIFFICULTY_MAX`. Reputation is added as it is, up to `REP_MAX`, so `D` need not be a whole number. `DIFFICULTY_MAX` + `REP_MAX` is `DIFFICULTY_CEILING`: the day number gives half the range and Reputation the other half.
 
-The difficulty rating before the goods are chosen, `starsOf(D)`, limits which goods may appear: a good is allowed when its `GOOD_TIER` is at most that rating. `starsOf` gives the highest rating whose `STAR_MIN` is at most the difficulty.
+`D` sets the shares, the fruit, the condition count and the condition strengths. Stars come from the final difficulty (below); `starsOf` gives the highest rating whose `STAR_MIN` is at most the difficulty.
 
 #### Conditions
 
 An offer is one good at a normal deadline, plus the conditions it carries (`offer.conditions`, `Condition`):
 
-| condition | effect |
-|---|---|
-| `pair` | two lines |
-| `freshness` | line 1 is fruit, and takes only units at or above a minimum freshness |
-| `quality` | line 1 takes only units at or above a minimum quality |
-| `variety` | line 1 is one Named or Heirloom good, and takes only that variety |
-| `short` | the deadline kind is `short` |
-| `large` | the money target is multiplied by `LARGE_MUL` |
+| condition | effect | applies when |
+|---|---|---|
+| `pair` | two lines; the offer's fruit is split between them | a good fits line 2 |
+| `freshness` | line 1 takes only units at or above a minimum freshness | line 1 is fruit |
+| `quality` | line 1 takes only units at or above a minimum quality | always |
+| `variety` | line 1 asks for one Named or Heirloom variety and takes only that variety | line 1's good has a `VARIETY_GOODS` entry of positive weight |
+| `short` | the deadline kind is `short` | always |
+| `large` | the offer's fruit is multiplied by `LARGE_MUL` | always |
 
 ```
 x      = clamp(D ÷ DIFFICULTY_CEILING, 0, 1)
 n      = clamp(round(D × CONDITIONS_PER_LEVEL + (2u − 1) × CONDITIONS_JITTER), 0, CONDITIONS_MAX)
 ```
 
-`conditionsOf` draws up to `n` different conditions, one value `k` 41 + *n* per draw, each by `CONDITION_WEIGHT` among the ones not drawn yet. A condition that would leave line 1 with no good (`lineOne` empty) is dropped and the next draw is made, so an offer can carry fewer than `n`. When the two-good condition finds no good for line 2, the offer has one line and `pair` is left out of `offer.conditions`.
+`conditionsOf` draws up to `n` different conditions, one value `k` 41 + *n* per draw, each by `CONDITION_WEIGHT` among the ones not drawn yet. A condition that would leave line 1 with no candidate is dropped and the next draw is made; only `pair` can, because it halves the fruit a line has. The goods are picked after the draw, without regard to `freshness` or `variety`. A drawn condition that does not apply to the goods picked (third column) is left out of `offer.conditions` and is not replaced, so an offer can carry fewer than `n`.
+
+Each condition the offer carries adds `CONDITION_DAYS[condition]` to its deadline (Deadline, below).
 
 The conditions apply to line 1 only. Line 2 takes any unit of its good (`ANY_NEED`). Strengths rise with `x`:
 
 ```
 freshness = round(lerp(FRESHNESS_RANGE, x), to hundredths)
 quality   = round(lerp(QUALITY_RANGE, x), to hundredths)
-heirloom  = lerp(HEIRLOOM_RANGE, x)              the weight of each Heirloom option; Named options weigh 1 − heirloom
+heirloom  = lerp(HEIRLOOM_RANGE, x)              the weight of each Heirloom entry; Named entries weigh 1 − heirloom
 ```
 
-`VARIETY_GOODS` lists the goods the variety condition can ask for. They are every Named or Heirloom variety of every crop, as fruit and as the jam, spirit and cask of that crop, kept when `is(lineItem(good, variety, 1))` matches one of the `defs/contracts.ts` groups `NamedProduce`, `OfftypeNamedProduce`, `SpecialtyAlcohol` and `SpecialtyProcessed`. That gives the 13 fruit varieties plus Kingston Black cider, Barackpálinka, Kéknyelű wine, Black raspberry jam, Passata and Grape jelly. Carrot, Vanilla, Chilli and Sugar cane have no Named or Heirloom variety, so a variety offer never asks for them.
+`VARIETY_GOODS` lists the goods the variety condition can ask for. They are every Named or Heirloom variety of every crop, as fruit and as the jam, spirit and cask of that crop, kept when `is(lineItem(good, variety, 1))` matches one of the `defs/contracts.ts` groups `NamedProduce`, `OfftypeNamedProduce`, `SpecialtyAlcohol` and `SpecialtyProcessed`. That gives the 13 fruit varieties plus Kingston Black cider, Barackpálinka, Kéknyelű wine, Black raspberry jam, Passata and Grape jelly. With `variety`, `askedVariety` takes the entries of line 1's good, leaves out those of weight 0, and picks one by weight with `k` 9. Carrot, Vanilla, Chilli, Sugar cane and the Any groups have no entry, so the condition never applies to them.
 
 #### Deadline
 
 The deadline kind is `short` when the offer carries `short`, else `normal` (`DeadlineBand`). Its length:
 
 ```
-lo, hi = DEADLINE_DAYS[kind]                     short 1–2.5, normal 2–3.5
+lo, hi = DEADLINE_DAYS[kind]
 steps  = (hi − lo) ÷ DEADLINE_STEP + 1
-days   = lo + DEADLINE_STEP × floor(u × steps)
+rolled = lo + DEADLINE_STEP × floor(u × steps)
+days   = rolled + Σ CONDITION_DAYS[c] over the conditions the offer carries
 ```
 
-The kind also changes the budget (`DEADLINE_COST`) and the markup (`MARKUP_BAND`).
+`offer.days` is `days`; the card shows it, and the deadline counts it from acceptance. The kind also sets the markup (`MARKUP_BAND`). Neither the rolled length nor the added days change the fruit.
 
-#### Budget, and one line or two
+#### Order size
 
-The budget limits how varied and costly the goods may be. The money target, below, sets how many units.
-
-```
-opened = MIX_FLOOR + D × MIX_SHARE − DEADLINE_COST[kind]
-budget = max(opened, −BUDGET_OVERDRAFT)
-pair   = the offer carries `pair`               then each line's budget is (budget − PAIR_COST) ÷ 2
-```
-
-A short deadline takes budget away.
-
-#### Money target
+An offer asks for a number of fruit, set by difficulty:
 
 ```
-load(D) = LOAD_MIN + (LOAD_MAX − LOAD_MIN) × ((D + LOAD_D_OFFSET) ÷ (DIFFICULTY_CEILING + LOAD_D_OFFSET)) ^ LOAD_CURVE
-solo    = referenceGoldPerDay(t) × days × load(D), × LARGE_MUL when the offer carries `large`
-share   = solo ÷ 2 when a pair is wanted, else solo
+solo   = lerp(ORDER_FRUIT, x), × LARGE_MUL when the offer carries `large`
+share  = solo ÷ 2 when the offer carries `pair`, else solo
 ```
 
-`referenceGoldPerDay(t)` is the median, over `contractGoods(t)`, of `price × feasible` from `t.goods`; at `CONTRACT_TUNING` that is `unitOf(good) × FEASIBLE_PER_DAY[good]`. `FEASIBLE_PER_DAY` is read nowhere else. `load(D)` is the share of that day's money the contract asks for; it grows with `D` to the power `LOAD_CURVE`.
+`fruitPer` gives the fruit one unit of a good takes, from the recipes, not an estimate of work:
+
+| good | `fruitPer` |
+|---|---|
+| fruit | 1 |
+| jam, Any jam | `JAM_IN` |
+| olive oil, flour | `MILL_IN` |
+| bread | `MILL_IN` × `FURNACE_BREAD_IN` |
+| spirits, Any spirit | `STILL_CAP` |
+| wine, cider | `barrelNeed` of the grape or apple |
+| sugar, per litre | `MILL_IN` ÷ `SUGAR_BAG` |
 
 #### Goods
 
-`contractGoods(t)` is every Market good whose `t.goods[good].on` is set; at `CONTRACT_TUNING`, every Market good except `sugar`. A good is a candidate when:
+`contractGoods(t)` is every Market good whose `t.goods[good].on` is set; at `CONTRACT_TUNING`, every Market good except those in `CONTRACT_OFF`: sugar, beer and flour. Bread is a contract good. Extract is not a Market good, so no contract asks for it. A line picks from these goods and the two Any groups (`GROUP_IDS`: **Any jam**, **Any spirit**). One of them is a candidate when:
 
-- `GOOD_TIER[good]` is at most `starsOf(D)`;
-- `GOOD_COST[good]` is at most the line's budget + `BUDGET_OVERDRAFT`;
-- two units of it are worth no more than `share`: `unitOf(good) × AMOUNT_MIN ≤ share`.
+- its shares at `D` are above 0;
+- `AMOUNT_MIN` units fit the line's fruit: `fruitPer × AMOUNT_MIN ≤ share`;
+- for line 2, it is not line 1's family.
 
-`lineOne` turns the candidates into line 1's options: with `freshness`, only fruit; with `variety`, the `VARIETY_GOODS` entries whose good is a candidate, weighted by `heirloom`, and no grouping. Otherwise every candidate weighs 1. `spendLine` picks by weight. The line's budget then drops by `GOOD_COST[good]`. If the good is a jam or a spirit (`SPIRIT_KINDS`: vodka, beer, brandy, mixed), a second random value below `GROUP_CHANCE` (one in two) makes the line **Any jam** or **Any spirit**, which is allowed only when `GROUP_TIER` of that group is at most `starsOf(D)`. A grouped line gets `GROUP_COST` back (it is negative, so the budget rises).
+```
+shares(D) = start + (final − start) × D ÷ DIFFICULTY_CEILING, at least 0
+            start, final = t.goods[good].shares (GOOD_SHARES), or t.groupShares[group] (GROUP_SHARES)
+```
 
-When a pair is wanted, line 2 is picked the same way, with the budget `line budget + max(what line 1 left, −BUDGET_OVERDRAFT)`, and it may not be the same family as line 1 (`sameFamily`): not a second jam after a jam or Any jam, not a second spirit after a spirit or Any spirit, not the same good. Wine and cider are casks, not spirits, so they may appear beside a spirit or each other. When no good qualifies for line 2, the offer has one line.
+`spendLine` picks one candidate with chance shares ÷ the candidates' total shares. An Any group becomes an **Any jam** or **Any spirit** line. A good gets its variety from `variety` when the offer carries it (Conditions, above), else any variety. A good with a negative `start` first appears at the difficulty where its shares pass 0.
+
+The family rule (`familyOf`): jams and Any jam are one family, spirits and Any spirit another, and every other good is its own. Wine and cider are casks, not spirits, so they may appear beside a spirit or each other. When `pair` is drawn and no good qualifies for line 2, the offer has one line.
 
 #### Final difficulty and stars
 
@@ -164,17 +171,17 @@ eff   = clamp(D + D_STARTER for each line whose good is in STARTER_CROPS, 0, DIF
 stars = starsOf(eff)
 ```
 
-`STARTER_CROPS` are carrot, potato and wheat; a line of one of them makes the offer easier. `offer.difficulty` is `eff`. The stars shown on the card and the prize entry both use `eff`, while the goods were limited by `starsOf(D)`.
+`STARTER_CROPS` are carrot, potato and wheat; a line of one of them makes the offer easier. `offer.difficulty` is `eff`. The stars on the card, the Reputation the contract moves and the prize entry use `eff`; the shares, fruit and conditions use `D`.
 
 #### Amounts
 
 ```
 target  = solo, or solo ÷ 2 for each line when there are two lines
-wanted  = target ÷ priceOf(t, line)
-amount  = the largest value in NICE_AMOUNTS that is at most wanted; at least NICE_AMOUNTS[0]
+wanted  = target ÷ fruitPer(line)
+amount  = the smallest value in NICE_AMOUNTS that is at least wanted; the largest value when none is
 ```
 
-The amount does not depend on how fast a farm can make the good, or on the day number. Every published amount is at least `AMOUNT_MIN`.
+A line asks for at least its fruit, up to the largest amount step. The amount does not depend on the deadline length or on how fast a farm can make the good. Every published amount is at least `AMOUNT_MIN`.
 
 `cleanUnit` is a line's base price per unit, with no quality, freshness, variety or skill: `unitOf(good)`, which is `CROPS[crop].sale` for fruit, `JAM_SALE[crop]` for jam, `CASK_SALE` for wine and cider, `bakeSpiritSale(kind, 'base', 0)` for spirits, and `SUGAR_MILL`, `OIL`, `FLOUR`, `BREAD` for the others. Any jam uses the lowest `JAM_SALE`; Any spirit uses the vodka price.
 
@@ -186,7 +193,7 @@ Generation prices a line with `priceOf(t, line)`: `t.goods[good].price`, the low
 clean   = round(Σ amount × priceOf(t, line))
 markup  = round(MARKUP_BASE + MARKUP_PER_DIFFICULTY × eff + MARKUP_BAND[kind], to hundredths)
 reward  = round(clean × (1 + markup))
-penalty = round(PENALTY_RATE × clean)
+penalty = round(penaltyRate × clean)              penaltyRate of the game difficulty setting (`HARDNESS`, `defs/rules.ts`)
 ```
 
 All four are fixed when the offer is generated.
@@ -262,7 +269,7 @@ At the first step where `nowDay()` is at or past `dueDay` and a line is not full
 
 - The delivered units are sold (`dumpFilled`). Each line's units count as its good (Any jam as `jam-cherry`, Any spirit as `vodka`), at `cleanUnit`, at that good's current price drop with the Plain cap, plus the weather addition for fruit ([[features/market]]). Units that are not infused raise the price drop; infused units sell at the price drop in force and leave it as it is.
 - The penalty is `round(penalty × max(1 − delivered ÷ required, PENALTY_FLOOR))` (`missPenalty`).
-- Money changes by the sale minus the penalty. Reputation falls by `REP_LOST[stars]`. `book[company].missed` rises by 1.
+- Money changes by the sale minus the penalty. Reputation falls by `repLost[stars]` of the game difficulty setting. `book[company].missed` rises by 1.
 
 ### Cancelling
 
@@ -274,7 +281,7 @@ t       = clamp(elapsed ÷ days, 0, 1)
 fee     = round((1 − t) × CANCEL_MIN × clean + t × missPenalty)
 ```
 
-Right after accepting, the fee is `CANCEL_MIN` of the clean value; at the deadline it equals the miss penalty for what was delivered. Reputation falls by `REP_LOST[stars]`. The company's `book` counts completed and missed contracts only.
+Right after accepting, the fee is `CANCEL_MIN` of the clean value; at the deadline it equals the miss penalty for what was delivered. Reputation falls by `repLost[stars]` of the game difficulty setting. The company's `book` counts completed and missed contracts only.
 
 ### Reputation
 
@@ -282,15 +289,18 @@ Right after accepting, the fee is `CANCEL_MIN` of the clean value; at the deadli
 
 | when | change |
 |---|---|
+| the `unlock-contracts` research completes (`startContracts`, from `tickJob`) | `rep` and `repDay` set to `REP_START` |
 | a contract completes | + `REP_DONE[stars]` × (1 + 0.25 × infused share) |
-| a contract is missed or cancelled | − `REP_LOST[stars]` |
-| end of a day with `unlock-contracts` done and no contract accepted that day | − `REP_IDLE` |
+| a contract is missed or cancelled | − `repLost[stars]` of the game difficulty setting |
+| end of a day with `unlock-contracts` done and no contract accepted that day | − `repIdle` of the game difficulty setting |
 
-Reputation is added to every position's difficulty, from the next day. A higher difficulty gives larger orders, more conditions and stronger minimums, more stars, a higher markup, and the company's prize entry for that difficulty.
+`repLost` and `repIdle` are fields of `HARDNESS` in `defs/rules.ts`, one row per game difficulty setting.
+
+Reputation is added to every position's difficulty, from the next day. A higher difficulty gives more fruit, other shares and so other goods, more conditions and stronger minimums, more stars, a higher markup, and the company's prize entry for that difficulty.
 
 ### End of day
 
-In `tickWorld`, when the day changes: running contracts past their deadline are completed or missed (`tickContracts`); the end-of-day summary takes the contracts finished that day (`tally.contracts`); then reputation loses `REP_IDLE` if no contract was accepted, `takenToday` is emptied, `repDay` is set to the reputation, and the Market's daily demand change runs ([[features/market]], [[features/weather-day]]). The new day number gives a new list of offers.
+In `tickWorld`, when the day changes: running contracts past their deadline are completed or missed (`tickContracts`); the end-of-day summary takes the contracts finished that day (`tally.contracts`); then reputation loses `repIdle` if no contract was accepted, `takenToday` is emptied, `repDay` is set to the reputation, and the Market's daily demand change runs ([[features/market]], [[features/weather-day]]). The new day number gives a new list of offers.
 
 ### Broker
 
@@ -335,16 +345,22 @@ The digest carries `takenToday` and, for each running contract, its id, `dueDay`
 | `contracts.reward` | `reward = clean × (1 + markup)` is fixed at generation | `market.test.ts` |
 | — | amount, clean, reward and penalty are whole numbers; markup is whole percent | `market.test.ts` |
 | — | a pair never has two lines of one family | `market.test.ts` |
-| — | no good appears below its `GOOD_TIER`; sugar never appears | `market.test.ts` |
+| — | no good in `CONTRACT_OFF` appears; bread is a contract good; extract is not | `market.test.ts` |
+| `contracts.shares` | a good or Any group appears at difficulty `D` only when its shares at `D` are above 0, with chance shares ÷ the candidates' total shares | — |
+| `contracts.fruit` | a line asks for `fruitPer` × amount ≥ its fruit, rounded up to `NICE_AMOUNTS`; the fruit reads `D` and the conditions, never the deadline length or the price | — |
+| `contracts.days` | the deadline is the rolled length plus `CONDITION_DAYS` of the conditions the offer carries | — |
+| `contracts.rep-start` | completing `unlock-contracts` sets `rep` and `repDay` to `REP_START` | — |
 | — | one day never offers the same company twice in the first `CONTRACT_OFFERS` positions | `market.test.ts` |
 | — | final difficulty stays within 0 and `DIFFICULTY_CEILING` | `market.test.ts` |
 | — | the list reads `repDay`, so reputation changes during the day do not change it | `market.test.ts` |
 | `contracts.miss` | a miss pays the delivered units at the Market price and `penalty × max(PENALTY_FLOOR, 1 − delivered ÷ required)`; all lines full is a completion | `market.test.ts` |
 | `contracts.cancel` | the cancel fee is `CANCEL_MIN × clean` at acceptance and the miss penalty at the deadline | `market.test.ts` |
 | `contracts.consign` | drop-off fills running contracts in list order, then the Market; a full line passes units on | `market.test.ts` |
-| `contracts.conditions` | conditions are distinct and at most `CONDITIONS_MAX`; `short` exactly when the kind is `short`; `pair` exactly when there are two lines; line 2 has `ANY_NEED`; quality and freshness minimums lie in their ranges and are 0 without their condition; freshness only on fruit; a variety line names a `VARIETY_GOODS` entry and never Carrot, Vanilla, Chilli or Sugar cane | `market.test.ts` |
+| `contracts.conditions` | conditions are distinct and at most `CONDITIONS_MAX`; `short` exactly when the kind is `short`; `pair` exactly when there are two lines; line 2 has `ANY_NEED`; quality and freshness minimums lie in their ranges and are 0 without their condition; `freshness` only when line 1 is fruit; `variety` only when line 1 names a `VARIETY_GOODS` entry, never Carrot, Vanilla, Chilli, Sugar cane or an Any group | `market.test.ts` |
 | `contracts.need` | a stack below a line's minimum quality, freshness or variety does not fill it, fills the next running contract it meets, else goes to the Market | `market.test.ts` |
-| `contracts.infused` | completion reputation is `REP_DONE[stars] × (1 + 0.25 × infused ÷ required)`; miss and cancel do not use it | `market.test.ts` |
+| `infusion.rep` | completion reputation is `REP_DONE[stars] × (1 + 0.25 × infused ÷ required)`; miss and cancel do not use it | `infusion.test.ts` |
+| `contracts.get` | `get(pattern)` gives the item identity a good pattern stands for; a pattern that names no variety stands for Plain | `contracts.test.ts` |
+| `contracts.is` | `is(item)(pattern)`: a crop pattern matches every variety unless it names one; oil and bread match by kind; `Alcohol` matches every spirit and cask and `Alcohol(crop)` that crop's spirit of any variety; `Infused` matches infused goods only, while `Jam` matches plain and infused; `NamedProduce` is Named and Heirloom fruit whose purpose is fresh, `OfftypeNamedProduce` those of another purpose | `contracts.test.ts` |
 | `contracts.prize` | `PRIZE_SLOTS` of the first `CONTRACT_OFFERS` positions pay a prize from `COMPANY_PRIZES[company][prizeBandOf(PRIZE_BAND_MIN, eff)]`; `broker` positions pay money | `market.test.ts`, `e2e/contracts-prize.spec.ts` |
 | `contracts.prize-pool` | the tree and annual groups are built from `VARIETIES`; vanilla is in no group | `market.test.ts` |
 | `contracts.prize-vanilla` | Vanilla seeds appear only in the last entries of Whole Cart and Intercrop, as one extra choice | `market.test.ts` |
@@ -354,12 +370,12 @@ The digest carries `takenToday` and, for each running contract, its id, `dueDay`
 
 ## When you change this
 
-- New Market good: its rows in `GOOD_COST`, `GOOD_TIER`, `FEASIBLE_PER_DAY`, `SAT_RECOVER`; `unitOf`; `demandItem` and `demandName` for the cards; if it should not be ordered, exclude it from `CONTRACT_GOODS` ([[features/market]]).
+- New Market good: its rows in `GOOD_SHARES` and `SAT_RECOVER`; `unitOf`; its case in `fruitPer` when one unit is not one fruit; `demandItem` and `demandName` for the cards; if it should not be ordered, add it to `CONTRACT_OFF` ([[features/market]]).
 - New company: `CompanyId`, `COMPANY_IDS`, `COMPANIES`, a `COMPANY_PRIZES` row, `emptyBook`, an icon in `COMPANY`, its name string. The number of companies decides how many positions have different companies.
 - New prize kind: `Prize`, `PrizeTemplate`, `prizeFor`, `payPrize`, `prizeName`, `prizeItem` or `PRIZE_ART`, and its save handling ([[systems/save]]).
 - More `broker` ranks or offers: `SLOT_BANDS` needs a row and `CONTRACT_SLOT_MAX` must cover every position, or ids of two days collide.
 - Generation constants change the difficulty of every day; check the `#debug-contracts` page, which shows the offers for each difficulty (`rollBoardAtD`) and for each day ([[systems/debug-pages]]).
-- `#debug-contracts-balance` edits a copy of `CONTRACT_TUNING`: the scalar settings in the sidebar (Conditions: per difficulty point, spread, most, large order size); the goods table (grouped by `Purpose`: Fresh, Preserving, Alcohol), the condition weights, the condition strengths at difficulty 0 and at `DIFFICULTY_CEILING`, the deadline table and the position table in the left column. Its pies include conditions per offer and the variety asked of line 1, and a table gives each condition's share of offers. The right column runs `rollBoard` with that copy: six offer cards plus `broker` ones at the Day and Reputation sliders, re-rolled by seed; then, over `rollBoard` at seeds 1 to the sampled count (`sample`, `statsOf`), one pie per partition (goods per offer, reward kind, stars, deadline kind, deadline length, line kind, lines and Market value by `Purpose`, prize column and prize kind of prize offers), the spread of difficulty, reward, Market value, markup and penalty, and each good's share of offers grouped by `Purpose`. **CSV** downloads every setting beside its default. A setting that leaves a line with no good shows the error in place of the right column.
+- `#debug-contracts-balance` edits a copy of `CONTRACT_TUNING`. Sidebar: the game difficulty setting, `broker` rank and sample size; the scalar settings (Conditions: per difficulty point, spread, most, large order size; Difficulty; Order size (fruit) at difficulty 0 and at `DIFFICULTY_CEILING`; Amounts; Pay; Deadline step; Prizes). Left column: the goods table grouped by `Purpose` (Fresh, Preserving, Alcohol) with Offered, starting and final shares, `fruitPer` (read only), price and the starter tick, and an **Any jam** / **Any spirit** row with its shares under Preserving and Alcohol; the condition table (weight, chance, extra deadline days); the condition strengths at difficulty 0 and at `DIFFICULTY_CEILING`; the deadline table; the position table. Right column, from the edited copy once no input has changed for `SETTLE_MS`: six offer cards plus `broker` ones at the Day and Reputation sliders, re-rolled by seed; then, over `rollBoard` at seeds 1 to the sampled count (`sample`, `statsOf`), one pie per partition (conditions per offer, variety asked of line 1, goods per offer, reward kind, stars, deadline kind, deadline length, line kind, lines and Market value by `Purpose`, prize column and prize kind of prize offers), the spread of difficulty, reward, Market value, markup and penalty, each condition's share of offers, and each good's share of offers grouped by `Purpose`; last, a stacked chart of each good's and Any group's chance by difficulty from the shares alone (`oddsOf`). **CSV** downloads every setting beside its default. A setting that leaves a line with no good shows the error in place of the cards and pies.
 - New generation number: a `ContractTuning` field, its constant, its place in `CONTRACT_TUNING`, a field or column on `#debug-contracts-balance`, and its row in `toCsv`.
 
 ## Decisions
@@ -367,10 +383,16 @@ The digest carries `takenToday` and, for each running contract, its id, `dueDay`
 - The list of offers reads reputation and no other player state. A generator that reads what the player planted or owns can be steered by planting one seed; reputation is earned by delivering.
 - The deadline counts from acceptance.
 - Contracts state a good; any variety and quality fills it unless the offer carries a freshness, quality or variety condition.
-- Difficulty is paid out as a count of conditions: about one more per `1 ÷ CONDITIONS_PER_LEVEL` difficulty points, with a random spread, so offers of one difficulty still differ. Conditions are drawn first and then narrow the goods line 1 may be.
+- Difficulty is paid out as a count of conditions: about one more per `1 ÷ CONDITIONS_PER_LEVEL` difficulty points, with a random spread, so offers of one difficulty still differ.
+- Conditions are drawn first; the goods are picked without regard to them. `freshness` and `variety` apply only when the good picked can carry them, and one that does not apply is left out, not replaced. So the shares, not the conditions, decide the goods at every difficulty.
 - Conditions apply to line 1 only.
 - A condition that would leave line 1 with no possible good is dropped and the next one drawn.
 - Conditions do not change the markup yet; a large order pays more only through its larger amount.
+- One rule decides each question. The shares decide which goods appear at a difficulty; besides them only `CONTRACT_OFF`, the one-unit fruit check and the family rule remove a good, so the share chart on `#debug-contracts-balance` is the chance of a pick.
+- Orders are sized in fruit, counted from the recipes, not in Coin. One difficulty asks for the same fruit whatever the good's price, so a cheap fruit is not ordered by the hundred while a processed good is ordered by one. The pay follows the Market price of what is asked.
+- The deadline length does not change the order size: a longer deadline is more time, not a larger order. Planting runs in parallel, so time is not what limits the farm; units are.
+- Two goods and a large order add `CONDITION_DAYS` to the deadline, for the second chain of work and the handling of more units, without adding fruit.
+- The day number and Reputation each give half of `DIFFICULTY_CEILING`. A player who completes no contracts stays at `DIFFICULTY_MAX`; the rest is earned by delivering. The game is balanced around difficulty 40; `DIFFICULTY_CEILING` is the edge for long games.
 - Which two positions pay a prize is random; which prize a company pays at a difficulty is fixed. Contracts pay items that money cannot buy.
 - The reward and penalty are fixed when the offer is generated.
 - No amount is limited by an estimate of what the farm can make. Work does not grow in proportion to units: more of one good shares seed packs, bucket fills and hand stacks, each further kind of good adds most of a crop's work again, and automation removes the limit. A fixed rate per good assumes a fixed farm size, which play contradicts.

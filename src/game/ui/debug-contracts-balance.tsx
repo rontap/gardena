@@ -11,6 +11,7 @@ import {
   REP_MAX,
   STARTER_CROPS,
   rollBoard,
+  fruitPer,
   slotRange,
 } from '../sim/feature-contracts/market.ts'
 import type {
@@ -20,10 +21,9 @@ import type {
   DeadlineTuning,
   GoodTuning,
   GroupId,
-  PrizeBandMin,
   Range,
-  Stars,
 } from '../sim/feature-contracts/market.h.ts'
+import { cropVariety } from '../defs/crops.ts'
 import type { StallGoodId } from '../sim/ids.ts'
 import { Rng } from '../sim/rng.ts'
 import { stallGoodName } from '../sim/stall.ts'
@@ -34,28 +34,39 @@ import {
   DEADLINE_KINDS,
   GROUPED_KEYS,
   RANGE_KEYS,
-  STAR_LIST,
+  REWARD_RARITIES,
+  REWARD_TUNING,
+  countOf,
   isAnyKey,
   isStallKey,
   levelsOf,
   oddsOf,
+  rarityOdds,
+  rewarded,
   sample,
   statsOf,
   toCsv,
+  weightsOf,
   withScalar,
   type AnyKey,
+  type FixedCount,
   type LineKey,
   type LineKind,
   type Measured,
   type Odds,
   type PrizeKind,
+  type RewardEntry,
   type RewardKind,
+  type RewardRarity,
+  type RewardTuning,
   type Sample,
   type ScalarKey,
+  type SeedCount,
   type Spread,
   type VarietyAsked,
+  type Weighted,
 } from './debug-contracts-balance.ts'
-import { OfferCard } from './feature-contracts/contracts.tsx'
+import { OfferCard, prizeName } from './feature-contracts/contracts.tsx'
 import { Btn, Chrome } from './frame.tsx'
 
 type Tip = { title: string; description: ReactNode } | undefined
@@ -133,10 +144,21 @@ const PRIZE_NAME: { readonly [K in PrizeKind]: () => string } = {
   fertilizer: m.hud_debug_cb_fertilizer,
 }
 
-const ANY_NAME: { readonly [K in GroupId]: () => string } = {
-  jam: m.market_any_jam,
-  spirit: m.market_any_spirit,
+const RARITY_NAME: { readonly [K in RewardRarity]: () => string } = {
+  common: m.names_rarity_common,
+  uncommon: m.names_rarity_uncommon,
+  rare: m.names_rarity_rare,
+  heirloom: m.names_rarity_heirloom,
 }
+
+const RARITY_COLOR: { readonly [K in RewardRarity]: string } = {
+  common: '#8f8775',
+  uncommon: '#1baf7a',
+  rare: '#2a78d6',
+  heirloom: '#eda100',
+}
+
+type Stack = { levels: readonly number[]; rows: readonly { label: string; color: string; at: readonly number[] }[] }
 
 const PIE: readonly string[] = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#4a3aa7']
 
@@ -183,8 +205,8 @@ function daysName(n: number): string {
   return n === 1 ? m.hud_debug_cb_day_one() : m.hud_debug_cb_days_n({ n })
 }
 
-function withBand(min: PrizeBandMin, i: 1 | 2 | 3, v: number): PrizeBandMin {
-  return [min[0], i === 1 ? v : min[1], i === 2 ? v : min[2], i === 3 ? v : min[3]]
+function withWeight<T>(xs: Weighted<T>, i: number, weight: number): Weighted<T> {
+  return xs.map((x, j) => (j === i ? { ...x, weight } : x))
 }
 
 function parseAmounts(text: string): readonly number[] {
@@ -195,8 +217,8 @@ function parseAmounts(text: string): readonly number[] {
     .sort((a, b) => a - b)
 }
 
-function downloadCsv(t: ContractTuning): void {
-  const blob = new Blob([toCsv(t)], { type: 'text/csv' })
+function downloadCsv(t: ContractTuning, rt: RewardTuning): void {
+  const blob = new Blob([toCsv(t, rt)], { type: 'text/csv' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -251,22 +273,6 @@ class Guard extends Component<{ children: ReactNode }, { error: string | undefin
   }
 }
 
-function StarPick({ value, dirty, onChange }: { value: Stars; dirty: boolean; onChange: (s: Stars) => void }) {
-  return (
-    <select
-      value={value}
-      className={`border-2 bg-parch px-1 py-0.5 font-mono text-xs ${dirty ? 'border-ripe' : 'border-ink/30'}`}
-      onChange={e => onChange(STAR_LIST[e.target.selectedIndex])}
-    >
-      {STAR_LIST.map(s => (
-        <option key={s} value={s}>
-          {s}
-        </option>
-      ))}
-    </select>
-  )
-}
-
 function Tick({ on, dirty, onChange }: { on: boolean; dirty: boolean; onChange: (v: boolean) => void }) {
   return (
     <input
@@ -303,8 +309,66 @@ function Scalar({
   )
 }
 
+function CountEdit({ c, d, onChange }: { c: SeedCount; d: SeedCount; onChange: (c: FixedCount) => void }) {
+  const dirty = JSON.stringify(c) !== JSON.stringify(d)
+  if (c.kind === 'dyn') return <span className="text-ink/60">{m.hud_debug_cb_count_dyn()}</span>
+  if (c.kind === 'fixed') return <Num value={c.n} dirty={dirty} min={0} onChange={n => onChange({ kind: 'fixed', n })} />
+  return (
+    <div className="flex items-center gap-1">
+      <Num value={c.lo} dirty={dirty} min={0} onChange={lo => onChange({ ...c, lo })} />
+      <span>–</span>
+      <Num value={c.hi} dirty={dirty} min={0} onChange={hi => onChange({ ...c, hi })} />
+    </div>
+  )
+}
+
+function choiceNames(e: RewardEntry): readonly string[] {
+  if (e.kind === 'tree-seed') return e.choices.map(x => cropVariety(x.of.tree, x.of.variety))
+  if (e.kind === 'seeds') return e.choices.map(x => cropVariety(x.of.crop, x.of.variety))
+  if (e.kind === 'tool') return e.choices.map(x => prizeName({ kind: 'tool', tool: x.of }))
+  return []
+}
+
+function reweighed(e: RewardEntry, i: number, w: number): RewardEntry {
+  if (e.kind === 'tree-seed') return { ...e, choices: withWeight(e.choices, i, w) }
+  if (e.kind === 'seeds') return { ...e, choices: withWeight(e.choices, i, w) }
+  if (e.kind === 'tool') return { ...e, choices: withWeight(e.choices, i, w) }
+  return e
+}
+
+function recounted(e: RewardEntry, count: FixedCount): RewardEntry {
+  if (e.kind === 'tree-seed' || e.kind === 'seeds' || e.kind === 'skill-points') return { ...e, count }
+  return e
+}
+
+function EntryRow({ e, d, onChange }: { e: RewardEntry; d: RewardEntry; onChange: (e: RewardEntry) => void }) {
+  const weights = weightsOf(e)
+  const origin = weightsOf(d)
+  const total = weights.reduce((n, w) => n + w, 0)
+  return (
+    <tr className="border-t border-ink/10 align-top">
+      <td className={td}>{PRIZE_NAME[e.kind]()}</td>
+      <td className={td}>
+        <CountEdit c={countOf(e)} d={countOf(d)} onChange={c => onChange(recounted(e, c))} />
+      </td>
+      <td className={td}>
+        <div className="flex flex-wrap gap-x-3 gap-y-1">
+          {choiceNames(e).map((name, i) => (
+            <span key={name} className="flex items-center gap-1 whitespace-nowrap">
+              <span>{name}</span>
+              <Num value={weights[i]} dirty={weights[i] !== origin[i]} min={0} onChange={w => onChange(reweighed(e, i, w))} />
+              <span className="font-mono text-ink/45 tabular-nums">{share(total === 0 ? 0 : weights[i] / total)}</span>
+            </span>
+          ))}
+        </div>
+      </td>
+    </tr>
+  )
+}
+
 export function DebugContractsBalance() {
   const [t, setT] = useState<ContractTuning>(CONTRACT_TUNING)
+  const [rt, setRt] = useState<RewardTuning>(REWARD_TUNING)
   const [day, setDay] = useState(20)
   const [rep, setRep] = useState(0)
   const [seed, setSeed] = useState(1)
@@ -315,8 +379,9 @@ export function DebugContractsBalance() {
   const slots = CONTRACT_OFFERS + broker
   const s = useMemo<Sample>(() => ({ day, rep, slots, difficulty, boards }), [day, rep, slots, difficulty, boards])
   const shownT = useSettled(t)
+  const shownRt = useSettled(rt)
   const shownS = useSettled(s)
-  const pristine = JSON.stringify(t) === JSON.stringify(CONTRACT_TUNING)
+  const pristine = JSON.stringify(t) === JSON.stringify(CONTRACT_TUNING) && JSON.stringify(rt) === JSON.stringify(REWARD_TUNING)
   const o = CONTRACT_TUNING
 
   const scalar = (k: ScalarKey, label: string, input: Input) => (
@@ -332,14 +397,15 @@ export function DebugContractsBalance() {
     return (
       <tr key={k} className="border-t border-ink/10">
         <td className={`${td} ${sticky}`}>{lineName(k)}</td>
-        <td className={td} colSpan={2} />
+        <td className={td} />
         <td className={td}>
           <Num value={v[0]} dirty={v[0] !== d[0]} onChange={n => setGroupShares(g, [n, v[1]])} />
         </td>
         <td className={td}>
           <Num value={v[1]} dirty={v[1] !== d[1]} onChange={n => setGroupShares(g, [v[0], n])} />
         </td>
-        <td className={td} colSpan={5} />
+        <td className={`${td} font-mono tabular-nums`}>{fmt(fruitPer(g), 1)}</td>
+        <td className={td} colSpan={2} />
       </tr>
     )
   }
@@ -351,6 +417,9 @@ export function DebugContractsBalance() {
   const setRange = (k: (typeof RANGE_KEYS)[number], i: 0 | 1, v: number) =>
     setT(x => ({ ...x, [k]: i === 0 ? ([v, x[k][1]] as const) : ([x[k][0], v] as const) }))
   const totalWeight = CONDITIONS.reduce((n, c) => n + t.conditionWeight[c], 0)
+  const setRarityShares = (r: RewardRarity, shares: Range) => setRt(x => ({ ...x, shares: { ...x.shares, [r]: shares } }))
+  const setEntry = (r: RewardRarity, i: number, e: RewardEntry) =>
+    setRt(x => ({ ...x, entries: { ...x.entries, [r]: x.entries[r].map((y, j) => (j === i ? e : y)) } }))
 
   return (
     <div className="h-screen overflow-hidden bg-ink p-4">
@@ -359,8 +428,15 @@ export function DebugContractsBalance() {
           <aside className="scroll-pane flex w-[22rem] shrink-0 flex-col gap-3 overflow-y-auto border-r border-ink/15 pr-3">
             <div className="font-display text-lg">{m.hud_debug_cb_title()}</div>
             <div className="flex flex-wrap gap-2">
-              <Btn onClick={() => setT(CONTRACT_TUNING)}>{m.menu_revert_default()}</Btn>
-              <Btn onClick={() => downloadCsv(t)}>{m.hud_debug_cb_csv()}</Btn>
+              <Btn
+                onClick={() => {
+                  setT(CONTRACT_TUNING)
+                  setRt(REWARD_TUNING)
+                }}
+              >
+                {m.menu_revert_default()}
+              </Btn>
+              <Btn onClick={() => downloadCsv(t, rt)}>{m.hud_debug_cb_csv()}</Btn>
             </div>
             <span className="text-xs text-ink/45">{pristine ? m.hud_debug_cb_live() : m.hud_debug_cb_edited()}</span>
 
@@ -423,36 +499,21 @@ export function DebugContractsBalance() {
               </div>
             </Cat>
 
-            <Cat title={m.hud_debug_cb_cat_budget()}>
+            <Cat title={m.hud_debug_cb_cat_order()}>
               <Pair>
-                {scalar('mixFloor', m.hud_debug_cb_mix_floor(), NUM)}
-                {scalar('mixShare', m.hud_debug_cb_mix_share(), NUM)}
-              </Pair>
-              <Pair>
-                {scalar('budgetOverdraft', m.hud_debug_cb_overdraft(), NUM)}
-                {scalar('pairCost', m.hud_debug_cb_pair_cost(), NUM)}
-              </Pair>
-              {scalar('groupCost', m.hud_debug_cb_group_cost(), NUM)}
-              {scalar('groupChance', m.hud_debug_cb_group_chance(), pct(100))}
-              <Pair>
-                {(['jam', 'spirit'] as const).map(g => (
-                  <Field key={g} k={m.hud_debug_cb_group_tier({ name: ANY_NAME[g]() })}>
-                    <StarPick
-                      value={t.groupTier[g]}
-                      dirty={t.groupTier[g] !== o.groupTier[g]}
-                      onChange={v => setT(x => ({ ...x, groupTier: { ...x.groupTier, [g]: v } }))}
+                {([0, 1] as const).map(i => (
+                  <Field key={i} k={i === 0 ? m.hud_debug_cb_at_low() : m.hud_debug_cb_at_high({ n: t.difficultyCeiling })}>
+                    <Num
+                      wide
+                      value={t.orderFruit[i]}
+                      dirty={t.orderFruit[i] !== o.orderFruit[i]}
+                      min={0}
+                      onChange={v =>
+                        setT(x => ({ ...x, orderFruit: i === 0 ? ([v, x.orderFruit[1]] as const) : ([x.orderFruit[0], v] as const) }))
+                      }
                     />
                   </Field>
                 ))}
-              </Pair>
-            </Cat>
-
-            <Cat title={m.hud_debug_cb_cat_money()}>
-              {scalar('loadMin', m.hud_debug_cb_load_min(), pct(200))}
-              {scalar('loadMax', m.hud_debug_cb_load_max(), pct(400))}
-              <Pair>
-                {scalar('loadCurve', m.hud_debug_cb_load_curve(), NUM)}
-                {scalar('loadDOffset', m.hud_debug_cb_load_offset(), NUM)}
               </Pair>
             </Cat>
 
@@ -480,44 +541,76 @@ export function DebugContractsBalance() {
 
             <Cat title={m.hud_debug_cb_cat_deadline()}>{scalar('deadlineStep', m.hud_debug_cb_deadline_step(), NUM)}</Cat>
 
-            <Cat title={m.hud_debug_cb_cat_prizes()}>
-              {scalar('prizeSlots', m.hud_debug_cb_prize_slots(), NUM)}
-              <div className="grid grid-cols-3 gap-2">
-                {([1, 2, 3] as const).map(i => (
-                  <Field key={i} k={m.hud_debug_cb_prize_from({ n: i + 1 })}>
-                    <Num
-                      wide
-                      value={t.prizeBandMin[i]}
-                      dirty={t.prizeBandMin[i] !== o.prizeBandMin[i]}
-                      onChange={v => setT(x => ({ ...x, prizeBandMin: withBand(x.prizeBandMin, i, v) }))}
-                    />
-                  </Field>
-                ))}
-              </div>
-            </Cat>
+            <Cat title={m.hud_debug_cb_cat_prizes()}>{scalar('prizeSlots', m.hud_debug_cb_prize_slots(), NUM)}</Cat>
           </aside>
 
           <main className="flex min-w-0 flex-1 gap-4">
             <section className="scroll-pane flex min-w-0 flex-1 flex-col gap-6 overflow-auto pr-1">
+              <Table title={m.hud_debug_cb_rarities()}>
+                <thead>
+                  <tr>
+                    <th className={th}>{m.hud_debug_cb_rarity()}</th>
+                    <th className={th}>{m.hud_debug_cb_shares_start()}</th>
+                    <th className={th}>{m.hud_debug_cb_shares_final()}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {REWARD_RARITIES.map(r => {
+                    const v = rt.shares[r]
+                    const d = REWARD_TUNING.shares[r]
+                    return (
+                      <tr key={r} className="border-t border-ink/10">
+                        <td className={td}>{RARITY_NAME[r]()}</td>
+                        <td className={td}>
+                          <Num value={v[0]} dirty={v[0] !== d[0]} onChange={n => setRarityShares(r, [n, v[1]])} />
+                        </td>
+                        <td className={td}>
+                          <Num value={v[1]} dirty={v[1] !== d[1]} onChange={n => setRarityShares(r, [v[0], n])} />
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </Table>
+
+              <Table title={m.hud_debug_cb_entries()}>
+                <thead>
+                  <tr>
+                    <th className={th}>{m.hud_debug_cb_entry()}</th>
+                    <th className={th}>{m.hud_debug_cb_count()}</th>
+                    <th className={th}>{m.hud_debug_cb_choices()}</th>
+                  </tr>
+                </thead>
+                {REWARD_RARITIES.map(r => (
+                  <tbody key={r}>
+                    <tr>
+                      <td colSpan={3} className={groupRow}>
+                        {m.hud_debug_cb_rarity_entries({ rarity: RARITY_NAME[r](), n: rt.entries[r].length })}
+                      </td>
+                    </tr>
+                    {rt.entries[r].map((e, i) => (
+                      <EntryRow key={i} e={e} d={REWARD_TUNING.entries[r][i]} onChange={x => setEntry(r, i, x)} />
+                    ))}
+                  </tbody>
+                ))}
+              </Table>
+
               <Table title={m.hud_debug_cb_goods()}>
                 <thead>
                   <tr>
                     <th className={`${th} ${sticky}`}>{m.hud_debug_cb_good()}</th>
                     <th className={th}>{m.hud_debug_cb_offered()}</th>
-                    <th className={th}>{m.hud_debug_cb_stars()}</th>
                     <th className={th}>{m.hud_debug_cb_shares_start()}</th>
                     <th className={th}>{m.hud_debug_cb_shares_final()}</th>
-                    <th className={th}>{m.hud_debug_cb_cost()}</th>
-                    <th className={th}>{m.hud_debug_cb_feasible()}</th>
+                    <th className={th}>{m.hud_debug_cb_fruit_per()}</th>
                     <th className={th}>{m.hud_debug_cb_price()}</th>
                     <th className={th}>{m.hud_debug_cb_lowers({ n: signed(t.dStarter) })}</th>
-                    <th className={th}>{m.hud_debug_cb_money_day()}</th>
                   </tr>
                 </thead>
                 {GROUPED_KEYS.map(({ group, keys }) => (
                   <tbody key={group}>
                     <tr>
-                      <td colSpan={10} className={`${groupRow} ${sticky}`}>
+                      <td colSpan={7} className={`${groupRow} ${sticky}`}>
                         {GROUP_NAME[group]()}
                       </td>
                     </tr>
@@ -529,9 +622,6 @@ export function DebugContractsBalance() {
                           <td className={`${td} ${sticky}`}>{stallGoodName(g, 'base')}</td>
                           <td className={td}>
                             <Tick on={v.on} dirty={v.on !== d.on} onChange={on => setGood(g, { on })} />
-                          </td>
-                          <td className={td}>
-                            <StarPick value={v.tier} dirty={v.tier !== d.tier} onChange={tier => setGood(g, { tier })} />
                           </td>
                           <td className={td}>
                             <Num
@@ -547,19 +637,13 @@ export function DebugContractsBalance() {
                               onChange={n => setGood(g, { shares: [v.shares[0], n] })}
                             />
                           </td>
-                          <td className={td}>
-                            <Num value={v.cost} dirty={v.cost !== d.cost} onChange={cost => setGood(g, { cost })} />
-                          </td>
-                          <td className={td}>
-                            <Num value={v.feasible} dirty={v.feasible !== d.feasible} min={0} onChange={feasible => setGood(g, { feasible })} />
-                          </td>
+                          <td className={`${td} font-mono tabular-nums`}>{fmt(fruitPer(g), 1)}</td>
                           <td className={td}>
                             <Num value={v.price} dirty={v.price !== d.price} min={0} onChange={price => setGood(g, { price })} />
                           </td>
                           <td className={td}>
                             <Tick on={v.starter} dirty={v.starter !== d.starter} onChange={starter => setGood(g, { starter })} />
                           </td>
-                          <td className={`${td} font-mono tabular-nums`}>{fmt(v.price * v.feasible, 1)}</td>
                         </tr>
                       )
                     })}
@@ -574,6 +658,7 @@ export function DebugContractsBalance() {
                     <th className={th}>{m.hud_debug_cb_condition()}</th>
                     <th className={th}>{m.hud_debug_cb_weight()}</th>
                     <th className={th}>{m.hud_debug_cb_chance()}</th>
+                    <th className={th}>{m.hud_debug_cb_extra_days()}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -589,6 +674,14 @@ export function DebugContractsBalance() {
                         />
                       </td>
                       <td className={`${td} font-mono tabular-nums`}>{share(t.conditionWeight[c] / totalWeight)}</td>
+                      <td className={td}>
+                        <Num
+                          value={t.conditionDays[c]}
+                          dirty={t.conditionDays[c] !== o.conditionDays[c]}
+                          min={0}
+                          onChange={v => setT(x => ({ ...x, conditionDays: { ...x.conditionDays, [c]: v } }))}
+                        />
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -622,7 +715,6 @@ export function DebugContractsBalance() {
                     <th className={th}>{m.hud_debug_cb_kind()}</th>
                     <th className={th}>{m.hud_debug_cb_shortest()}</th>
                     <th className={th}>{m.hud_debug_cb_longest()}</th>
-                    <th className={th}>{m.hud_debug_cb_cost()}</th>
                     <th className={th}>{m.hud_debug_cb_markup()}</th>
                   </tr>
                 </thead>
@@ -638,9 +730,6 @@ export function DebugContractsBalance() {
                         </td>
                         <td className={td}>
                           <Num value={v.hi} dirty={v.hi !== d.hi} min={0} onChange={hi => setDeadline(b, { hi })} />
-                        </td>
-                        <td className={td}>
-                          <Num value={v.cost} dirty={v.cost !== d.cost} onChange={cost => setDeadline(b, { cost })} />
                         </td>
                         <td className={td}>
                           <Pct value={v.markup} max={50} dirty={v.markup !== d.markup} onChange={markup => setDeadline(b, { markup })} />
@@ -704,13 +793,14 @@ export function DebugContractsBalance() {
                   <span className="text-sm text-ink/45">{m.hud_debug_seed({ n: seed })}</span>
                 </div>
               </div>
-              <Guard key={JSON.stringify([shownT, shownS, seed])}>
+              <Guard key={JSON.stringify([shownT, shownRt, shownS, seed])}>
                 <div className="relative">
-                  <Cards t={shownT} s={shownS} seed={seed} onTip={setTip} />
+                  <Cards t={shownT} rt={shownRt} s={shownS} seed={seed} onTip={setTip} />
                   {tip !== undefined ? <CalloutHover title={tip.title} description={tip.description} placement="below" /> : undefined}
                 </div>
-                <Results t={shownT} s={shownS} />
+                <Results t={shownT} rt={shownRt} s={shownS} />
               </Guard>
+              <RarityChart t={shownT} rt={shownRt} />
               <ShareChart t={shownT} />
             </section>
           </main>
@@ -721,6 +811,39 @@ export function DebugContractsBalance() {
 }
 
 const ShareChart = memo(function ShareChart({ t }: { t: ContractTuning }) {
+  const stack = useMemo<Stack>(() => {
+    const odds = oddsOf(t)
+    return { levels: levelsOf(t), rows: odds.map(r => ({ label: lineName(r.key), color: bandColor(odds, r), at: r.at })) }
+  }, [t])
+  return (
+    <StackChart
+      title={m.hud_debug_cb_shares_chart()}
+      note={m.hud_debug_cb_shares_note({ n: t.difficultyCeiling })}
+      stack={stack}
+      height="h-[40rem]"
+    />
+  )
+})
+
+const RarityChart = memo(function RarityChart({ t, rt }: { t: ContractTuning; rt: RewardTuning }) {
+  const stack = useMemo<Stack>(
+    () => ({
+      levels: levelsOf(t),
+      rows: rarityOdds(rt, t).map(r => ({ label: RARITY_NAME[r.rarity](), color: RARITY_COLOR[r.rarity], at: r.at })),
+    }),
+    [t, rt],
+  )
+  return (
+    <StackChart
+      title={m.hud_debug_cb_rarity_chart()}
+      note={m.hud_debug_cb_rarity_note({ n: t.difficultyCeiling })}
+      stack={stack}
+      height="h-[20rem]"
+    />
+  )
+})
+
+function StackChart({ title, note, stack, height }: { title: string; note: string; stack: Stack; height: string }) {
   const canvas: RefObject<HTMLCanvasElement | null> = useRef(null)
   useEffect(() => {
     const el = canvas.current
@@ -729,15 +852,15 @@ const ShareChart = memo(function ShareChart({ t }: { t: ContractTuning }) {
     let dead = false
     void import('chart.js/auto').then(mod => {
       if (dead) return
-      const rows = oddsOf(t)
+      const rows = stack.rows
       chart = new mod.default(el, {
         type: 'line',
         data: {
-          labels: [...levelsOf(t)],
+          labels: [...stack.levels],
           datasets: rows.map((r, i) => ({
-            label: lineName(r.key),
+            label: r.label,
             data: r.at.map(x => x * 100),
-            backgroundColor: bandColor(rows, r),
+            backgroundColor: r.color,
             borderColor: 'rgba(255, 255, 255, 0.6)',
             borderWidth: 1,
             pointRadius: 0,
@@ -767,32 +890,51 @@ const ShareChart = memo(function ShareChart({ t }: { t: ContractTuning }) {
       dead = true
       chart?.destroy()
     }
-  }, [t])
+  }, [stack])
   return (
     <section className="flex flex-col gap-2">
-      <div className="font-display text-sm">{m.hud_debug_cb_shares_chart()}</div>
-      <div className="text-xs text-ink/45">{m.hud_debug_cb_shares_note({ n: t.difficultyCeiling })}</div>
-      <div className="h-[40rem]">
+      <div className="font-display text-sm">{title}</div>
+      <div className="text-xs text-ink/45">{note}</div>
+      <div className={height}>
         <canvas ref={canvas} />
       </div>
     </section>
   )
-})
+}
 
-const Cards = memo(function Cards({ t, s, seed, onTip }: { t: ContractTuning; s: Sample; seed: number; onTip: (tip: Tip) => void }) {
-  const offers = rollBoard(new Rng(seed), s.day, s.slots, s.rep, HARDNESS[s.difficulty].penaltyRate, t)
+const Cards = memo(function Cards({
+  t,
+  rt,
+  s,
+  seed,
+  onTip,
+}: {
+  t: ContractTuning
+  rt: RewardTuning
+  s: Sample
+  seed: number
+  onTip: (tip: Tip) => void
+}) {
+  const rng = new Rng(seed)
+  const offered = rewarded(rt, t, rng, s.day, rollBoard(rng, s.day, s.slots, s.rep, HARDNESS[s.difficulty].penaltyRate, t))
   return (
     <div className="grid grid-cols-3 gap-2">
-      {offers.map(offer => (
-        <OfferCard
-          key={offer.id}
-          offer={offer}
-          atCap={false}
-          cap={CONTRACT_ACTIVE + s.slots - CONTRACT_OFFERS}
-          cancelMin={HARDNESS[s.difficulty].cancelMin}
-          onTip={onTip}
-          onAccept={() => {}}
-        />
+      {offered.map(({ offer, drawn }) => (
+        <div key={offer.id} className="flex flex-col gap-1">
+          <OfferCard
+            offer={offer}
+            atCap={false}
+            cap={CONTRACT_ACTIVE + s.slots - CONTRACT_OFFERS}
+            cancelMin={HARDNESS[s.difficulty].cancelMin}
+            onTip={onTip}
+            onAccept={() => {}}
+          />
+          {drawn.kind === 'prize' ? (
+            <span className="text-[11px] text-ink/60">
+              {m.hud_debug_cb_drawn({ rarity: RARITY_NAME[drawn.rarity](), n: drawn.count })}
+            </span>
+          ) : undefined}
+        </div>
       ))}
     </div>
   )
@@ -861,15 +1003,15 @@ function MeasuredRow({ label, n }: { label: string; n: Measured }) {
   )
 }
 
-const Results = memo(function Results({ t, s }: { t: ContractTuning; s: Sample }) {
-  const stats = useMemo(() => statsOf(t, sample(t, s)), [t, s])
+const Results = memo(function Results({ t, rt, s }: { t: ContractTuning; rt: RewardTuning; s: Sample }) {
+  const stats = useMemo(() => statsOf(t, sample(t, rt, s)), [t, rt, s])
   const offers = m.hud_debug_cb_of_offers({ n: stats.offers })
   const lines = m.hud_debug_cb_of_lines({ n: stats.lines })
   const prized = m.hud_debug_cb_of_prized({ n: stats.prized })
   return (
     <div className="flex flex-col gap-5">
       <div className="text-xs text-ink/60">
-        {m.hud_debug_cb_sampled({ n: stats.offers, day: s.day, rep: s.rep })} · {m.hud_debug_cb_reference({ n: fmt(stats.reference, 1) })}
+        {m.hud_debug_cb_sampled({ n: stats.offers, day: s.day, rep: s.rep })}
       </div>
 
       <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-x-6 gap-y-4">
@@ -887,11 +1029,7 @@ const Results = memo(function Results({ t, s }: { t: ContractTuning; s: Sample }
         <Pie title={m.hud_debug_cb_pie_lines()} base={lines} rows={stats.lineKinds.map(x => ({ label: LINE_KIND_NAME[x.key](), share: x.share }))} />
         <Pie title={m.hud_debug_cb_pie_group_lines()} base={lines} rows={stats.groupLines.map(x => ({ label: GROUP_NAME[x.key](), share: x.share }))} />
         <Pie title={m.hud_debug_cb_pie_group_value()} base={lines} rows={stats.groupValue.map(x => ({ label: GROUP_NAME[x.key](), share: x.share }))} />
-        <Pie
-          title={m.hud_debug_cb_pie_column()}
-          base={prized}
-          rows={stats.prizeColumns.map(x => ({ label: m.hud_debug_cb_column({ n: x.key + 1 }), share: x.share }))}
-        />
+        <Pie title={m.hud_debug_cb_pie_rarity()} base={prized} rows={stats.rarities.map(x => ({ label: RARITY_NAME[x.key](), share: x.share }))} />
         <Pie title={m.hud_debug_cb_pie_prize()} base={prized} rows={stats.prizeKinds.map(x => ({ label: PRIZE_NAME[x.key](), share: x.share }))} />
       </div>
 

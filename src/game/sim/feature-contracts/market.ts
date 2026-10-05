@@ -5,8 +5,13 @@ import {
   BREAD,
   FERT_BAG_LITERS,
   FLOUR,
+  FURNACE_BREAD_IN,
+  JAM_IN,
   JAM_SALE,
+  MILL_IN,
   OIL,
+  STILL_CAP,
+  SUGAR_BAG,
   SUGAR_MILL,
   CASK_SALE,
 } from '../../defs/items.ts'
@@ -17,6 +22,7 @@ import {
   BARREL_CROPS,
   CASK_IDS,
   CASK_OF,
+  CROP_OF_CASK,
   JAM_CROPS,
   JAM_IDS,
   PLANT_CROPS,
@@ -34,7 +40,7 @@ import {
   type StallGoodId,
 } from '../ids.ts'
 import { makeAxe, makePickaxe, makeShovel, type Item } from '../item.ts'
-import { bakeSpiritSale } from '../feature-machines/machine.ts'
+import { bakeSpiritSale, barrelNeed } from '../feature-machines/machine.ts'
 import type {
   Active,
   Bins,
@@ -219,32 +225,34 @@ export const CONTRACT_SLOT_MAX = CONTRACT_OFFERS + BROKER_MAX_TIER
 
 export const CONTRACT_HISTORY_MAX = 24
 
-export const DIFFICULTY_MAX = 40
+export const DIFFICULTY_MAX = 30
 
 export const DIFFICULTY_START = 8
 
-export const DIFFICULTY_PER_DAY = 0.8
+export const DIFFICULTY_PER_DAY = 0.6
 
 export const DIFFICULTY_CEILING = 60
 
-export const REP_MAX = 20
+export const REP_MAX = 30
 
-export const REP_DONE: { readonly [K in Stars]: number } = { 1: 0.5, 2: 1, 3: 1.5, 4: 2 }
+export const REP_START = 2
+
+export const REP_DONE: { readonly [K in Stars]: number } = { 1: 0.75, 2: 1.25, 3: 1.75, 4: 2.25 }
 
 export const STARTER_CROPS: readonly PlantCrop[] = ['carrot', 'potato', 'wheat']
 
 export const D_STARTER = -1
 
 export const SLOT_BANDS: readonly (readonly [number, number])[] = [
-  [8, 16],
-  [13, 21],
-  [18, 26],
-  [23, 31],
-  [28, 36],
-  [32, 40],
-  [25, 33],
-  [32, 40],
-  [28, 36],
+  [6, 12],
+  [10, 16],
+  [14, 20],
+  [17, 23],
+  [21, 27],
+  [24, 30],
+  [19, 25],
+  [24, 30],
+  [21, 27],
 ]
 
 export const STAR_MIN: { readonly [K in Stars]: number } = {
@@ -254,54 +262,31 @@ export const STAR_MIN: { readonly [K in Stars]: number } = {
   4: 30,
 }
 
-export const NICE_AMOUNTS: readonly number[] = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100]
+export const NICE_AMOUNTS: readonly number[] = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100]
 
 export const MARKUP_BASE = 0.15
 
 export const MARKUP_PER_DIFFICULTY = 0.004
 
 export const MARKUP_BAND: { readonly [K in DeadlineBand]: number } = {
-  short: 0.11,
+  short: 0.08,
   normal: 0.05,
 }
 
-export const LOAD_MIN = 0.12
+export const ORDER_FRUIT: Range = [5, 35]
 
-export const LOAD_MAX = 1.35
-
-export const LOAD_CURVE = 2
-
-export const LOAD_D_OFFSET = 6
-
-export const MIX_FLOOR = 2
-
-export const MIX_SHARE = 0.5
-
-export const BUDGET_OVERDRAFT = 3
-
-export const AMOUNT_MIN = 2
+export const AMOUNT_MIN = 1
 
 export const PENALTY_FLOOR = 0.25
-
-export const PAIR_COST = 10
-
-export const GROUP_COST = -4
-
-export const GROUP_CHANCE = 0.5
 
 export const PRIZE_SLOTS = 2
 
 export const DEADLINE_DAYS: { readonly [K in DeadlineBand]: Range } = {
-  short: [1, 2.5],
-  normal: [2, 3.5],
+  short: [1, 2.25],
+  normal: [1.75, 3.25],
 }
 
-export const DEADLINE_STEP = 0.5
-
-export const DEADLINE_COST: { readonly [K in DeadlineBand]: number } = {
-  short: 8,
-  normal: 0,
-}
+export const DEADLINE_STEP = 0.25
 
 export const CONDITIONS: readonly Condition[] = ['pair', 'freshness', 'quality', 'variety', 'short', 'large']
 
@@ -309,7 +294,7 @@ export const CONDITIONS_PER_LEVEL = 0.1
 
 export const CONDITIONS_JITTER = 1
 
-export const CONDITIONS_MAX = 6
+export const CONDITIONS_MAX = 5
 
 export const CONDITION_WEIGHT: { readonly [K in Condition]: number } = {
   pair: 1,
@@ -320,79 +305,26 @@ export const CONDITION_WEIGHT: { readonly [K in Condition]: number } = {
   large: 1,
 }
 
-export const FRESHNESS_RANGE: Range = [0.4, 0.8]
+export const CONDITION_DAYS: { readonly [K in Condition]: number } = {
+  pair: 0.25,
+  freshness: 0,
+  quality: 0,
+  variety: 0,
+  short: 0,
+  large: 0.25,
+}
 
-export const QUALITY_RANGE: Range = [0, 0.9]
+export const FRESHNESS_RANGE: Range = [0.2, 0.8]
+
+export const QUALITY_RANGE: Range = [0, 0.6]
 
 export const HEIRLOOM_RANGE: Range = [0, 1]
 
-export const LARGE_MUL = 2
+export const LARGE_MUL = 1.5
 
 export const ANY_NEED: Need = { variety: { kind: 'any' }, quality: 0, freshness: 0 }
 
-export const GOOD_COST: { readonly [K in StallGoodId]: number } = {
-  carrot: 0,
-  potato: 1,
-  wheat: 2,
-  tomato: 3,
-  grape: 4,
-  olive: 5,
-  raspberry: 6,
-  apple: 5,
-  apricot: 5,
-  cherry: 6,
-  'sugar-cane': 4,
-  vanilla: 14,
-  chilli: 7,
-  sugar: 3,
-  'jam-apricot': 6,
-  'jam-grape': 6,
-  'jam-raspberry': 6,
-  'jam-cherry': 6,
-  'jam-tomato': 6,
-  oil: 5,
-  flour: 4,
-  bread: 4,
-  vodka: 8,
-  beer: 7,
-  brandy: 10,
-  mixed: 4,
-  wine: 12,
-  cider: 13,
-}
-
-export const GOOD_TIER: { readonly [K in StallGoodId]: Stars } = {
-  carrot: 1,
-  potato: 1,
-  wheat: 1,
-  tomato: 1,
-  raspberry: 1,
-  olive: 3,
-  grape: 1,
-  vanilla: 1,
-  chilli: 1,
-  'sugar-cane': 1,
-  apple: 3,
-  apricot: 3,
-  cherry: 3,
-  'jam-grape': 2,
-  'jam-raspberry': 2,
-  'jam-tomato': 2,
-  'jam-apricot': 3,
-  'jam-cherry': 3,
-  oil: 2,
-  flour: 2,
-  bread: 2,
-  wine: 2,
-  cider: 3,
-  vodka: 2,
-  beer: 2,
-  brandy: 2,
-  mixed: 2,
-  sugar: 1,
-}
-
-export const GROUP_TIER: { readonly [K in GroupId]: Stars } = { jam: 3, spirit: 2 }
+export const GROUP_IDS: readonly GroupId[] = ['jam', 'spirit']
 
 export const GROUP_SHARES: { readonly [K in GroupId]: Range } = { jam: [0, 60], spirit: [0, 60] }
 
@@ -429,37 +361,6 @@ export const GOOD_SHARES: { readonly [K in StallGoodId]: Range } = {
   bread: [-5, 55],
 }
 
-export const FEASIBLE_PER_DAY: { readonly [K in StallGoodId]: number } = {
-  carrot: 21,
-  potato: 16,
-  wheat: 11,
-  tomato: 7,
-  raspberry: 6,
-  olive: 4,
-  grape: 6,
-  vanilla: 4,
-  chilli: 8,
-  'sugar-cane': 10,
-  apple: 3,
-  apricot: 4,
-  cherry: 4,
-  vodka: 4 / 3,
-  beer: 4 / 3,
-  brandy: 4 / 3,
-  mixed: 4 / 3,
-  'jam-apricot': 12,
-  'jam-grape': 12,
-  'jam-raspberry': 12,
-  'jam-cherry': 12,
-  'jam-tomato': 12,
-  oil: 80,
-  flour: 80,
-  bread: 1,
-  sugar: 160,
-  wine: 1,
-  cider: 0.6,
-}
-
 const JAM_MIN = Math.min(...JAM_IDS.map(id => JAM_SALE[jamCrop(id)]))
 
 type Shape =
@@ -467,9 +368,9 @@ type Shape =
   | { kind: 'group'; group: 'jam' }
   | { kind: 'group'; group: 'spirit' }
 
-type Option = { good: StallGoodId; variety: VarietyNeed; weight: number }
+type Roll = StallGoodId | GroupId
 
-type Frame = { band: DeadlineBand; days: number; pair: boolean; budget: number; solo: number; share: number }
+type Frame = { band: DeadlineBand; days: number; pair: boolean; solo: number; share: number }
 
 const VARIETY_GROUPS = [NamedProduce, OfftypeNamedProduce, SpecialtyAlcohol, SpecialtyProcessed]
 
@@ -548,12 +449,19 @@ function starsOf(t: ContractTuning, D: number): Stars {
 }
 
 function nice(t: ContractTuning, x: number): number {
-  return t.niceAmounts.reduce((n, a) => (a <= x ? a : n), t.niceAmounts[0])
+  return t.niceAmounts.reduceRight((n, a) => (a >= x ? a : n), t.niceAmounts[t.niceAmounts.length - 1])
 }
 
-export function load(t: ContractTuning, D: number): number {
-  const x = (D + t.loadDOffset) / (t.difficultyCeiling + t.loadDOffset)
-  return t.loadMin + (t.loadMax - t.loadMin) * x ** t.loadCurve
+export function fruitPer(r: Roll): number {
+  if (r === 'jam') return JAM_IN
+  if (r === 'spirit') return STILL_CAP
+  if (r === 'sugar') return MILL_IN / SUGAR_BAG
+  if (r === 'oil' || r === 'flour') return MILL_IN
+  if (r === 'bread') return MILL_IN * FURNACE_BREAD_IN
+  if (isCropStall(r)) return 1
+  if (isJamClass(r)) return JAM_IN
+  if (isSpiritClass(r)) return STILL_CAP
+  return barrelNeed(CROP_OF_CASK[r])
 }
 
 export function cleanUnit(d: Demand): number {
@@ -583,15 +491,12 @@ export function unitOf(good: StallGoodId): number {
 
 function deadlineOf(band: DeadlineBand): DeadlineTuning {
   const [lo, hi] = DEADLINE_DAYS[band]
-  return { lo, hi, cost: DEADLINE_COST[band], markup: MARKUP_BAND[band] }
+  return { lo, hi, markup: MARKUP_BAND[band] }
 }
 
 function goodOf(good: StallGoodId): GoodTuning {
   return {
     on: !CONTRACT_OFF.includes(good),
-    tier: GOOD_TIER[good],
-    cost: GOOD_COST[good],
-    feasible: FEASIBLE_PER_DAY[good],
     price: unitOf(good),
     starter: (STARTER_CROPS as readonly string[]).includes(good),
     shares: GOOD_SHARES[good],
@@ -608,18 +513,8 @@ export const CONTRACT_TUNING: ContractTuning = {
   dStarter: D_STARTER,
   deadlineStep: DEADLINE_STEP,
   deadlines: { short: deadlineOf('short'), normal: deadlineOf('normal') },
-  mixFloor: MIX_FLOOR,
-  mixShare: MIX_SHARE,
-  budgetOverdraft: BUDGET_OVERDRAFT,
-  pairCost: PAIR_COST,
-  groupCost: GROUP_COST,
-  groupChance: GROUP_CHANCE,
-  groupTier: GROUP_TIER,
   groupShares: GROUP_SHARES,
-  loadMin: LOAD_MIN,
-  loadMax: LOAD_MAX,
-  loadCurve: LOAD_CURVE,
-  loadDOffset: LOAD_D_OFFSET,
+  orderFruit: ORDER_FRUIT,
   amountMin: AMOUNT_MIN,
   niceAmounts: NICE_AMOUNTS,
   markupBase: MARKUP_BASE,
@@ -630,6 +525,7 @@ export const CONTRACT_TUNING: ContractTuning = {
   conditionsJitter: CONDITIONS_JITTER,
   conditionsMax: CONDITIONS_MAX,
   conditionWeight: CONDITION_WEIGHT,
+  conditionDays: CONDITION_DAYS,
   freshnessRange: FRESHNESS_RANGE,
   qualityRange: QUALITY_RANGE,
   heirloomRange: HEIRLOOM_RANGE,
@@ -641,17 +537,14 @@ export function contractGoods(t: ContractTuning): readonly StallGoodId[] {
   return STALL_IDS.filter(g => t.goods[g].on)
 }
 
-export function referenceGoldPerDay(t: ContractTuning): number {
-  const xs = contractGoods(t)
-    .map(g => t.goods[g].price * t.goods[g].feasible)
-    .sort((a, b) => a - b)
-  return xs[Math.floor(xs.length / 2)]
+function rollPrice(t: ContractTuning, r: Roll): number {
+  if (r === 'jam') return Math.min(...JAM_IDS.map(id => t.goods[id].price))
+  if (r === 'spirit') return t.goods.vodka.price
+  return t.goods[r].price
 }
 
 export function priceOf(t: ContractTuning, d: Demand): number {
-  if (d.kind === 'plain') return t.goods[d.good].price
-  if (d.group === 'jam') return Math.min(...JAM_IDS.map(id => t.goods[id].price))
-  return t.goods.vodka.price
+  return rollPrice(t, d.kind === 'plain' ? d.good : d.group)
 }
 
 function demandOf(shape: Shape, amount: number, need: Need): Demand {
@@ -660,34 +553,43 @@ function demandOf(shape: Shape, amount: number, need: Need): Demand {
   return { kind: 'group', group: 'spirit', amount, need }
 }
 
+const GROUP_GOOD: { readonly [K in GroupId]: StallGoodId } = { jam: 'jam-cherry', spirit: 'vodka' }
+
+function isGroup(r: Roll): r is GroupId {
+  return r === 'jam' || r === 'spirit'
+}
+
+function rollOf(shape: Shape): Roll {
+  return shape.kind === 'plain' ? shape.good : shape.group
+}
+
 function shapeGood(shape: Shape): StallGoodId {
-  if (shape.kind === 'plain') return shape.good
-  return shape.group === 'jam' ? 'jam-cherry' : 'vodka'
+  return shape.kind === 'plain' ? shape.good : GROUP_GOOD[shape.group]
+}
+
+export function sharesAt(t: ContractTuning, r: Roll, D: number): number {
+  const [start, final] = isGroup(r) ? t.groupShares[r] : t.goods[r].shares
+  const n = start + ((final - start) * D) / t.difficultyCeiling
+  return n < 0 ? 0 : n
 }
 
 function lineAmount(t: ContractTuning, shape: Shape, target: number): number {
-  return nice(t, target / priceOf(t, demandOf(shape, t.amountMin, ANY_NEED)))
+  return nice(t, target / fruitPer(rollOf(shape)))
 }
 
-function sameFamily(a: StallGoodId, b: StallGoodId): boolean {
-  if (isJamClass(a)) return isJamClass(b)
-  if (isSpiritClass(a)) return isSpiritClass(b)
-  return a === b
+function familyOf(r: Roll): Roll {
+  if (isGroup(r)) return r
+  if (isJamClass(r)) return 'jam'
+  if (isSpiritClass(r)) return 'spirit'
+  return r
 }
 
-function candidates(
-  t: ContractTuning,
-  budget: number,
-  taken: StallGoodId | undefined,
-  target: number,
-  tier: Stars,
-): readonly StallGoodId[] {
-  return contractGoods(t).filter(
-    g =>
-      (taken === undefined || !sameFamily(taken, g)) &&
-      t.goods[g].tier <= tier &&
-      t.goods[g].cost <= budget + t.budgetOverdraft &&
-      t.goods[g].price * t.amountMin <= target,
+function candidates(t: ContractTuning, taken: Roll | undefined, target: number, D: number): readonly Roll[] {
+  return [...contractGoods(t), ...GROUP_IDS].filter(
+    r =>
+      (taken === undefined || familyOf(taken) !== familyOf(r)) &&
+      sharesAt(t, r, D) > 0 &&
+      fruitPer(r) * t.amountMin <= target,
   )
 }
 
@@ -695,21 +597,14 @@ function shapeD(t: ContractTuning, shape: Shape): number {
   return t.goods[shapeGood(shape)].starter ? t.dStarter : 0
 }
 
-function anyOf(goods: readonly StallGoodId[]): readonly Option[] {
-  return goods.map(good => ({ good, variety: { kind: 'any' }, weight: 1 }))
-}
-
-function lineOne(t: ContractTuning, cs: readonly Condition[], f: Frame, tier: Stars, x: number): readonly Option[] {
-  const goods = candidates(t, f.budget, undefined, f.share, tier).filter(g => !cs.includes('freshness') || isCropStall(g))
-  if (!cs.includes('variety')) return anyOf(goods)
+function askedVariety(t: ContractTuning, stream: Spatial, day: number, slot: number, good: StallGoodId, x: number): VarietyNeed {
   const heirloom = lerp(t.heirloomRange, x)
-  return VARIETY_GOODS.filter(v => goods.includes(v.good))
-    .map(v => ({
-      good: v.good,
-      variety: { kind: 'exact' as const, variety: v.variety },
-      weight: tierOf(v.variety) === 'heirloom' ? heirloom : 1 - heirloom,
-    }))
-    .filter(o => o.weight > 0)
+  const fits = VARIETY_GOODS.filter(v => v.good === good)
+    .map(v => ({ variety: v.variety, weight: tierOf(v.variety) === 'heirloom' ? heirloom : 1 - heirloom }))
+    .filter(v => v.weight > 0)
+  return fits.length === 0
+    ? ANY_NEED.variety
+    : { kind: 'exact', variety: weightedPick(fits, v => v.weight, stream.at(day, slot, 9)).variety }
 }
 
 function frameOf(t: ContractTuning, stream: Spatial, day: number, slot: number, D: number, cs: readonly Condition[]): Frame {
@@ -717,15 +612,13 @@ function frameOf(t: ContractTuning, stream: Spatial, day: number, slot: number, 
   const deadline = t.deadlines[band]
   const steps = Math.round((deadline.hi - deadline.lo) / t.deadlineStep) + 1
   const days = deadline.lo + t.deadlineStep * Math.floor(stream.at(day, slot, 6) * steps)
-  const floor = -t.budgetOverdraft
-  const opened = t.mixFloor + D * t.mixShare - deadline.cost
-  const open = opened < floor ? floor : opened
+  const x = D < 0 ? 0 : D > t.difficultyCeiling ? 1 : D / t.difficultyCeiling
   const pair = cs.includes('pair')
-  const solo = referenceGoldPerDay(t) * days * load(t, D) * (cs.includes('large') ? t.largeMul : 1)
-  return { band, days, pair, budget: pair ? (open - t.pairCost) / 2 : open, solo, share: pair ? solo / 2 : solo }
+  const solo = lerp(t.orderFruit, x) * (cs.includes('large') ? t.largeMul : 1)
+  return { band, days, pair, solo, share: pair ? solo / 2 : solo }
 }
 
-function conditionsOf(t: ContractTuning, stream: Spatial, day: number, slot: number, D: number, tier: Stars, x: number): readonly Condition[] {
+function conditionsOf(t: ContractTuning, stream: Spatial, day: number, slot: number, D: number): readonly Condition[] {
   const jitter = (stream.at(day, slot, 40) * 2 - 1) * t.conditionsJitter
   const wanted = Math.round(D * t.conditionsPerLevel + jitter)
   const n = wanted < 0 ? 0 : wanted > t.conditionsMax ? t.conditionsMax : wanted
@@ -735,7 +628,8 @@ function conditionsOf(t: ContractTuning, stream: Spatial, day: number, slot: num
     const c = weightedPick(left, w => t.conditionWeight[w], stream.at(day, slot, 41 + k))
     left = left.filter(w => w !== c)
     const next = [...chosen, c]
-    if (lineOne(t, next, frameOf(t, stream, day, slot, D, next), tier, x).length > 0) chosen = next
+    const frame = frameOf(t, stream, day, slot, D, next)
+    if (candidates(t, undefined, frame.share, D).length > 0) chosen = next
   }
   return chosen
 }
@@ -746,21 +640,13 @@ function spendLine(
   day: number,
   slot: number,
   kGood: number,
-  budget: number,
-  options: readonly Option[],
-  tier: Stars,
-  groupable: boolean,
-): { shape: Shape; budget: number } {
-  const o = weightedPick(options, w => w.weight, stream.at(day, slot, kGood))
-  const left = budget - t.goods[o.good].cost
-  const grouped = groupable && stream.at(day, slot, kGood + 1) < t.groupChance
-  if (isJamClass(o.good) && grouped && t.groupTier.jam <= tier) {
-    return { shape: { kind: 'group', group: 'jam' }, budget: left - t.groupCost }
-  }
-  if (isSpiritClass(o.good) && grouped && t.groupTier.spirit <= tier) {
-    return { shape: { kind: 'group', group: 'spirit' }, budget: left - t.groupCost }
-  }
-  return { shape: { kind: 'plain', good: o.good, variety: o.variety }, budget: left }
+  rolls: readonly Roll[],
+  D: number,
+  variety: (good: StallGoodId) => VarietyNeed,
+): Shape {
+  const r = weightedPick(rolls, x => sharesAt(t, x, D), stream.at(day, slot, kGood))
+  if (isGroup(r)) return { kind: 'group', group: r }
+  return { kind: 'plain', good: r, variety: variety(r) }
 }
 
 function shuffled(stream: Spatial, day: number, n: number): readonly CompanyId[] {
@@ -783,28 +669,30 @@ function offerAt(
   company: CompanyId,
   penaltyRate: number,
 ): ContractOffer {
-  const tier = starsOf(t, D)
   const x = D < 0 ? 0 : D > t.difficultyCeiling ? 1 : D / t.difficultyCeiling
-  const drawn = conditionsOf(t, stream, day, slot, D, tier, x)
+  const drawn = conditionsOf(t, stream, day, slot, D)
   const f = frameOf(t, stream, day, slot, D, drawn)
-  const floor = -t.budgetOverdraft
-  const line1 = spendLine(t, stream, day, slot, 2, f.budget, lineOne(t, drawn, f, tier, x), tier, !drawn.includes('variety'))
-  const spare = line1.budget < floor ? floor : line1.budget
-  const pool2 = f.pair ? anyOf(candidates(t, f.budget + spare, shapeGood(line1.shape), f.share, tier)) : []
-  const line2 = pool2.length === 0 ? undefined : spendLine(t, stream, day, slot, 7, f.budget + spare, pool2, tier, true)
-  const conditions = line2 === undefined ? drawn.filter(c => c !== 'pair') : drawn
-  const bump = shapeD(t, line1.shape) + (line2 === undefined ? 0 : shapeD(t, line2.shape))
+  const variety = (good: StallGoodId): VarietyNeed =>
+    drawn.includes('variety') ? askedVariety(t, stream, day, slot, good, x) : ANY_NEED.variety
+  const line1 = spendLine(t, stream, day, slot, 2, candidates(t, undefined, f.share, D), D, variety)
+  const pool2 = f.pair ? candidates(t, rollOf(line1), f.share, D) : []
+  const line2 = pool2.length === 0 ? undefined : spendLine(t, stream, day, slot, 7, pool2, D, () => ANY_NEED.variety)
+  const isFruit = line1.kind === 'plain' && isCropStall(line1.good)
+  const exact = line1.kind === 'plain' && line1.variety.kind === 'exact'
+  const conditions = drawn.filter(
+    c => (c !== 'pair' || line2 !== undefined) && (c !== 'freshness' || isFruit) && (c !== 'variety' || exact),
+  )
+  const bump = shapeD(t, line1) + (line2 === undefined ? 0 : shapeD(t, line2))
   const raw = D + bump
   const eff = raw < 0 ? 0 : raw > t.difficultyCeiling ? t.difficultyCeiling : raw
   const target = line2 === undefined ? f.solo : f.solo / 2
   const need: Need = {
-    variety: line1.shape.kind === 'plain' ? line1.shape.variety : ANY_NEED.variety,
-    quality: drawn.includes('quality') ? percent(lerp(t.qualityRange, x)) : 0,
-    freshness: drawn.includes('freshness') ? percent(lerp(t.freshnessRange, x)) : 0,
+    variety: line1.kind === 'plain' ? line1.variety : ANY_NEED.variety,
+    quality: conditions.includes('quality') ? percent(lerp(t.qualityRange, x)) : 0,
+    freshness: conditions.includes('freshness') ? percent(lerp(t.freshnessRange, x)) : 0,
   }
-  const first = demandOf(line1.shape, lineAmount(t, line1.shape, target), need)
-  const lines: Lines =
-    line2 === undefined ? [first] : [first, demandOf(line2.shape, lineAmount(t, line2.shape, target), ANY_NEED)]
+  const first = demandOf(line1, lineAmount(t, line1, target), need)
+  const lines: Lines = line2 === undefined ? [first] : [first, demandOf(line2, lineAmount(t, line2, target), ANY_NEED)]
   const clean = Math.round(lines.reduce((n, d) => n + d.amount * priceOf(t, d), 0))
   const markup = Math.round((t.markupBase + t.markupPerDifficulty * eff + t.deadlines[f.band].markup) * 100) / 100
   return {
@@ -814,7 +702,7 @@ function offerAt(
     difficulty: eff,
     stars: starsOf(t, eff),
     band: f.band,
-    days: f.days,
+    days: f.days + conditions.reduce((n, c) => n + t.conditionDays[c], 0),
     conditions,
     lines,
     prize: { kind: 'cash' },
@@ -1020,6 +908,11 @@ export function emptyBook(): CompanyBook {
 
 export function emptyContracts(): Contracts {
   return { active: [], takenToday: [], history: [], book: emptyBook(), rep: 0, repDay: 0 }
+}
+
+export function startContracts(w: World): void {
+  w.contracts.rep = REP_START
+  w.contracts.repDay = REP_START
 }
 
 export function addRep(w: World, n: number): number {

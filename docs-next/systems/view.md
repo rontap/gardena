@@ -64,6 +64,12 @@ The view owns the camera, the pending drag runs, hover state, sprite pools and t
 | `view.scan` | patches use `World` indexes and instance lists, never a walk over every cell | none |
 | `view.hit` | farm sprites take no pointer events; hits are `hit.ts` world-space math | `hit.test.ts` |
 | `view.groups` | every group the atlas asks for exists in its file, and a file has no group the atlas never asks for | `atlas.test.ts` |
+| `view.boot` | until the map has mounted and laid out once (`onReady`), an overlay over the map shows **Loading...**; it takes no pointer events | `map.test.ts` |
+| `view.outline` | hovering a building outlines its footprint once, around the outside of all its tiles, with no lines between them | `outline.test.ts` |
+| `view.furnace-cover` | an armed or hovered Furnace draws one outline around its speed-up area, clipped to owned land, beside its footprint outline | `outline.test.ts`, `machine.test.ts` |
+| `view.overlay` | a sensor's range wash is the set of tiles it reads (`sensorWashCells`): on a closed fence ring, the ring's inside; on an open fence, nothing; elsewhere its range | `overlay.test.ts` |
+| `view.route` | `routeEdges` draws a pipe run as an L along tile edges, long side first, Shift turning the corner the other way; `routeCells` is the same L over tiles; a press in the outer 0.35 of a tile starts a run, the middle pans | `hit.test.ts` |
+| `view.round` | litres and recipe amounts a person reads use `Math.visualRound`, to the nearest half; percentages are `floor(× 100)` | `math.test.ts` |
 
 ## When you change this
 

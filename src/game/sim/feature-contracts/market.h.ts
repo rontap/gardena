@@ -130,9 +130,6 @@ export type Range = readonly [number, number]
 
 export type GoodTuning = {
   on: boolean
-  tier: Stars
-  cost: number
-  feasible: number
   price: number
   starter: boolean
   shares: Range
@@ -141,7 +138,6 @@ export type GoodTuning = {
 export type DeadlineTuning = {
   lo: number
   hi: number
-  cost: number
   markup: number
 }
 
@@ -155,18 +151,8 @@ export type ContractTuning = {
   dStarter: number
   deadlineStep: number
   deadlines: { readonly [K in DeadlineBand]: DeadlineTuning }
-  mixFloor: number
-  mixShare: number
-  budgetOverdraft: number
-  pairCost: number
-  groupCost: number
-  groupChance: number
-  groupTier: { readonly [K in GroupId]: Stars }
   groupShares: { readonly [K in GroupId]: Range }
-  loadMin: number
-  loadMax: number
-  loadCurve: number
-  loadDOffset: number
+  orderFruit: Range
   amountMin: number
   niceAmounts: readonly number[]
   markupBase: number
@@ -177,6 +163,7 @@ export type ContractTuning = {
   conditionsJitter: number
   conditionsMax: number
   conditionWeight: { readonly [K in Condition]: number }
+  conditionDays: { readonly [K in Condition]: number }
   freshnessRange: Range
   qualityRange: Range
   heirloomRange: Range
@@ -259,19 +246,9 @@ export declare const DEADLINE_STEP: number
 
 export declare const PRIZE_SLOTS: number
 
-export declare const DEADLINE_COST: { readonly [K in DeadlineBand]: number }
-
-export declare const GOOD_COST: { readonly [K in StallGoodId]: number }
-
-export declare const PAIR_COST: number
-
-export declare const GROUP_COST: number
-
 export declare const AMOUNT_MIN: number
 
 export declare const NICE_AMOUNTS: readonly number[]
-
-export declare const FEASIBLE_PER_DAY: { readonly [K in StallGoodId]: number }
 
 export declare const MARKUP_BASE: number
 

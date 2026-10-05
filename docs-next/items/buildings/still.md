@@ -46,6 +46,7 @@ Prompt: **Distill**. State **Needs water** while waiting for water. Holding the 
 | id | rule | test |
 |---|---|---|
 | `still.spray` | `STILL_SPRAY_IN` Rotten produce and `STILL_SPRAY_WATER` L make one `WEED_SPRAY_BAG` L Weed spray bag in `STILL_SPRAY_SECONDS`; a load is fruit or Rotten produce, not both | `machine.test.ts` |
+| `still.variety` | a load of one crop and one variety makes that crop's spirit of that variety; any other load makes Mixed spirit at `SPIRIT_SALE.vodka` × `MIXED_MUL` × `qualityMul` | `machine.test.ts` |
 
 ## Art
 

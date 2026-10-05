@@ -37,6 +37,13 @@ Chest input on the left of its tile; no output chest. Vehicle unload spot above 
 
 Prompt: **Fill**. Hover: **{units}/{cap} units, {store}/{storeCap} L**. Panel: **Buy from market** checkbox.
 
+## Invariants
+
+| id | rule | test |
+|---|---|---|
+| `machines.refuel-feed` | it takes wood, oil, sugar cane, spirits and casks at `FUEL_WORTH`, plain or infused, up to `FURNACE_CAP` points, and refuses everything else; a left chest and an unloading vehicle feed it; demolishing it drops nothing | `machine.test.ts` |
+| `machines.refuel-cycle` | while it holds `FUEL_BATCH` points and its fuel store is empty, `FUEL_BATCH` points become `FUEL_BATCH` L in `FUEL_SECONDS`; Furnaces speed this up, `machinery` does not | `machine.test.ts` |
+
 ## Art
 
 `prop-refuel.svg`.

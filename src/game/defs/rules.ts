@@ -38,7 +38,7 @@ export const HARDNESS: { readonly [K in Difficulty]: Hardness } = {
     penaltyRate: 0.1,
     repLost: { 1: 0.5, 2: 1, 3: 1.5, 4: 2 },
     cancelMin: 0.05,
-    repIdle: 0.2,
+    repIdle: 0.3,
     stipend: [
       { through: 3, amount: 16 },
       { through: 6, amount: 8 },
@@ -78,7 +78,7 @@ export const HARDNESS: { readonly [K in Difficulty]: Hardness } = {
     penaltyRate: 0.4,
     repLost: { 1: 2, 2: 3, 3: 4, 4: 5 },
     cancelMin: 0.2,
-    repIdle: 0.8,
+    repIdle: 0.5,
     stipend: [
       { through: 3, amount: 10 },
       { through: 6, amount: 5 },

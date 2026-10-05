@@ -74,6 +74,21 @@ A new Command Center row pushes a `notice` cue, once per row `id`. Every rail bu
 
 Colour tokens and type steps are defined in `src/index.css` ([[art/palette]]). UI parts (`Chrome`, `Btn`, `Bar`, `Coin`, `Slider`, tab classes) are in `frame.tsx`.
 
+## Invariants
+
+| id | rule | test |
+|---|---|---|
+| `notices.pure` | `noticeRows(world)` reads `World` and writes nothing; no row is a command, saved or in the digest; removing `notices.ts` and `notices.tsx` leaves the game running | `notices.test.ts` |
+| `notices.red` | only a red range makes a plant or tree row; too wet is drowning, too dry wilting, red fertilizer starving; dead plants and Rotten produce have rows without a bar; weeds are one row for the whole farm | `notices.test.ts` |
+| `notices.once` | contract and research completion are found by comparing one run with the last; a missed contract makes no row | `notices.test.ts` |
+| `notices.group` | rows of one kind form one block, blocks in `NOTICE_ORDER`; a row's id stays the same across runs while its condition holds on the same tile | `notices.test.ts` |
+| `notices.popup` | left click runs the row's action; the end-of-day row opens that day's summary, and opening it does not mark it read | `notices.test.ts` |
+| `notices.dismiss` | right-click removes the row without running its action; an end-of-day row is also marked read; a condition row returns after two runs if its condition still holds | `notices.test.ts` |
+| `notices.roster` | players joining, leaving and being dropped for a mismatch are rows stamped from the multiplayer roster, never by `noticeRows`; they are not saved and a solo game has none | `notices.test.ts` |
+| `inspect.gauge` | a tool's gauge is Durability (`usesLeft`) and a bucket's or bag's is Content (litres), each against the item's own maximum; a store shows what it holds against its capacity, a pump or well its stored water; a plot shows none | `inspect.test.ts` |
+| `inspect.need-tool` | a blocked click on a tile that has an action says **I need a tool to {action}** with an empty hand and **I cannot use this {tool} to {action}** with an item in hand | `inspect.test.ts` |
+| `inspect.open` | an action whose prompt is the thing's own name reads **Open {name}** | `inspect.test.ts` |
+
 ## When you change this
 
 - New panel: add a `Panel` arm, a rail or walk-up entry, a wrapper (`Dock` or `Overlay`), and decide whether it pauses (`overlayHold`) and whether it is a walk-up panel (`cued`).

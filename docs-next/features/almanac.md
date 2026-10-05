@@ -81,6 +81,7 @@ No asset of its own except `ui-arrow-right`. Cards reuse item icons (`itemInner`
 | `almanac.burrow-order` | the page sorts burrow entries for display; `BURROW_ENTRIES` keeps its order, which is the draw order | none |
 | `almanac.machine-look` | every id in `MACHINE_TAB_IDS` has a `MACHINE_LOOK`; its working effects are the ones the map draws for that machine | none |
 | `almanac.links` | every `[label](tab:id)` in a catalog description or the Water overview opens an existing row (`linksResolve`) | `ui/feature-almanac/almanac.test.ts` |
+| `almanac.trail` | the back arrow returns to the previous page and the forward arrow walks the same list again; opening a new page drops the pages ahead (`Trail`) | `ui/feature-almanac/almanac.test.ts` |
 
 ## When you change this
 

@@ -28,5 +28,6 @@ The Paving tool stays selected after placing. Vehicles drive at `SURFACE_PAVED` 
 
 | id | rule | test |
 |---|---|---|
+| `tiles.paving` | paving is `World.paving`, not a cover; it stays under a building and is removed only once nothing stands on the tile: fence, then building, then paving | `soil.test.ts` |
 | `tiles.paving-site` | paving lays on untilled ground that is not Very hard, or under a solid building; never on tilled soil, a burrow, a rock, a tree, or Very hard soil; paving over paving replaces it | `soil.test.ts` |
 | `tiles.paving-grass` | placing paving on grass cover sets that cover to bare | `soil.test.ts` |

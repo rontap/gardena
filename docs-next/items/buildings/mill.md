@@ -40,6 +40,13 @@ Chest input on the left of the bottom row, output on the right; vehicle loading 
 
 Hover line from `millLook`. Prompts with a matching item in hand: **Crush into {name}**, **Crush into flakes**.
 
+## Invariants
+
+| id | rule | test |
+|---|---|---|
+| `machines.mill-vanilla` | `MILL_VANILLA_IN` vanilla make `MILL_VANILLA_OUT` vanilla extract, which is not Extract and has no sale price | `infusion.test.ts` |
+| `machines.mill-chilli` | `MILL_CHILLI_IN` chilli make `MILL_CHILLI_OUT` flakes, which have no sale price | `infusion.test.ts` |
+
 ## Art
 
 `prop-mill.svg`. While working, a bar along the bottom of the footprint shows `progress` ([[features/machines]]).

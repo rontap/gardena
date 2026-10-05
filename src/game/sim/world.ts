@@ -5,7 +5,6 @@ import {
   STACK_MAX,
   STACK_MAX_CRAFTED,
   CONTAINERS,
-  JAM_SALE,
   QUAD_REFILL,
   SPEECH_S,
   snapFlow
@@ -14,7 +13,7 @@ import { NECRO_RESEARCH } from '../defs/necronomicon.ts'
 import { RESEARCH, SKUS } from '../defs/research.ts'
 import { betterGain } from '../defs/skills.ts'
 import { WEATHER_THROUGH_DAY } from '../defs/weather.ts'
-import { CROPS, HAPPY_MAX, HAPPY_START } from '../defs/crops.ts'
+import { HAPPY_MAX, HAPPY_START } from '../defs/crops.ts'
 import {
   FAMILIARITY_POINT,
   familiarityMax,
@@ -23,6 +22,7 @@ import {
 } from '../defs/varieties.ts'
 import type {
   AnnualId,
+  Ceo,
   CropId,
   Grandma,
   GrownCrop,
@@ -83,13 +83,7 @@ import {
 import { Clock, DAY_SECONDS } from './clock.ts'
 import type { Drop } from './drop.ts'
 import { generateChunk } from './gen.ts'
-import {
-  crafted,
-  giveSlots,
-  makeContainer,
-  type Countable,
-  type Item,
-} from './item.ts'
+import { crafted, makeContainer, type Countable } from './item.ts'
 import * as machines from './feature-machines/machines.tick.ts'
 import { CONTRACT_ACTIVE, CONTRACT_OFFERS, emptyContracts } from './feature-contracts/market.ts'
 import type { ContractId, Contracts, DemandChip, SellAllQuote } from './feature-contracts/market.h.ts'
@@ -133,6 +127,8 @@ import {
   compactSlots,
   putSugarInto,
   type PadCell,
+  type PadHit,
+  type PadStop,
   type Route,
   type RouteDeploy,
   type RouteEnd,
@@ -301,12 +297,14 @@ export class World {
   familiarity: { [K in GrownCrop]: number } = emptyFamiliarity()
   grandma: Grandma = 'well'
   grandmaUnseen: Grandma[] = []
+  ceo: Ceo = 'locked'
   tutorial: Tutorial = { kind: 'off' }
   delivered = 0
   groundRev = 0
   bigTicks = 0
   cheatFastResearch = false
   cheatSpeed: 1 | 3 = 1
+  cheatPages = false
   readonly rules: Rules
   bigAcc = 0
   nets: Net[] | undefined = undefined
@@ -399,6 +397,7 @@ export class World {
       this.contracts.takenToday = h.contracts.takenToday
       this.contracts.history = h.contracts.history
       this.contracts.book = h.contracts.book
+      this.contracts.ceoDay = h.contracts.ceoDay
       this.purchases = h.purchases
       this.prizeSlots = h.prizeSlots
       this.prizeFreezers = h.prizeFreezers
@@ -413,6 +412,7 @@ export class World {
       this.recapUnseen = h.recapUnseen
       this.grandma = h.grandma
       this.grandmaUnseen = h.grandmaUnseen
+      this.ceo = h.ceo
       this.tutorial = h.tutorial
       this.delivered = h.delivered
       this.necronomicon = h.necronomicon
@@ -518,6 +518,7 @@ export class World {
     this.pumpLiters = 0
     this.cheatFastResearch = false
     this.cheatSpeed = 1
+    this.cheatPages = false
     this.nets = undefined
     this.seats.forEach(s => {
       s.queue.length = 0
@@ -1608,8 +1609,8 @@ export class World {
     this.commit({ a: Act.route, t: this.now, p: this.local, k: 'recall', v })
   }
 
-  automate(v: VehicleId, at: Coord): void {
-    this.commit({ a: Act.route, t: this.now, p: this.local, k: 'automate', v, c: [at.col, at.row] })
+  automate(v: VehicleId, at: Coord, r: RouteId, hitch: TrailerId | 'none'): void {
+    this.commit({ a: Act.route, t: this.now, p: this.local, k: 'automate', v, c: [at.col, at.row], r, hitch })
   }
 
   routeById(id: RouteId): Route | undefined {
@@ -1632,12 +1633,16 @@ export class World {
     this.commit({ a: Act.route, t: this.now, p: this.local, k: 'setWait', r, i, on })
   }
 
-  padGoodsAt(at: Coord): PadGoods {
-    return vehicles.padGoodsAt(this, at)
+  stopGoods(s: Extract<PadStop, { kind: 'load' | 'unload' }>): PadGoods {
+    return vehicles.stopGoods(this, s)
   }
 
-  padCellAt(at: Coord): PadCell | undefined {
-    return vehicles.padHit(this, at)?.cell
+  stopHit(s: PadStop): PadHit | undefined {
+    return vehicles.stopHit(this, s)
+  }
+
+  padHits(at: Coord): PadHit[] {
+    return vehicles.padHits(this, at)
   }
 
   enter(): void {
@@ -1740,66 +1745,6 @@ export class World {
     this.commit({ a: Act.cheat, t: this.now, p: this.local, k: 'produce' })
   }
 
-  cheatProduceBody(): void {
-    const items: Item[] = [
-      {
-        kind: 'fruit',
-        crop: 'carrot',
-        variety: 'base',
-        quality: 0,
-        count: 15,
-        unitSale: CROPS.carrot.sale,
-        freshness: 1,
-        cut: false,
-      },
-      {
-        kind: 'jam',
-        crop: 'apricot',
-        variety: 'base',
-        quality: 0,
-        count: 10,
-        unitSale: JAM_SALE.apricot,
-        infused: false,
-      },
-      {
-        kind: 'fruit',
-        crop: 'tomato',
-        variety: 'san-marzano',
-        quality: 0,
-        count: 15,
-        unitSale: CROPS.tomato.sale,
-        freshness: 1,
-        cut: false,
-      },
-      {
-        kind: 'fruit',
-        crop: 'tomato',
-        variety: 'base',
-        quality: 0,
-        count: 5,
-        unitSale: CROPS.tomato.sale,
-        freshness: 1,
-        cut: false,
-      },
-      {
-        kind: 'fruit',
-        crop: 'tomato',
-        variety: 'green-zebra',
-        quality: 0,
-        count: 5,
-        unitSale: CROPS.tomato.sale,
-        freshness: 1,
-        cut: false,
-      },
-    ]
-    items.forEach(item => {
-      const piece = { ...item }
-      if (giveSlots(this.act.inventory, piece, this.act.inventory.length, undefined)) return
-      this.drops.push({ at: { ...DOOR }, item: piece })
-    })
-    this.ping()
-  }
-
   toggleCheatResearch(): void {
     this.commit({ a: Act.cheat, t: this.now, p: this.local, k: 'research' })
   }
@@ -1815,6 +1760,11 @@ export class World {
 
   setCheatSpeedBody(n: 1 | 3): void {
     this.cheatSpeed = n
+    this.ping()
+  }
+
+  toggleCheatPages(): void {
+    this.cheatPages = !this.cheatPages
     this.ping()
   }
 
@@ -1910,6 +1860,10 @@ export class World {
 
   sacrificeGold(): void {
     this.commit({ a: Act.necronomicon, t: this.now, p: this.local, k: 'gold' })
+  }
+
+  sacrificeCeo(): void {
+    this.commit({ a: Act.necronomicon, t: this.now, p: this.local, k: 'ceo' })
   }
 
   performRitual(): void {

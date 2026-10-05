@@ -142,6 +142,7 @@ const PRIZE_NAME: { readonly [K in PrizeKind]: () => string } = {
   freezer: m.names_sku_buy_freezer_large,
   'expansion-slot': m.hud_expansion,
   fertilizer: m.hud_debug_cb_fertilizer,
+  ceo: m.market_prize_ceo,
 }
 
 const RARITY_NAME: { readonly [K in RewardRarity]: () => string } = {
@@ -916,7 +917,7 @@ const Cards = memo(function Cards({
   onTip: (tip: Tip) => void
 }) {
   const rng = new Rng(seed)
-  const offered = rewarded(rt, t, rng, s.day, rollBoard(rng, s.day, s.slots, s.rep, HARDNESS[s.difficulty].penaltyRate, t))
+  const offered = rewarded(rt, t, rng, s.day, rollBoard(rng, s.day, s.slots, s.rep, false, HARDNESS[s.difficulty].penaltyRate, t))
   return (
     <div className="grid grid-cols-3 gap-2">
       {offered.map(({ offer, drawn }) => (

@@ -2,7 +2,7 @@ import { Act, type Cmd } from './log.ts'
 import { GROWN_IDS } from './ids.ts'
 import { DOOR } from './building.ts'
 import { giveSlots } from './item.ts'
-import { treeSuite } from './seat.ts'
+import { produceSuite, treeSuite } from './seat.ts'
 import * as family from './family.ts'
 import * as necro from './feature-necronomicon/necronomicon.ts'
 import * as place from './feature-place/place.ts'
@@ -114,13 +114,12 @@ export function applyCmd(w: World, cmd: Cmd): 'queued' | 'placed' | 'blocked' | 
       else if (cmd.k === 'research') w.toggleCheatResearchBody()
       else if (cmd.k === 'speed') w.setCheatSpeedBody(cmd.n)
       else if (cmd.k === 'day') w.endDayBody()
-      else if (cmd.k === 'produce') w.cheatProduceBody()
       else if (cmd.k === 'study') {
         GROWN_IDS.forEach(crop => w.learn(crop, 30))
         w.ping()
       }
-      else if (cmd.k === 'trees') {
-        treeSuite().forEach(item => {
+      else if (cmd.k === 'trees' || cmd.k === 'produce') {
+        ;(cmd.k === 'trees' ? treeSuite() : produceSuite()).forEach(item => {
           const piece = { ...item }
           if (!giveSlots(w.act.inventory, piece, w.act.inventory.length, undefined)) w.drops.push({ at: { ...DOOR }, item: piece })
         })
@@ -214,6 +213,7 @@ export function applyCmd(w: World, cmd: Cmd): 'queued' | 'placed' | 'blocked' | 
       return
     case Act.necronomicon:
       if (cmd.k === 'gold') necro.sacrificeGoldBody(w)
+      else if (cmd.k === 'ceo') necro.sacrificeCeoBody(w)
       else necro.ritualBody(w)
       return
   }

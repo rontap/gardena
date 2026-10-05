@@ -100,6 +100,17 @@ Left: one row per release, **{id} {name}**. Right: every release, each with its 
 
 Every error throws `ChangelogParseError` when the module loads, so a malformed file stops the game from starting and fails `changelog.test.ts`.
 
+## Error screen
+
+`ErrorBoundary` (`ui/error-boundary.tsx`) wraps the play tree, `<App/>`, in `main.tsx`. The debug pages are outside it ([[systems/debug-pages]]). An error thrown while rendering, in a lifecycle method or in a constructor anywhere under `App` sets `failed`; the error and its `componentStack` go to the console, and the **Oops** screen replaces the whole game. Only a reload of the page clears it. Errors in event handlers, timers, `requestAnimationFrame`, the Pixi ticker and the command-log worker do not reach it.
+
+The screen has the title, one line of text and two buttons, from the `menu_error_*` keys in `messages/en/menu.json`:
+
+- **Download save** downloads the save slot (`readSlot()`) as `DOWNLOAD_NAME`. It does not serialise the running farm (`dump`): the file is the farm as it was last saved. With no save in the slot the button is greyed and `menu_error_no_save` is shown under it.
+- **Exit to main menu** reloads the page.
+
+The Cheat row **Crash the game** throws during render, so it shows this screen ([[systems/play-api]]).
+
 ## Invariants
 
 | id | rule | test |

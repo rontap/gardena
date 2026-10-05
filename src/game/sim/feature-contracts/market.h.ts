@@ -98,6 +98,7 @@ export type Prize =
   | { kind: 'expansion-slot' }
   | { kind: 'skill-points'; n: number }
   | { kind: 'tool'; tool: PrizeTool }
+  | { kind: 'ceo' }
 
 export type PrizePool =
   | 'plain-trees'
@@ -159,6 +160,7 @@ export type ContractTuning = {
   markupPerDifficulty: number
   prizeSlots: number
   prizeBandMin: PrizeBandMin
+  ceoOdds: number
   conditionsPerLevel: number
   conditionsJitter: number
   conditionsMax: number
@@ -218,6 +220,7 @@ export type Contracts = {
   book: CompanyBook
   rep: number
   repDay: number
+  ceoDay: boolean
 }
 
 export declare const DIFFICULTY_MAX: number

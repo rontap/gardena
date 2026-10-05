@@ -5,7 +5,7 @@ Unlocked: research `unlock-contracts` ([[features/research]]). The skills `broke
 
 ## Purpose
 
-A contract is an order from a company: a set amount of one or two goods, delivered within a number of days. It pays more than the Market would for the same goods and leaves Market prices as they are, and two of each day's offers pay an item instead of money. Some of those items cannot be bought: Named and Heirloom tree seeds, vanilla seeds, the Large freezer, the Rotary shovel and Diamond pickaxe, and expansion permits. Contracts give the player a reason to plan what to plant and make, and to deliver on time: a missed or cancelled contract costs money and reputation, and reputation makes later contracts larger.
+A contract is an order from a company: a set amount of one or two goods, delivered within a number of days. It pays more than the Market would for the same goods and leaves Market prices as they are, and two of each day's offers pay an item instead of money. Some of those items cannot be bought: Named and Heirloom tree seeds, vanilla seeds, the Large freezer, the Rotary shovel and Diamond pickaxe, expansion permits, and Dinner with CEO while the Necronomicon asks for it ([[features/necronomicon]]). Contracts give the player a reason to plan what to plant and make, and to deliver on time: a missed or cancelled contract costs money and reputation, and reputation makes later contracts larger.
 
 Goals. Generation is judged against these four:
 
@@ -18,13 +18,14 @@ Goals. Generation is judged against these four:
 
 ### Today's contracts
 
-Each day has a fixed list of offers. `rollBoard(rng, day, slots, repDay, penaltyRate, t)` builds it from the world seed, the day number, the number of positions and the reputation at the start of the day, and from these alone; `penaltyRate` sets only the penalty. The Contracts panel, the accept command and the play API each call it and get the same list.
+Each day has a fixed list of offers. `rollBoard(rng, day, slots, repDay, ceoDay, penaltyRate, t)` builds it from the world seed, the day number, the number of positions, the reputation at the start of the day and whether Dinner with CEO can be a prize that day, and from these alone; `penaltyRate` sets only the penalty. The Contracts panel, the accept command and the play API each call it and get the same list.
 
 - **Settings.** Every number generation reads comes from `t: ContractTuning`, never from a constant. The game passes `CONTRACT_TUNING`, built from the constants this page names: `goods[good]` from `GOOD_SHARES`, `unitOf` and `STARTER_CROPS`, with `on` for every Market good not in `CONTRACT_OFF`; `groupShares` from `GROUP_SHARES`; `deadlines[kind]` from `DEADLINE_DAYS` and `MARKUP_BAND`; `conditionWeight` from `CONDITION_WEIGHT`; `conditionDays` from `CONDITION_DAYS`; `orderFruit` from `ORDER_FRUIT`; the rest one field per constant. `#debug-contracts-balance` passes an edited copy.
 
 - **Positions.** `contractSlots()` = `CONTRACT_OFFERS` + the `broker` rank. Offer ids are `day × CONTRACT_SLOT_MAX + slot`. A `broker` rank taken during the day adds positions at the end; positions `0` to `CONTRACT_OFFERS` − 1 stay the same.
 - **Lifetime.** An offer that is not accepted is gone at the end of the day, when the day number changes. An accepted offer's id goes into `takenToday`, and the list hides it for the rest of the day, also after the contract is cancelled.
 - **Reputation used.** `repDay` is the reputation copied at the end of the previous day. Reputation gained or lost during the day changes tomorrow's list, not today's.
+- **Dinner with CEO used.** `ceoDay` is copied at the end of the previous day: true while `World.ceo` is `unlocked` ([[features/necronomicon]] Dinner with CEO). A change to `World.ceo` during the day changes tomorrow's list, not today's.
 
 ### How an offer is generated
 
@@ -42,11 +43,12 @@ Every random value comes from the `contract` stream, `stream.at(day, slot, k)` (
 | 20 + *i* | `(day, 0)` | the company order |
 | 30, 31, 33–36 | `(day, 0)` | the `PRIZE_SLOTS` positions that pay a prize, one value each in that order (`PRIZE_K`) |
 | 32 | `(day, slot)` | which prize, where the company's prize entry has a choice |
+| 37 | `(day, slot)` | whether a prize position pays Dinner with CEO, while `ceoDay` (`CEO_K`) |
 
 The order of work:
 
 ```
-rollBoard(day, slots, repDay)
+rollBoard(day, slots, repDay, ceoDay)
   shuffled          company for each position
   for each position:
     slotD           D: the position's difficulty
@@ -61,7 +63,7 @@ rollBoard(day, slots, repDay)
       need          line 1's minimum quality, freshness and variety
       lineAmount    units of each line
       payment       clean value, markup, reward, penalty
-  withPrizes        PRIZE_SLOTS positions get a prize from their company
+  withPrizes        PRIZE_SLOTS positions get a prize: Dinner with CEO, or from their company
 ```
 
 #### Company
@@ -202,7 +204,9 @@ All four are fixed when the offer is generated.
 
 `withPrizes` picks `t.prizeSlots` different positions from `0` to `CONTRACT_OFFERS` − 1, one value `k` each from `PRIZE_K` (30, 31, 33–36). At `CONTRACT_TUNING` that is `PRIZE_SLOTS` (2) prize offers a day, from values 30 and 31. `broker` positions always pay money. A prize offer pays its item and no money.
 
-The item is `COMPANY_PRIZES[company][prizeBandOf(t.prizeBandMin, eff)]`. `prizeBandOf` picks the entry from the four minimums, `PRIZE_BAND_MIN` at `CONTRACT_TUNING`:
+While `ceoDay`, each prize position first draws value `k` 37: below `eff ÷ t.ceoOdds` (`CEO_ODDS`, 90, at `CONTRACT_TUNING`) the prize is Dinner with CEO (`{ kind: 'ceo' }`), whatever the company. At `DIFFICULTY_CEILING` that chance is 60 ÷ 90. Otherwise, and on every day without `ceoDay`, the prize is the company's.
+
+The company's item is `COMPANY_PRIZES[company][prizeBandOf(t.prizeBandMin, eff)]`. `prizeBandOf` picks the entry from the four minimums, `PRIZE_BAND_MIN` at `CONTRACT_TUNING`:
 
 | company | from `PRIZE_BAND_MIN[0]` | from `PRIZE_BAND_MIN[1]` | from `PRIZE_BAND_MIN[2]` | from `PRIZE_BAND_MIN[3]` |
 |---|---|---|---|---|
@@ -226,7 +230,7 @@ The offer still has a `reward` and `penalty`. The fertilizer and "count from the
 
 ### Accepting
 
-`acceptContractBody` accepts an offer when `unlock-contracts` is done, fewer than `contractCap()` contracts are running, the id is not in `takenToday`, and the id is on today's list (`rollBoard` at the current `contractSlots()` and `repDay`). `contractCap()` = `CONTRACT_ACTIVE` + the `broker` rank.
+`acceptContractBody` accepts an offer when `unlock-contracts` is done, fewer than `contractCap()` contracts are running, the id is not in `takenToday`, and the id is on today's list (`rollBoard` at the current `contractSlots()`, `repDay` and `ceoDay`). `contractCap()` = `CONTRACT_ACTIVE` + the `broker` rank.
 
 The running contract (`Active`) keeps a copy of the offer, one order line (`Bin`) per offer line with `filled` and `infusedFilled` at 0, and `dueDay = nowDay() + days`, where `nowDay()` is the day number minus 1 plus the time of day as a fraction of `DAY_SECONDS`. The deadline counts from acceptance.
 
@@ -259,6 +263,7 @@ A contract is complete when every line is full. `finishFull` checks after each d
 | Large freezer | `World.prizeFreezers` + 1: one Large freezer to place from Build ([[items/buildings/freezer]]) |
 | expansion permit | `World.prizeSlots` + 1 ([[features/expansion]]) |
 | skill point | `grantPoints` ([[features/family]]) |
+| Dinner with CEO | `World.ceo` set to `received`; nothing else, also when it is already `received` ([[features/necronomicon]]) |
 
 - Reputation rises by `REP_DONE[stars] × (1 + 0.25 × infused units ÷ units required)`, counted over all lines ([[features/machines]] infusion).
 - `book[company].done` rises by 1, and the contract moves to the history.
@@ -293,6 +298,7 @@ Right after accepting, the fee is `CANCEL_MIN` of the clean value; at the deadli
 | a contract completes | + `REP_DONE[stars]` × (1 + 0.25 × infused share) |
 | a contract is missed or cancelled | − `repLost[stars]` of the game difficulty setting |
 | end of a day with `unlock-contracts` done and no contract accepted that day | − `repIdle` of the game difficulty setting |
+| **Sacrifice CEO** in the Necronomicon (`sacrificeCeoBody`, [[features/necronomicon]]) | `rep` set to 0 |
 
 `repLost` and `repIdle` are fields of `HARDNESS` in `defs/rules.ts`, one row per game difficulty setting.
 
@@ -300,7 +306,7 @@ Reputation is added to every position's difficulty, from the next day. A higher 
 
 ### End of day
 
-In `tickWorld`, when the day changes: running contracts past their deadline are completed or missed (`tickContracts`); the end-of-day summary takes the contracts finished that day (`tally.contracts`); then reputation loses `repIdle` if no contract was accepted, `takenToday` is emptied, `repDay` is set to the reputation, and the Market's daily demand change runs ([[features/market]], [[features/weather-day]]). The new day number gives a new list of offers.
+In `tickWorld`, when the day changes: running contracts past their deadline are completed or missed (`tickContracts`); the end-of-day summary takes the contracts finished that day (`tally.contracts`); then reputation loses `repIdle` if no contract was accepted, `takenToday` is emptied, `repDay` is set to the reputation, `ceoDay` is set to whether `World.ceo` is `unlocked`, and the Market's daily demand change runs ([[features/market]], [[features/weather-day]]). The new day number gives a new list of offers.
 
 ### Broker
 
@@ -325,19 +331,19 @@ A guest can accept, cancel and reorder contracts, and a guest's drop-offs fill t
 
 ## Save and sync
 
-Saved in `contracts`: `active` (each with its copy of the offer, `dueDay`, and each line's `filled` and `infusedFilled`), `takenToday`, `history` (the last `CONTRACT_HISTORY_MAX` entries) and `book`; `rep` and `repDay` are saved at the top level; the day tally's `contracts` and each end-of-day summary's contract lines are saved with them. Today's offers are computed from the seed on load.
+Saved in `contracts`: `active` (each with its copy of the offer, `dueDay`, and each line's `filled` and `infusedFilled`), `takenToday`, `history` (the last `CONTRACT_HISTORY_MAX` entries), `book` and `ceoDay`; `rep` and `repDay` are saved at the top level; the day tally's `contracts` and each end-of-day summary's contract lines are saved with them. Today's offers are computed from the seed on load.
 
-The digest carries `takenToday` and, for each running contract, its id, `dueDay` and each line's `filled` ([[systems/net]]).
+The digest carries `World.ceo`, `ceoDay`, `takenToday` and, for each running contract, its id, `dueDay` and each line's `filled` ([[systems/net]]).
 
 ## Art
 
-`src/assets/market/company-{id}.svg`, one per company (`COMPANY`); `ui-btn-contracts.svg` (HUD button); `stat-reputation.svg`. Prize faces use the item faces, the skill point and expansion icons, and the Large freezer's Build face.
+`src/assets/market/company-{id}.svg`, one per company (`COMPANY`); `ui-btn-contracts.svg` (HUD button); `stat-reputation.svg`. Prize faces use the item faces, the skill point and expansion icons, the Large freezer's Build face, and the Necronomicon's Build face for Dinner with CEO.
 
 ## Invariants
 
 | id | rule | test |
 |---|---|---|
-| `contracts.board` | position *i* on day *d* depends only on the seed, *d*, *i* and `repDay` | `market.test.ts` |
+| `contracts.board` | position *i* on day *d* depends only on the seed, *d*, *i*, `repDay` and `ceoDay` | `market.test.ts` |
 | `contracts.id` | `ContractId = day × CONTRACT_SLOT_MAX + slot`; `broker` positions do not change positions below `CONTRACT_OFFERS` | `market.test.ts` |
 | `contracts.not-cmd` | generating the list is not a command | `market.test.ts` |
 | `contracts.sat` | delivered units skip the Market's stock and price drop; a miss or cancel pays them at the Market price, and units that are not infused raise the price drop | `market.test.ts` |
@@ -348,7 +354,7 @@ The digest carries `takenToday` and, for each running contract, its id, `dueDay`
 | — | no good in `CONTRACT_OFF` appears; bread is a contract good; extract is not | `market.test.ts` |
 | `contracts.shares` | a good or Any group appears at difficulty `D` only when its shares at `D` are above 0, with chance shares ÷ the candidates' total shares | — |
 | `contracts.fruit` | a line asks for `fruitPer` × amount ≥ its fruit, rounded up to `NICE_AMOUNTS`; the fruit reads `D` and the conditions, never the deadline length or the price | — |
-| `contracts.days` | the deadline is the rolled length plus `CONDITION_DAYS` of the conditions the offer carries | — |
+| `contracts.days` | the deadline is the rolled length plus `CONDITION_DAYS` of the conditions the offer carries | `market.test.ts` |
 | `contracts.rep-start` | completing `unlock-contracts` sets `rep` and `repDay` to `REP_START` | — |
 | — | one day never offers the same company twice in the first `CONTRACT_OFFERS` positions | `market.test.ts` |
 | — | final difficulty stays within 0 and `DIFFICULTY_CEILING` | `market.test.ts` |
@@ -366,6 +372,7 @@ The digest carries `takenToday` and, for each running contract, its id, `dueDay`
 | `contracts.prize-vanilla` | Vanilla seeds appear only in the last entries of Whole Cart and Intercrop, as one extra choice | `market.test.ts` |
 | `contracts.prize-item` | a paid tree seed carries its variety at quality 0; paid seeds carry crop, variety and count; count from the reward is `ceil(reward ÷ CROPS[crop].seed)` | `market.test.ts` |
 | — | a prize offer pays its item and no money | `market.test.ts` |
+| `contracts.ceo` | with `ceoDay`, a prize position pays Dinner with CEO when its value `k` 37 is below `eff ÷ ceoOdds`, and the rest of the list is the list without `ceoDay`; completing one sets `World.ceo` to `received` and pays no money | `market.test.ts` |
 | — | guests may accept, cancel and reorder | `market.test.ts` |
 
 ## When you change this
@@ -380,7 +387,7 @@ The digest carries `takenToday` and, for each running contract, its id, `dueDay`
 
 ## Decisions
 
-- The list of offers reads reputation and no other player state. A generator that reads what the player planted or owns can be steered by planting one seed; reputation is earned by delivering.
+- The list of offers reads reputation and `ceoDay`, and no other player state. A generator that reads what the player planted or owns can be steered by planting one seed; reputation is earned by delivering, and `ceoDay` by closing Necronomicon pages.
 - The deadline counts from acceptance.
 - Contracts state a good; any variety and quality fills it unless the offer carries a freshness, quality or variety condition.
 - Difficulty is paid out as a count of conditions: about one more per `1 ÷ CONDITIONS_PER_LEVEL` difficulty points, with a random spread, so offers of one difficulty still differ.

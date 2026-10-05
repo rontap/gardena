@@ -193,6 +193,7 @@ export function tickWorld(world: World, dt: number): void {
     if (world.done.has('unlock-contracts') && world.contracts.takenToday.length === 0) addRep(world, -world.hard.repIdle)
     world.contracts.takenToday = []
     world.contracts.repDay = world.contracts.rep
+    world.contracts.ceoDay = world.ceo === 'unlocked'
     applyDayDemand(world)
     world.ping()
     return

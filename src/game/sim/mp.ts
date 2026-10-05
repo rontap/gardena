@@ -274,7 +274,7 @@ export function digestParts(world: World): Record<string, unknown> {
     if (c.kind === 'jam') s += `:${c.crop}:${c.variety}`
     if (c.kind === 'grinder') s += `:${c.crop}:${c.variety}`
     if (c.kind === 'station') s += `:${c.crop}:${c.variety}:${q(c.quality)}:u${c.units}:p${q(c.progress)}:inn${c.inn}`
-    if (c.kind === 'necronomicon') s += `:${c.crop}:n${c.cropCount}:f${c.fruit.join('.')}:a${c.ash}:g${c.gold}:m${c.agaric}:t${c.tool ? 1 : 0}:s${c.supper.join('.')}:d${c.done.join('.')}`
+    if (c.kind === 'necronomicon') s += `:${c.crop}:n${c.cropCount}:f${c.fruit.join('.')}:a${c.ash}:g${c.gold}:m${c.agaric}:r${c.treeFruit}:j${c.jam}:l${c.alcohol}:t${c.tool ? 1 : 0}:c${c.ceo ? 1 : 0}:s${c.supper.join('.')}:d${c.done.join('.')}`
     if (c.kind === 'lamp' || c.kind === 'mill' || c.kind === 'jam' || c.kind === 'still' || c.kind === 'pump' || c.kind === 'infuser' || c.kind === 'grinder') s += `:inn${c.inn}`
     else if (c.kind === 'furnace') s += `:inn${c.inn}:out${c.out}:hold${c.hold}:u${q(c.units)}:p${q(c.progress)}`
     else if (c.kind === 'lever' || c.kind === 'pulser' || c.kind === 'counter') s += `:inn${c.inn}:out${c.out}`
@@ -344,6 +344,8 @@ export function digestParts(world: World): Record<string, unknown> {
       ]),
     ),
     contracts: {
+      ceo: world.ceo,
+      ceoDay: world.contracts.ceoDay,
       takenToday: world.contracts.takenToday,
       active: world.contracts.active.map(a => ({
         id: a.offer.id,

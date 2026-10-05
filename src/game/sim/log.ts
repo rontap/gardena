@@ -182,12 +182,12 @@ export type Cmd =
   | { a: typeof Act.route; t: number; p: SeatId; k: 'pick'; r: RouteId; i: number; q: Pick }
   | { a: typeof Act.route; t: number; p: SeatId; k: 'reorder'; r: RouteId; i: number; to: number }
   | { a: typeof Act.route; t: number; p: SeatId; k: 'rename'; r: RouteId; n: string }
-  | { a: typeof Act.necronomicon; t: number; p: SeatId; k: 'gold' | 'ritual' }
+  | { a: typeof Act.necronomicon; t: number; p: SeatId; k: 'gold' | 'ceo' | 'ritual' }
   | { a: typeof Act.route; t: number; p: SeatId; k: 'setDeploy'; r: RouteId; d: RouteDeploy }
   | { a: typeof Act.route; t: number; p: SeatId; k: 'setEnd'; r: RouteId; end: 'loop' | 'hangar' }
   | { a: typeof Act.route; t: number; p: SeatId; k: 'deploy'; r: RouteId }
   | { a: typeof Act.route; t: number; p: SeatId; k: 'recall'; v: VehicleId }
-  | { a: typeof Act.route; t: number; p: SeatId; k: 'automate'; v: VehicleId; c: XY }
+  | { a: typeof Act.route; t: number; p: SeatId; k: 'automate'; v: VehicleId; c: XY; r: RouteId; hitch: TrailerId | 'none' }
   | { a: typeof Act.route; t: number; p: SeatId; k: 'setWait'; r: RouteId; i: number; on: boolean }
   | { a: typeof Act.setFuelBuy; t: number; p: SeatId; c: XY; on: boolean }
 

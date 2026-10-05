@@ -21,6 +21,7 @@ import type {
 } from './building.ts'
 import type { Drop } from './drop.ts'
 import type {
+  Ceo,
   Grandma,
   GrownCrop,
   ResearchId,
@@ -268,6 +269,7 @@ export type Hydrate = {
   recapUnseen: number[]
   grandma: Grandma
   grandmaUnseen: Grandma[]
+  ceo: Ceo
   tutorial: Tutorial
   delivered: number
   segments: Segment[]

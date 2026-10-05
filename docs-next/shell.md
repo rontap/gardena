@@ -51,6 +51,8 @@ Two bar shapes, both 16 px tall (`BAR`). A fill bar (`FillBar`: Growth, Quality,
 
 `Status` repaints every `REFRESH_MS` (`useRefresh`), so its name lines and bars follow the tile while the pointer rests on it. Hovering a Build card or a disabled control shows its detail in the right-hand callout (`callout-hover.tsx`).
 
+`CalloutHover` shows a title and a description, to the right of its host (`placement` `right`) or under it (`below`, the top-rail weather glyphs). It takes no pointer events. A control that is blocked adds, at the end of the description, a bold line in `roof` saying why. Such a control is marked `aria-disabled` and its `onClick` returns while blocked; it does not use the `disabled` attribute, so it still receives the pointer and the callout shows the reason.
+
 ## Lens
 
 A lens colours the map by one property: `water` (**Water need**), `land` (**Land quality**), `expand` (**Expansion**, [[features/expansion]]), `ripe` (**Ripeness**), `kind` (**Object type**), `variety`, `pipes` (**Pipes**), `sensors`, `vehicles` (**Vehicle interactions**), or `off`. **Expansion** and **Land quality** need `unlock-expand`. **Lock view** keeps the lens after its panel closes; the × on the rail button clears it.

@@ -47,7 +47,7 @@ export function DebugContracts() {
               <Row
                 key={day}
                 label={m.hud_debug_day({ n: day })}
-                offers={rollBoard(new Rng(seed), day, CONTRACT_OFFERS, rep, HARDNESS.normal.penaltyRate, CONTRACT_TUNING)}
+                offers={rollBoard(new Rng(seed), day, CONTRACT_OFFERS, rep, false, HARDNESS.normal.penaltyRate, CONTRACT_TUNING)}
                 onTip={setTip}
               />
             ))}

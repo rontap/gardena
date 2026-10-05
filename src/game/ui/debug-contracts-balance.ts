@@ -334,7 +334,7 @@ export function sample(t: ContractTuning, rt: RewardTuning, s: Sample): readonly
   const rate = HARDNESS[s.difficulty].penaltyRate
   return Array.from({ length: s.boards }, (_, i) => {
     const rng = new Rng(i + 1)
-    return rewarded(rt, t, rng, s.day, rollBoard(rng, s.day, s.slots, s.rep, rate, t))
+    return rewarded(rt, t, rng, s.day, rollBoard(rng, s.day, s.slots, s.rep, false, rate, t))
   }).flat()
 }
 

@@ -39,7 +39,7 @@ Tiles outside the owned chunks, up to `FADE` tiles away, are drawn with the same
 
 Tilled plots next to each other share one continuous dirt texture. Where a plot meets untilled ground, a rotated `tile-dirt-edge` draws a raised lip that hangs over the neighbour tile, so plot borders do not read as hard boxes. Where three of the four quarters around a corner are tilled and the fourth is not, `tile-dirt-inset` fills that corner.
 
-Both files draw outside their 24-unit box. The atlas pads them by `EDGE_PAD` on every side (a `-4 -4 32 32` viewBox) so the overhang is kept (`view.edge` in `atlas.test.ts`).
+Both files draw outside their 24-unit box. The atlas pads them by `EDGE_PAD` on every side (a `-4 -4 32 32` viewBox) so the overhang is kept (`view.edge` in `atlas.test.ts`). `PADDED` in `atlas.ts` also pads `tile-kerb`, the edge of paving ([[items/buildings/paving]]).
 
 ## Variety faces
 

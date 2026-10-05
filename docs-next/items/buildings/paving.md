@@ -22,7 +22,7 @@ The Paving tool stays selected after placing. Vehicles drive at `SURFACE_PAVED` 
 
 ## Art
 
-`src/assets/tiles/`.
+`src/assets/tiles/`. On each side of a paved tile whose neighbour is not the same paving, `tile-kerb` is drawn, rotated to that side; it is padded like the tilled edges and draws over the neighbour ([[art/variants]]). All paving tiles are drawn before any kerb, so a kerb is never covered by the next tile.
 
 ## Invariants
 

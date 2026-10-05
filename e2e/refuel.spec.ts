@@ -65,8 +65,14 @@ test('place a Refueling station, open its panel, toggle Buy from market, south s
   await expect(page.getByRole('tab', { name: 'Route 1' })).toBeVisible()
   await tapWorld(page, SOUTH.col + 0.5, SOUTH.row + 0.5)
   await expect
-    .poll(() => read<{ kind: string; at: { col: number; row: number }; wait: boolean }[]>(page, 'w.routes[0].stops', null))
-    .toEqual([{ kind: 'refuel', at: SOUTH, wait: false }])
+    .poll(() =>
+      read<{ kind: string; at: { col: number; row: number }; building: { col: number; row: number }; wait: boolean }[]>(
+        page,
+        'w.routes[0].stops',
+        null,
+      ),
+    )
+    .toEqual([{ kind: 'refuel', at: SOUTH, building: AT, wait: false }])
 
   const paid = ((FUEL_LITERS - STORE) / FUEL_LITERS) * QUAD_REFILL
   const after = await read<{ store: number; fuel: number; money: number }>(

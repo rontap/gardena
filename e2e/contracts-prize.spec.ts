@@ -21,16 +21,16 @@ test('Contracts prize: accept, complete, goods paid', async ({ page }) => {
   await page.getByRole('button', { name: 'Contracts', exact: true }).click()
   const board = page.locator('[data-contract-board]')
   await expect(board).toBeVisible()
-  const { seed, day, repDay } = await page.evaluate(() => {
+  const { seed, day, repDay, ceoDay } = await page.evaluate(() => {
     const w = (
       window as unknown as {
-        __world?: { rng: { seed: number }; clock: { day: number }; contracts: { repDay: number } }
+        __world?: { rng: { seed: number }; clock: { day: number }; contracts: { repDay: number; ceoDay: boolean } }
       }
     ).__world
     if (w === undefined) throw new Error('no __world')
-    return { seed: w.rng.seed, day: w.clock.day, repDay: w.contracts.repDay }
+    return { seed: w.rng.seed, day: w.clock.day, repDay: w.contracts.repDay, ceoDay: w.contracts.ceoDay }
   })
-  const offers = rollBoard(new Rng(seed), day, CONTRACT_OFFERS, repDay, HARDNESS.normal.penaltyRate, CONTRACT_TUNING)
+  const offers = rollBoard(new Rng(seed), day, CONTRACT_OFFERS, repDay, ceoDay, HARDNESS.normal.penaltyRate, CONTRACT_TUNING)
   const index = offers.findIndex(o => o.prize.kind !== 'cash')
   if (index < 0) throw new Error('no prize')
   const prize = offers[index].prize

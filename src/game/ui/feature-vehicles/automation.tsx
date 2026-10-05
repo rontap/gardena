@@ -3,8 +3,7 @@ import * as Tabs from '@radix-ui/react-tabs'
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { m } from '../../../paraglide/messages.js'
 import type { CropId, JamCrop, RouteId, TrailerKind } from '../../sim/ids.ts'
-import type { Coord } from '../../sim/building.ts'
-import type { Route, RouteDeploy, RouteStop, Vehicle } from '../../sim/feature-vehicles/vehicle.ts'
+import { isStopHit, padStop, type PadStop, type Route, type RouteDeploy, type RouteStop, type Vehicle } from '../../sim/feature-vehicles/vehicle.ts'
 import {
   ANY,
   narrowGood,
@@ -115,16 +114,16 @@ const PAD_NAME: { readonly [K in PadCell['kind']]: () => string } = {
   postbox: () => m.names_building_postbox(),
 }
 
-function padName(world: World, at: Coord): string {
-  const cell = world.padCellAt(at)
-  return cell === undefined ? m.vehicles_pad_gone() : PAD_NAME[cell.kind]()
+function padName(world: World, s: PadStop): string {
+  const hit = world.stopHit(s)
+  return hit === undefined ? m.vehicles_pad_gone() : PAD_NAME[hit.cell.kind]()
 }
 
 function stopLabel(world: World, s: RouteStop): string {
   if (s.kind === 'goto') return m.vehicles_stop_go()
   if (s.kind === 'wait') return m.vehicles_stop_wait()
-  if (s.kind === 'refuel') return m.vehicles_stop_refuel({ at: padName(world, s.at) })
-  const at = padName(world, s.at)
+  const at = padName(world, s)
+  if (s.kind === 'refuel') return m.vehicles_stop_refuel({ at })
   if (s.kind === 'load') return m.vehicles_stop_load({ at })
   return m.vehicles_stop_unload({ at })
 }
@@ -418,9 +417,7 @@ function Stops({ world, route }: { world: World; route: Route }) {
               ×
             </button>
           </div>
-          {(s.kind === 'load' || s.kind === 'unload') && (
-            <PickRow world={world} route={route} at={s.at} pick={s.pick} i={i} />
-          )}
+          {(s.kind === 'load' || s.kind === 'unload') && <PickRow world={world} route={route} stop={s} i={i} />}
           {s.kind === 'refuel' && (
             <select
               aria-label={m.vehicles_wait_fuel()}
@@ -432,26 +429,46 @@ function Stops({ world, route }: { world: World; route: Route }) {
               <option value="wait">{m.vehicles_wait_fuel()}</option>
             </select>
           )}
+          {(s.kind === 'load' || s.kind === 'unload' || s.kind === 'refuel') && (
+            <Switch world={world} route={route} stop={s} i={i} />
+          )}
         </div>
       ))}
     </div>
   )
 }
 
+function Switch({ world, route, stop, i }: { world: World; route: Route; stop: PadStop; i: number }) {
+  return world
+    .padHits(stop.at)
+    .filter(h => !isStopHit(stop, h))
+    .map(h => (
+      <button
+        key={`${h.cell.base.col}-${h.cell.base.row}-${h.side}`}
+        type="button"
+        draggable={false}
+        onDragStart={e => e.preventDefault()}
+        className="mt-1 ml-6 block cursor-pointer text-xs text-ink/50 underline hover:text-ink/80"
+        onClick={() => world.moveStop(route.id, i, padStop(h, stop.at))}
+      >
+        {m.vehicles_stop_switch({ at: PAD_NAME[h.cell.kind]() })}
+      </button>
+    ))
+}
+
 function PickRow({
   world,
   route,
-  at,
-  pick,
+  stop,
   i,
 }: {
   world: World
   route: Route
-  at: Coord
-  pick: Pick
+  stop: Extract<PadStop, { kind: 'load' | 'unload' }>
   i: number
 }) {
-  const pad = world.padGoodsAt(at)
+  const pick = stop.pick
+  const pad = world.stopGoods(stop)
   const types = padTypesOf(pad)
   const oneType = types.length === 1
   const type = pick.step === 'any' ? (oneType ? types[0] : 'any') : pick.type

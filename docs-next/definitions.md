@@ -131,6 +131,7 @@ Every major concept, one row. The **term** is the word `docs-next/`, commits and
 | sacrifice | Sacrifice | giving an item or money to the book, which destroys it | `necronomicon` job | [[features/necronomicon]] |
 | ritual | Perform the ritual | the Twilight action that closes full pages | `performRitual` | [[features/necronomicon]] |
 | grandma letter | A letter is waiting | a story letter shown from the Command Center | `Grandma`, `grandmaUnseen` | [[features/necronomicon]] |
+| Dinner with CEO | Dinner with CEO | the Necronomicon page and contract prize that end in **Sacrifice CEO** | `Ceo`, `World.ceo`, `ceoDay` | [[features/necronomicon]] |
 | tutorial step | — | one step of the first-game guidance | `Tutorial` | [[features/tutorial]] |
 
 ## Players and engine

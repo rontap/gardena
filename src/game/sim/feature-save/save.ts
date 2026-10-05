@@ -111,6 +111,7 @@ export function dump(world: World): Save {
     recapUnseen: world.recapUnseen.slice(),
     grandma: world.grandma,
     grandmaUnseen: world.grandmaUnseen.slice(),
+    ceo: world.ceo,
     tutorial: world.tutorial,
     delivered: world.delivered,
     familiarity: { ...world.familiarity },
@@ -339,7 +340,11 @@ function dumpCell(c: Cell, at: Coord, owned: readonly ChunkId[]): SaveCell {
         ash: c.ash,
         gold: c.gold,
         agaric: c.agaric,
+        treeFruit: c.treeFruit,
+        jam: c.jam,
+        alcohol: c.alcohol,
         tool: c.tool,
+        ceo: c.ceo,
         supper: c.supper.slice(),
         pages: c.done.slice(),
       }
@@ -497,8 +502,8 @@ function dumpPose(pose: Vehicle['pose']): SaveVehicle['pose'] {
 
 function dumpStop(s: RouteStop): RouteStop {
   const at = { col: s.at.col, row: s.at.row }
-  if (s.kind === 'load' || s.kind === 'unload') return { kind: s.kind, at, pick: { ...s.pick } }
-  if (s.kind === 'refuel') return { kind: 'refuel', at, wait: s.wait }
+  if (s.kind === 'load' || s.kind === 'unload') return { kind: s.kind, at, building: { ...s.building }, pick: { ...s.pick } }
+  if (s.kind === 'refuel') return { kind: 'refuel', at, building: { ...s.building }, wait: s.wait }
   return { kind: s.kind, at }
 }
 
@@ -528,6 +533,7 @@ function dumpContracts(c: Contracts): SaveContracts {
     takenToday: c.takenToday.slice(),
     history: c.history.slice(),
     book: { ...c.book },
+    ceoDay: c.ceoDay,
   }
 }
 

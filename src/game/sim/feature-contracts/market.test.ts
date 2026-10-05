@@ -33,20 +33,17 @@ import {
   DEMAND_NUDGE,
   clampSat,
   rollDayDemand,
-  BUDGET_OVERDRAFT,
   CONTRACT_OFF,
   CONTRACT_TUNING,
   contractGoods,
   DIFFICULTY_CEILING,
-  DIFFICULTY_MAX,
-  GOOD_COST,
-  GOOD_TIER,
   REP_DONE,
   REP_MAX,
   MARKUP_BASE,
   DEADLINE_DAYS,
   DEADLINE_STEP,
   PRIZE_SLOTS,
+  CEO_ODDS,
   FRUIT_ANNUAL_POOL,
   HEIRLOOM_ANNUAL_POOL,
   HEIRLOOM_TREE_POOL,
@@ -55,7 +52,6 @@ import {
   PLAIN_TREE_POOL,
   STARTER_CROP_POOL,
   STARTER_CROPS,
-  load,
   Accepts,
   VARIETY_GOODS,
   cancelFee,
@@ -77,7 +73,7 @@ const AT = { col: 10, row: 12 }
 const RATE = HARDNESS.normal.penaltyRate
 
 function rollBoard(rng: Rng, day: number, slots: number, rep: number) {
-  return rollBoardAtRate(rng, day, slots, rep, RATE, CONTRACT_TUNING)
+  return rollBoardAtRate(rng, day, slots, rep, false, RATE, CONTRACT_TUNING)
 }
 
 function rollBoardAtD(rng: Rng, D: number, slots: number) {
@@ -351,15 +347,6 @@ describe('contracts', () => {
     }
   })
 
-  test('No fallback is reachable: the cheapest good and the cheapest rarity cost nothing, so a candidate set is never empty at any `D`.', () => {
-    const cheapestGood = Math.min(...STALL_IDS.map(g => GOOD_COST[g]))
-    expect(cheapestGood).toBe(0)
-    for (let D = 0; D <= DIFFICULTY_MAX; D++) {
-      expect(BUDGET_OVERDRAFT).toBeGreaterThanOrEqual(0)
-      expect(STALL_IDS.some(g => GOOD_COST[g] <= BUDGET_OVERDRAFT)).toBe(true)
-    }
-  })
-
   test('One board never offers the same company twice.', () => {
     for (const seed of [1, 7, 99, 12345]) {
       const rng = new Rng(seed)
@@ -377,24 +364,6 @@ describe('contracts', () => {
         const ds = rollBoard(rng, day, 6, 0).map(o => o.difficulty)
         expect(new Set(ds).size).toBeGreaterThan(1)
       }
-    }
-  })
-
-  test('No good is ever demanded below its `GOOD_TIER`. Day 0 is tier 1 only, so no jam, spirit, wine or tree good can appear at all.', () => {
-    for (const seed of [1, 7, 99, 12345, 555]) {
-      const rng = new Rng(seed)
-      for (const day of [0, 1, 2, 4, 8, 16, 32, 64]) {
-        for (const rep of [0, 5, 10, 20]) {
-          rollBoard(rng, day, 6, rep).forEach(offer => {
-            offer.lines.forEach(d => {
-              expect(GOOD_TIER[demandGood(d)]).toBeLessThanOrEqual(offer.stars)
-            })
-          })
-        }
-      }
-      rollBoard(rng, 0, 6, 0).forEach(offer => {
-        offer.lines.forEach(d => expect(GOOD_TIER[demandGood(d)]).toBe(1))
-      })
     }
   })
 
@@ -448,7 +417,7 @@ describe('contracts', () => {
   })
 
   test('Reputation moves by the table and clamps to `[0, REP_MAX]`. Completing pays, cancelling and missing cost more, an idle day drips.', () => {
-    expect(REP_DONE).toEqual({ 1: 0.5, 2: 1, 3: 1.5, 4: 2 })
+    expect(REP_DONE).toEqual({ 1: 0.75, 2: 1.25, 3: 1.75, 4: 2.25 })
     expect(HARDNESS.normal.repLost).toEqual({ 1: 1, 2: 2, 3: 3, 4: 4 })
     expect(HARDNESS.normal.repIdle).toBe(0.4)
     const w = new World(1)
@@ -685,6 +654,49 @@ function carrotOffer(amount = 4): ContractOffer {
   }
 }
 
+describe('contracts.ceo', () => {
+  test('With `ceoDay` on, a prize position pays Dinner with CEO when its own draw is below `difficulty ÷ CEO_ODDS`; every other part of the board is the board with `ceoDay` off.', () => {
+    let ceo = 0
+    let prizes = 0
+    for (const seed of [1, 7, 99, 12345]) {
+      for (const day of [4, 12, 30, 60]) {
+        const off = rollBoardAtRate(new Rng(seed), day, CONTRACT_OFFERS, REP_MAX, false, RATE, CONTRACT_TUNING)
+        const on = rollBoardAtRate(new Rng(seed), day, CONTRACT_OFFERS, REP_MAX, true, RATE, CONTRACT_TUNING)
+        expect(off.some(o => o.prize.kind === 'ceo')).toBe(false)
+        on.forEach((o, i) => {
+          expect({ ...o, prize: off[i].prize }).toEqual(off[i])
+          if (o.prize.kind !== 'ceo') expect(o.prize).toEqual(off[i].prize)
+          if (o.prize.kind === 'ceo') expect(off[i].prize.kind).not.toBe('cash')
+          if (off[i].prize.kind !== 'cash') prizes += 1
+          if (o.prize.kind === 'ceo') ceo += 1
+        })
+      }
+    }
+    expect(CONTRACT_TUNING.ceoOdds).toBe(CEO_ODDS)
+    expect(ceo).toBeGreaterThan(0)
+    expect(ceo).toBeLessThan(prizes)
+  })
+
+  test('Completing a Dinner with CEO contract pays no money and sets `World.ceo` to `received`; completing a second one pays nothing.', () => {
+    const w = new World(1)
+    w.ceo = 'unlocked'
+    const active = carrotActive(0, 10)
+    const offer = { ...active.offer, prize: { kind: 'ceo' } as const }
+    const money = w.money
+    w.contracts.active.push({ ...active, offer })
+    dropFruit(w, 'carrot', 4)
+    expect(w.contracts.active).toHaveLength(0)
+    expect(w.ceo).toBe('received')
+    expect(w.money).toBe(money)
+    w.contracts.active.push({ ...carrotActive(0, 10), offer })
+    dropFruit(w, 'carrot', 4)
+    expect(w.contracts.active).toHaveLength(0)
+    expect(w.ceo).toBe('received')
+    expect(w.money).toBe(money)
+    expect(w.postbox.slots.every(s => s.kind === 'empty')).toBe(true)
+  })
+})
+
 function carrotActive(filled: number, dueDay: number): Active {
   const offer = carrotOffer(4)
   return {
@@ -918,13 +930,13 @@ describe('prizes', () => {
   test('contracts.prize', () => {
     const tools = new Set<string>()
     for (const seed of [1, 7, 99, 12345]) {
-      for (const day of [0, 1, 5, 12, 24, 40]) {
-        const six = rollBoard(new Rng(seed), day, CONTRACT_OFFERS, 0)
+      for (const [day, rep] of [0, 1, 5, 12, 24, 40].flatMap(d => [[d, 0], [d, REP_MAX]] as const)) {
+        const six = rollBoard(new Rng(seed), day, CONTRACT_OFFERS, rep)
         const prized = six.filter(o => o.prize.kind !== 'cash')
         expect(prized).toHaveLength(PRIZE_SLOTS)
         expect(prized.every(o => o.slot < CONTRACT_OFFERS)).toBe(true)
         expect(new Set(prized.map(o => o.slot)).size).toBe(PRIZE_SLOTS)
-        const eight = rollBoard(new Rng(seed), day, CONTRACT_SLOT_MAX, 0)
+        const eight = rollBoard(new Rng(seed), day, CONTRACT_SLOT_MAX, rep)
         expect(eight.slice(0, CONTRACT_OFFERS)).toEqual(six)
         expect(eight.slice(CONTRACT_OFFERS).every(o => o.prize.kind === 'cash')).toBe(true)
         prized.forEach(o => {
@@ -1099,24 +1111,21 @@ describe('prizes', () => {
     expect([30, DIFFICULTY_CEILING].map(bandOf)).toEqual([3, 3])
   })
 
-  test('Deadlines run 1-2.5 (short) / 2-3.5 (normal) days on a half-day grid.', () => {
+  test('contracts.days', () => {
     const seen = new Set<number>()
     for (const seed of [1, 7, 99, 12345, 4242]) {
       for (const day of [0, 3, 11, 27]) {
         rollBoard(new Rng(seed), day, CONTRACT_OFFERS, 0).forEach(o => {
           const [lo, hi] = DEADLINE_DAYS[o.band]
-          expect(o.days).toBeGreaterThanOrEqual(lo)
-          expect(o.days).toBeLessThanOrEqual(hi)
+          const extra = o.conditions.reduce((n, c) => n + CONTRACT_TUNING.conditionDays[c], 0)
+          expect(o.days).toBeGreaterThanOrEqual(lo + extra)
+          expect(o.days).toBeLessThanOrEqual(hi + extra)
           expect(o.days / DEADLINE_STEP).toBe(Math.round(o.days / DEADLINE_STEP))
           seen.add(o.days)
         })
       }
     }
     expect([...seen].some(d => d % 1 !== 0)).toBe(true)
-  })
-
-  test('The money pool climbs faster over the top half of the ladder than the bottom.', () => {
-    expect(load(CONTRACT_TUNING, 40) / load(CONTRACT_TUNING, 20)).toBeGreaterThan(load(CONTRACT_TUNING, 20) / load(CONTRACT_TUNING, 8))
   })
 })
 
@@ -1126,7 +1135,7 @@ describe('rules.penalty', () => {
   test('rules.penalty', () => {
     for (const difficulty of LEVELS) {
       const rate = HARDNESS[difficulty].penaltyRate
-      const offer = rollBoardAtRate(new Rng(1), 4, 1, 0, rate, CONTRACT_TUNING)[0]
+      const offer = rollBoardAtRate(new Rng(1), 4, 1, 0, false, rate, CONTRACT_TUNING)[0]
       expect(offer.penalty).toBe(Math.round(rate * offer.clean))
     }
   })

@@ -274,9 +274,22 @@ export type SkuId =
   | 'buy-sorter'
   | 'buy-necronomicon'
 
-export type PageId = 'crop' | 'early-fruit' | 'ash' | 'gold' | 'agaric' | 'tool' | 'supper'
+export type PageId =
+  | 'crop'
+  | 'early-fruit'
+  | 'tree-fruit'
+  | 'jam'
+  | 'ash'
+  | 'gold'
+  | 'agaric'
+  | 'alcohol'
+  | 'tool'
+  | 'ceo'
+  | 'supper'
 
 export type SupperId = 'palinka' | 'wine' | 'bread'
+
+export type Ceo = 'locked' | 'unlocked' | 'received'
 
 export type Grandma = 'well' | 'ill' | 'care' | 'gone' | 'told'
 

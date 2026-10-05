@@ -206,6 +206,7 @@
   "hud_cheat_produce": "Add Carrot, Apricot jam, Tomato, Tomato (Green Zebra), and Tomato (San Marzano) to Inventory",
   "hud_cheat_study": "Gain {n} study level on every crop",
   "hud_cheat_tree_suite": "Add tree suite",
+  "hud_cheat_pages": "Show every Necronomicon page",
   "hud_cheat_tomorrow": "Tomorrow: {name}",
   "hud_lens_off": "No lens",
   "hud_lens_active": "active",

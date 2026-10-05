@@ -54,9 +54,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - id: pages
-        uses: actions/configure-pages@v5
-      - run: npm run build -- --base ${{ steps.pages.outputs.base_path }}/
+      - uses: actions/configure-pages@v5
+      - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

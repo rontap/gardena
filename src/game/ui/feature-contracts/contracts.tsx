@@ -33,7 +33,7 @@ export function Contracts({ world, onClose }: { world: World; onClose: () => voi
   const [tip, setTip] = useState<Tip>(undefined)
   const slots = world.contractSlots()
   const cap = world.contractCap()
-  const board = rollBoard(world.rng, world.clock.day, slots, world.contracts.repDay, world.hard.penaltyRate, CONTRACT_TUNING).filter(
+  const board = rollBoard(world.rng, world.clock.day, slots, world.contracts.repDay, world.contracts.ceoDay, world.hard.penaltyRate, CONTRACT_TUNING).filter(
     o => !world.contracts.takenToday.includes(o.id),
   )
   const nowDay = world.clock.day - 1 + world.clock.t / DAY_SECONDS
@@ -191,6 +191,7 @@ export function prizeName(prize: Prize): string {
   if (prize.kind === 'freezer') return m.names_sku_buy_freezer_large()
   if (prize.kind === 'expansion-slot') return m.market_expansion_permit()
   if (prize.kind === 'skill-points') return prize.n === 1 ? m.market_skill_point() : m.market_skill_points({ n: prize.n })
+  if (prize.kind === 'ceo') return m.market_prize_ceo()
   if (prize.tool === 'rotary-shovel') return m.names_shovel_rotary_shovel()
   if (prize.tool === 'diamond-pickaxe') return m.names_pickaxe_diamond_pickaxe()
   return m.names_item_electric_chainsaw()
@@ -206,16 +207,17 @@ function prizeItem(prize: Prize): Item | undefined {
   return undefined
 }
 
-type FlatPrize = 'expansion-slot' | 'skill-points' | 'freezer'
+type FlatPrize = 'expansion-slot' | 'skill-points' | 'freezer' | 'ceo'
 
 const PRIZE_ART: { readonly [K in FlatPrize]: string } = {
   'expansion-slot': EXPAND_LAND,
   'skill-points': SKILL_POINT,
   freezer: skuInner('buy-freezer-large'),
+  ceo: skuInner('buy-necronomicon'),
 }
 
 function flat(prize: Prize): prize is Prize & { kind: FlatPrize } {
-  return prize.kind === 'expansion-slot' || prize.kind === 'skill-points' || prize.kind === 'freezer'
+  return prize.kind === 'expansion-slot' || prize.kind === 'skill-points' || prize.kind === 'freezer' || prize.kind === 'ceo'
 }
 
 function PrizeFace({ prize }: { prize: Prize }) {

@@ -32,8 +32,10 @@ test('vehicles smoke', async ({ page }) => {
     w.seats[0].actor.y = 12.5
     w.enqueue({ act: 'hangar', at: { col: 10, row: 12 } })
   })
-  await expect(page.getByRole('button', { name: 'Buy Quad' })).toBeVisible({ timeout: 10_000 })
-  await page.getByRole('button', { name: 'Buy Quad' }).click()
+  await expect(page.getByRole('tab', { name: 'Buy' })).toBeVisible({ timeout: 10_000 })
+  await page.getByRole('tab', { name: 'Buy' }).click()
+  await page.getByRole('button', { name: /^Quad/ }).click()
+  await page.getByRole('tab', { name: 'Vehicles' }).click()
   await expect(page.getByText('Stored')).toBeVisible()
   await page.getByText('Stored').click()
   await page.getByRole('button', { name: 'Deploy' }).click()

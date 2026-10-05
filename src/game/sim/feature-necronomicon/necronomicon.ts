@@ -1,18 +1,7 @@
-import {
-  EARLY_FRUIT,
-  GRANDMA_DAY,
-  NECRO_AGARIC,
-  NECRO_ASH,
-  NECRO_CROP,
-  NECRO_GOLD,
-  NECRO_PAGE_POINT,
-  PAGES,
-  PAGE_IDS,
-  pageWant,
-} from '../../defs/necronomicon.ts'
+import { EARLY_FRUIT, GRANDMA_DAY, NECRO_GOLD, NECRO_PAGE_POINT, PAGES, PAGE_IDS, pageWant } from '../../defs/necronomicon.ts'
 import type { Coord, Necronomicon } from '../building.ts'
 import { takeCount } from '../feature-machines/machine.ts'
-import { GRANDMA_IDS, type Grandma, type PageId, type SupperId } from '../ids.ts'
+import { GRANDMA_IDS, isTreeId, type Grandma, type PageId, type SupperId } from '../ids.ts'
 import { Alcohol, Apricot, Bread, Grape, is, Keknyelu, Klosterneuburger } from '../../defs/contracts.ts'
 import type { Item } from '../item.ts'
 import type { World } from '../world.ts'
@@ -23,7 +12,11 @@ export function pageFilled(book: Necronomicon, id: PageId): number {
   if (id === 'early-fruit') return book.fruit.length
   if (id === 'ash') return book.ash
   if (id === 'agaric') return book.agaric
+  if (id === 'tree-fruit') return book.treeFruit
+  if (id === 'jam') return book.jam
+  if (id === 'alcohol') return book.alcohol
   if (id === 'tool') return book.tool ? 1 : 0
+  if (id === 'ceo') return book.ceo ? 1 : 0
   if (id === 'supper') return book.supper.length
   return book.gold
 }
@@ -41,14 +34,12 @@ export function pageOpen(w: World, book: Necronomicon, id: PageId): boolean {
   return book.done.length >= lock.pages && lock.research.every(r => w.done.has(r))
 }
 
+export function pageState(book: Necronomicon, id: PageId): PageState {
+  return { id, have: pageFilled(book, id), want: pageWant(id), done: pageDone(book, id), crop: id === 'crop' ? book.crop : 'none' }
+}
+
 export function pageStates(w: World, book: Necronomicon): PageState[] {
-  return PAGE_IDS.filter(id => pageOpen(w, book, id)).map(id => ({
-    id,
-    have: pageFilled(book, id),
-    want: pageWant(id),
-    done: pageDone(book, id),
-    crop: id === 'crop' ? book.crop : 'none',
-  }))
+  return PAGE_IDS.filter(id => pageOpen(w, book, id)).map(id => pageState(book, id))
 }
 
 export function pagesHidden(w: World, book: Necronomicon): boolean {
@@ -66,42 +57,37 @@ export function supperOf(item: Item): SupperId | undefined {
   return undefined
 }
 
-export function pageClaim(book: Necronomicon, item: Item): PageClaim | undefined {
-  if (item.kind === 'ash') {
-    const room = NECRO_ASH - book.ash
-    if (book.done.includes('ash') || room <= 0 || item.count <= 0) return undefined
-    return { page: 'ash', n: Math.min(room, item.count) }
-  }
-  if (item.kind === 'fly-agaric') {
-    const room = NECRO_AGARIC - book.agaric
-    if (book.done.includes('agaric') || room <= 0 || item.count <= 0) return undefined
-    return { page: 'agaric', n: Math.min(room, item.count) }
-  }
-  if (
+function prizeTool(item: Item): boolean {
+  return (
     (item.kind === 'shovel' && item.id === 'rotary-shovel') ||
     (item.kind === 'pickaxe' && item.id === 'diamond-pickaxe') ||
     (item.kind === 'axe' && item.id === 'electric-chainsaw')
-  ) {
-    return book.done.includes('tool') || book.tool ? undefined : { page: 'tool', n: 1 }
-  }
-  if (is(item)(Bread) || is(item)(Alcohol)) {
+  )
+}
+
+export function pageClaim(book: Necronomicon, item: Item, id: PageId): PageClaim | undefined {
+  const room = pageWant(id) - pageFilled(book, id)
+  if (pageDone(book, id) || room <= 0) return undefined
+  if (id === 'tool') return prizeTool(item) ? { page: 'tool', n: 1 } : undefined
+  if (id === 'supper') {
     const good = supperOf(item)
-    if (good === undefined || !('count' in item) || item.count <= 0) return undefined
-    if (book.done.includes('supper') || book.supper.includes(good)) return undefined
-    return { page: 'supper', n: 1, good }
+    return good === undefined || book.supper.includes(good) ? undefined : { page: 'supper', n: 1, good }
   }
-  if (item.kind !== 'fruit' || item.cut || item.count <= 0) return undefined
-  if (
-    !book.done.includes('early-fruit') &&
-    EARLY_FRUIT.includes(item.crop) &&
-    !book.fruit.includes(item.crop)
-  ) {
-    return { page: 'early-fruit', n: 1, crop: item.crop }
+  if (!('count' in item) || item.count <= 0) return undefined
+  const n = Math.min(room, item.count)
+  if (id === 'ash') return item.kind === 'ash' ? { page: 'ash', n } : undefined
+  if (id === 'agaric') return item.kind === 'fly-agaric' ? { page: 'agaric', n } : undefined
+  if (id === 'jam') return item.kind === 'jam' ? { page: 'jam', n } : undefined
+  if (id === 'alcohol') return item.kind === 'spirit' || item.kind === 'cask' ? { page: 'alcohol', n } : undefined
+  if (item.kind !== 'fruit' || item.cut) return undefined
+  if (id === 'early-fruit') {
+    return EARLY_FRUIT.includes(item.crop) && !book.fruit.includes(item.crop)
+      ? { page: 'early-fruit', n: 1, crop: item.crop }
+      : undefined
   }
-  const room = NECRO_CROP - book.cropCount
-  if (book.done.includes('crop') || room <= 0) return undefined
-  if (book.crop !== 'none' && book.crop !== item.crop) return undefined
-  return { page: 'crop', n: Math.min(room, item.count), crop: item.crop }
+  if (id === 'tree-fruit') return isTreeId(item.crop) ? { page: 'tree-fruit', n } : undefined
+  if (id === 'crop') return book.crop === 'none' || book.crop === item.crop ? { page: 'crop', n, crop: item.crop } : undefined
+  return undefined
 }
 
 export function applyClaim(book: Necronomicon, claim: PageClaim, n: number): void {
@@ -111,6 +97,18 @@ export function applyClaim(book: Necronomicon, claim: PageClaim, n: number): voi
   }
   if (claim.page === 'agaric') {
     book.agaric += n
+    return
+  }
+  if (claim.page === 'tree-fruit') {
+    book.treeFruit += n
+    return
+  }
+  if (claim.page === 'jam') {
+    book.jam += n
+    return
+  }
+  if (claim.page === 'alcohol') {
+    book.alcohol += n
     return
   }
   if (claim.page === 'tool') {
@@ -130,9 +128,16 @@ export function applyClaim(book: Necronomicon, claim: PageClaim, n: number): voi
 }
 
 export function openClaim(w: World, book: Necronomicon, item: Item): PageClaim | undefined {
-  const claim = pageClaim(book, item)
-  if (claim === undefined) return undefined
-  return pageOpen(w, book, claim.page) ? claim : undefined
+  return PAGE_IDS.filter(id => pageOpen(w, book, id))
+    .map(id => pageClaim(book, item, id))
+    .find(claim => claim !== undefined)
+}
+
+export function feedBook(w: World, book: Necronomicon, item: Item): number {
+  const claim = openClaim(w, book, item)
+  if (claim === undefined) return 0
+  applyClaim(book, claim, claim.n)
+  return claim.n
 }
 
 export function bookOf(w: World): Necronomicon | undefined {
@@ -167,6 +172,15 @@ export function sacrificeGoldBody(w: World): void {
   w.ping()
 }
 
+export function sacrificeCeoBody(w: World): void {
+  const book = bookOf(w)
+  if (book === undefined) return
+  if (w.ceo !== 'received' || book.ceo) return
+  book.ceo = true
+  w.contracts.rep = 0
+  w.ping()
+}
+
 export function ritualBody(w: World): void {
   const book = bookOf(w)
   if (book === undefined) return
@@ -174,6 +188,7 @@ export function ritualBody(w: World): void {
   const ready = PAGE_IDS.filter(id => pageOpen(w, book, id) && !pageDone(book, id) && pageFull(book, id))
   if (ready.length === 0) return
   ready.forEach(id => book.done.push(id))
+  if (w.ceo === 'locked' && pageOpen(w, book, 'ceo')) w.ceo = 'unlocked'
   w.grantPoints(NECRO_PAGE_POINT * ready.length)
   w.ping()
 }

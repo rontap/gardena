@@ -8,7 +8,7 @@ One page per system that several features use, or that the engine runs. Copy [[s
 - [[systems/save]] — save file, load, save slot
 - [[systems/rng]] — seeded streams
 - [[systems/net]] — multiplayer transport, snapshot, digest, resync
-- [[systems/i18n]] — player strings and their compile
+- [[systems/i18n]] — player strings, `messages/en/`, compiled by the Vite plugin
 - [[systems/view]] — rendering, atlas, layers, VFX
 - [[systems/sound]] — sound beside the picture effects
 - [[systems/building-io]] — footprints, ports, pads, pull and push

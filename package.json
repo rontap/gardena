@@ -9,11 +9,10 @@
   "scripts": {
     "no-defensive": "node scripts/no-defensive.mjs",
     "dev": "node scripts/no-defensive.mjs && vite",
-    "build": "node scripts/no-defensive.mjs && npm run i18n && tsc -b && vite build",
+    "build": "node scripts/no-defensive.mjs && vite build && tsc -b",
     "lint": "node scripts/no-defensive.mjs && oxlint",
-    "test": "node scripts/no-defensive.mjs && vitest run --dir src --coverage",
-    "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --emit-ts-declarations",
-    "e2e": "playwright test",
+    "test": "npm run lint && vitest run --dir src --coverage",
+    "e2e": "npm run lint && playwright test",
     "preview": "vite preview",
     "electron": "electron .",
     "electron-build": "npm run build && node scripts/electron-build.mjs"

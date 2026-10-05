@@ -5,7 +5,7 @@ Unlocked: the story reveals the research `unlock-necronomicon`; it unlocks `buy-
 
 ## Purpose
 
-The Necronomicon is the farm's long goal. Grandma falls ill, dies, and leaves a note about a book that can bring a person back. The player researches it, builds it once, and fills its pages with what the farm produces: a lot of one crop, one of each early crop, mushrooms from burrows, ash, money, a tool no shop sells, and a supper that needs named Varieties. Nothing given to the book comes back, so each page costs the farm real output.
+The Necronomicon is the farm's long goal. Grandma falls ill, dies, and leaves a note about a book that can bring a person back. The player researches it, builds it once, and fills its pages with what the farm produces: a lot of one crop, one of each early crop, tree fruit, jam, alcohol, Fly agaric, ash, money, a tool not for sale, a CEO won from a contract at the cost of all Reputation, and a supper that needs named Varieties. Nothing given to the book comes back, so each page costs the farm real output.
 
 ## Rules
 
@@ -17,7 +17,7 @@ The research `unlock-necronomicon` (parent `unlock-grinder`, `NECRO_COST`, `NECR
 
 ### The book
 
-`buy-necronomicon` costs `NECRO_PRICE`, is `NECRO_W` × `NECRO_H`, and cannot be demolished (**The Necronomicon stays where you put it.**). One book per farm: `World.necronomicon` holds it, and the SKU is not shown while it stands. It takes no signal and has no ports or vehicle loading spots. A chest or freezer to its west feeds it on the big tick, as a chest feeds a machine ([[systems/building-io]]).
+`buy-necronomicon` costs `NECRO_PRICE`, is `NECRO_W` × `NECRO_H`, and cannot be demolished (**The Necronomicon stays where you put it.**). One book per farm: `World.necronomicon` holds it, and the SKU is not shown while it stands. It takes no signal and has no ports or vehicle loading spots. A chest or freezer to its west feeds it on the big tick ([[systems/building-io]]): `pullMachineStores` gives each stack to `feedBook`, which follows the same rule as a sacrifice by hand.
 
 ### Pages
 
@@ -25,19 +25,35 @@ The research `unlock-necronomicon` (parent `unlock-grinder`, `NECRO_COST`, `NECR
 
 | page | wants | opens after |
 |---|---|---|
-| `crop` | `NECRO_CROP` fruit of one crop; the first fruit sets the crop | start |
 | `early-fruit` | one fruit of each crop in `EARLY_FRUIT` | start |
+| `crop` | `NECRO_CROP` fruit of one crop; the first fruit sets the crop | start |
+| `tree-fruit` | `NECRO_TREE_FRUIT` fruit of any tree (`isTreeId`) | 1 page closed |
+| `jam` | `NECRO_JAM` jam of any crop, plain or infused | 1 page closed and `unlock-preservatives` |
 | `agaric` | `NECRO_AGARIC` Fly agaric | 2 pages closed |
-| `ash` | `NECRO_ASH` Ash | 2 pages closed and `unlock-furnace` |
-| `gold` | `NECRO_GOLD` money | 2 pages closed |
-| `tool` | one Rotary shovel, Diamond pickaxe or Electric chainsaw | 3 pages closed |
-| `supper` | one each of `SUPPER`: Barackpálinka, Premium wine (Kéknyelű) and Bread | 4 pages closed |
+| `gold` | `NECRO_GOLD` money | 4 pages closed |
+| `alcohol` | `NECRO_ALCOHOL` spirits or casks of any kind | 2 pages closed and `unlock-fermentation` |
+| `ash` | `NECRO_ASH` Ash | 3 pages closed and `unlock-furnace` |
+| `tool` | one Rotary shovel, Diamond pickaxe or Electric chainsaw | 5 pages closed |
+| `ceo` | **Sacrifice CEO**, after a Dinner with CEO contract is completed | 4 pages closed |
+| `supper` | one each of `SUPPER`: Barackpálinka, Premium wine (Kéknyelű) and Bread | 9 pages closed |
 
 ### Sacrifice
 
-**Sacrifice** gives the item in hand to the one page that claims it (`pageClaim`, `openClaim`). One sacrifice feeds one page: Ash goes to `ash`, Fly agaric to `agaric`, the three prize tools to `tool`, Bread and the two named drinks to `supper`. Fruit is the only item two pages want: `early-fruit` takes one fruit of a crop it still lacks, and otherwise `crop` takes as many as it has room for, of its crop only. Cut fruit, a closed page, a full page, and anything no page asks for are refused. Variety, Quality and freshness are not read, except that `supper` reads the Variety of the drinks (`supperOf`).
+**Sacrifice** gives the item in hand to the first page in `PAGE_IDS` order that is open, not closed, has room, and takes that item (`openClaim`, over `pageClaim` per page). One sacrifice feeds one page. A page that is not open takes nothing, so an item two pages want goes to whichever of them is open; when both are open, the one listed first takes it until it is full. Pages that share items: `early-fruit`, `crop` and `tree-fruit` (fruit), `alcohol` and `supper` (the two named drinks). `early-fruit` takes one fruit of a crop it still lacks; `crop` takes as many as it has room for, of its crop only. Cut fruit, a full page, and anything no open page asks for are refused. Variety, Quality and freshness are not read, except that `supper` reads the Variety of the drinks (`supperOf`).
 
 `gold` is paid with a panel button, **Sacrifice {amount}**: the whole `NECRO_GOLD` at once, only while the page is open and unpaid and the farm has the money (`sacrificeGoldBody`).
+
+### Dinner with CEO
+
+The `ceo` page is a mission across the book and [[features/contracts]]. `World.ceo` is a `Ceo`:
+
+| `World.ceo` | set when | then |
+|---|---|---|
+| `locked` | a new farm | no contract pays Dinner with CEO |
+| `unlocked` | the ritual that leaves the `ceo` page open (`ritualBody`) | from the next day, each prize offer can pay Dinner with CEO ([[features/contracts]] Prizes); any number can be accepted at once |
+| `received` | a Dinner with CEO contract is completed (`payPrize`) | no new offer pays it from the next day; completing another one pays nothing |
+
+While `World.ceo` is `received`, the panel's **Sacrifice CEO** fills the page (`Necronomicon.ceo`, `sacrificeCeoBody`) and sets Reputation to 0 at once; today's list of offers still reads `repDay`, so the drop shows from the next day. The ritual then closes the page as any other. Until then the button is grey with **Complete a contract that pays Dinner with CEO first.**
 
 ### Ritual
 
@@ -45,15 +61,15 @@ The research `unlock-necronomicon` (parent `unlock-grinder`, `NECRO_COST`, `NECR
 
 ## Screen
 
-Prompts: **Sacrifice** with an item a page wants; **Read the Necronomicon** otherwise; **No open page wants what you are carrying.**; **Every open page already has what it asked for.** Panel: title **Necronomicon**, **Each open page names what it wants. Sacrifice it, then perform the ritual at twilight.**, a scrolling list of open pages (name, description and **{have} of {want}** or **Done**), the gold button, **Perform the ritual** (with **The ritual can only be performed at twilight.** or **No page has everything it asked for yet.** when it cannot run), and **Put what a page asks for in your hands and walk up to the book. A chest to the west of the book feeds it for you.** The page list scrolls; intro, gold, ritual and footer stay. Hover: **{done} of {open} pages done**. Command Center: **A letter is waiting**, **A page is ready for the ritual**.
+Prompts: **Sacrifice** with an item a page wants; **Read the Necronomicon** otherwise; **No open page wants what you are carrying.**; **Every open page already has what it asked for.** Panel: title **Necronomicon**, **Each open page names what it wants. Sacrifice it, then perform the ritual at twilight.**, a scrolling list of open pages (name, description and **{have} of {want}** or **Done**), the gold button, **Sacrifice CEO** while the `ceo` page is open and unfilled, **Perform the ritual** (with **The ritual can only be performed at twilight.** or **No page has everything it asked for yet.** when it cannot run), and **Put what a page asks for in your hands and walk up to the book. A chest to the west of the book feeds it for you.** The page list scrolls; intro, gold, ritual and footer stay. The Cheat panel's **Show every Necronomicon page** (`World.cheatPages`, local, not a command, cleared by `rebase()`) lists every page in `PAGE_IDS` order, a page that is not open drawn with a dashed border and **Not open yet** in place of its count, and drops **The book has more pages.**; it opens no page, and the gold and CEO buttons and the hover still read the open pages only. Hover: **{done} of {open} pages done**. Command Center: **A letter is waiting**, **A page is ready for the ritual**.
 
 ## Guest
 
-A guest can sacrifice, pay the gold page and perform the ritual (`permit` allows `Act.necronomicon` for both kinds).
+A guest can sacrifice, pay the gold page, sacrifice the CEO and perform the ritual (`permit` allows `Act.necronomicon` for both kinds).
 
 ## Save and sync
 
-`SaveCell` `necronomicon` carries the locked crop, `cropCount`, the early fruit given, `ash`, `gold`, `agaric`, `tool`, the supper given and the closed pages, saved once from the origin tile. `Save` carries `grandma` and `grandmaUnseen`. The digest carries the book's crop, counts, fruit, Fly agaric, tool, supper and closed pages ([[systems/net]]).
+`SaveCell` `necronomicon` carries the locked crop, `cropCount`, the early fruit given, `ash`, `gold`, `agaric`, `treeFruit`, `jam`, `alcohol`, `tool`, `ceo`, the supper given and the closed pages, saved once from the origin tile. `Save` carries `grandma`, `grandmaUnseen` and `ceo`. The digest carries the book's crop, counts, fruit, Fly agaric, tree fruit, jam, alcohol, tool, `ceo`, supper and closed pages, and `World.ceo` with the contracts ([[systems/net]]).
 
 ## Art
 
@@ -66,14 +82,15 @@ A guest can sacrifice, pay the gold page and perform the ritual (`permit` allows
 | `necronomicon.research` | `unlock-necronomicon` is known and open only once `grandma` is `told` and `unlock-grinder` is done; `buy-necronomicon` is an Automation SKU behind it | `necronomicon.test.ts` |
 | `necronomicon.grandma` | the beat only moves forward, and every beat passed becomes an unseen letter, one Command Center row that skips the two-pass delay | `necronomicon.test.ts` |
 | `necronomicon.one` | one book per farm: the shelf stops offering it and a second buy is refused while one stands; it cannot be demolished | `necronomicon.test.ts` |
-| `necronomicon.pages` | pages open as the table says; one sacrifice feeds one page; `early-fruit` claims fruit before `crop`, one unit at a time; cut fruit and items no page asks for are refused | `necronomicon.test.ts` |
-| `necronomicon.sacrifice` | a chest west of the book feeds the open pages; the gold page is paid whole, only while open and only when the farm can pay | `necronomicon.test.ts` |
+| `necronomicon.pages` | pages open as the table says; an item goes to the first open, unclosed page in `PAGE_IDS` order that takes it, so `early-fruit` claims fruit before `crop`, one unit at a time, and a page that is not open takes nothing; cut fruit and items no page asks for are refused | `necronomicon.test.ts` |
+| `necronomicon.sacrifice` | a chest west of the book feeds the open pages only, by the same rule; the gold page is paid whole, only while open and only when the farm can pay | `necronomicon.test.ts` |
 | `necronomicon.ritual` | the ritual runs only at Twilight and closes every full open page at once; each closed page grants `NECRO_PAGE_POINT` skill points; a book with a full page raises one Command Center row | `necronomicon.test.ts` |
-| `necronomicon.save` | the save keeps the locked crop, the counts, the fruit given and the closed pages, and the farm keeps `grandma` with every unread letter | `necronomicon.test.ts` |
+| `necronomicon.ceo` | the ritual that opens the `ceo` page sets `World.ceo` to `unlocked`, and the day change copies it into `ceoDay`; **Sacrifice CEO** works only while `World.ceo` is `received`, fills the page and sets `rep` to 0, leaving `repDay` | `necronomicon.test.ts` |
+| `necronomicon.save` | the save keeps the locked crop, the counts (tree fruit, jam and alcohol included), the fruit given, `ceo` and the closed pages, and the farm keeps `grandma` with every unread letter and `World.ceo` | `necronomicon.test.ts` |
 
 ## When you change this
 
-- A new page: a `PageId`, its `PAGES` entry with `need` and `lock`, its field on `Necronomicon`, `pageFilled`, `pageClaim`, the save cell and the digest ([[systems/save]], [[systems/net]]).
+- A new page: a `PageId` and its place in `PAGE_IDS` (that order is the claim order), its `PAGES` entry with `need` and `lock`, its field on `Necronomicon`, `pageFilled`, its case in `pageClaim` and `applyClaim`, its player strings, the save cell and the digest ([[systems/save]], [[systems/net]]).
 - A new letter: a `Grandma` beat, its `GRANDMA_DAY`, its title and body in `story.tsx`.
 
 ## Decisions

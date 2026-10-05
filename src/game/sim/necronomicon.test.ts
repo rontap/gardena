@@ -4,13 +4,16 @@ import {
   EARLY_FRUIT,
   GRANDMA_DAY,
   NECRO_AGARIC,
+  NECRO_ALCOHOL,
   NECRO_ASH,
   NECRO_COST,
   NECRO_CROP,
   NECRO_GOLD,
   NECRO_H,
+  NECRO_JAM,
   NECRO_PAGE_POINT,
   NECRO_SECONDS,
+  NECRO_TREE_FRUIT,
   NECRO_W,
   PAGES,
   PAGE_IDS,
@@ -26,7 +29,10 @@ import { isIoCell, IO_SKUS } from './feature-machines/machine.ts'
 import { pullMachineStores } from './feature-machines/machines.tick.ts'
 import {
   advanceGrandma,
+  applyClaim,
+  feedBook,
   grandmaAt,
+  openClaim,
   pageClaim,
   pageFilled,
   pageOpen,
@@ -34,6 +40,7 @@ import {
   pageStates,
   ritualBody,
   ritualReady,
+  sacrificeCeoBody,
   sacrificeGoldBody,
 } from './feature-necronomicon/necronomicon.ts'
 import { dump, parse } from './feature-save/save.ts'
@@ -145,138 +152,177 @@ describe('necronomicon.grandma', () => {
 })
 
 describe('necronomicon.pages', () => {
-  test('Seven pages. `crop` and `early-fruit` are open from the start; `agaric`, `ash` and `gold` need two pages done, `ash` also needs the furnace, `tool` needs three and `supper` four. A shut page is not in `pageStates` and `pagesHidden` says so.', () => {
-    expect(PAGE_IDS).toEqual(['crop', 'early-fruit', 'agaric', 'ash', 'gold', 'tool', 'supper'])
+  test('Eleven pages, open as the table on the page says: `early-fruit` and `crop` from the start; `tree-fruit` after one, `jam` after one and `unlock-preservatives`; `agaric` after two, `alcohol` after two and `unlock-fermentation`; `ash` after three and `unlock-furnace`; `gold` and `ceo` after four; `tool` after five; `supper` after nine. A shut page is not in `pageStates` and `pagesHidden` says so.', () => {
+    expect(PAGE_IDS).toEqual(['early-fruit', 'crop', 'tree-fruit', 'jam', 'agaric', 'gold', 'alcohol', 'ash', 'tool', 'ceo', 'supper'])
     expect(pageWant('crop')).toBe(NECRO_CROP)
     expect(pageWant('early-fruit')).toBe(EARLY_FRUIT.length)
+    expect(pageWant('tree-fruit')).toBe(NECRO_TREE_FRUIT)
+    expect(pageWant('jam')).toBe(NECRO_JAM)
+    expect(pageWant('alcohol')).toBe(NECRO_ALCOHOL)
     expect(pageWant('ash')).toBe(NECRO_ASH)
     expect(pageWant('gold')).toBe(NECRO_GOLD)
     expect(pageWant('agaric')).toBe(NECRO_AGARIC)
     expect(pageWant('tool')).toBe(1)
+    expect(pageWant('ceo')).toBe(1)
     expect(pageWant('supper')).toBe(SUPPER.length)
-    expect(PAGES.ash.lock).toEqual({ pages: 2, research: ['unlock-furnace'] })
-    expect(PAGES.gold.lock).toEqual({ pages: 2, research: [] })
+    expect(PAGES['tree-fruit'].lock).toEqual({ pages: 1, research: [] })
+    expect(PAGES.jam.lock).toEqual({ pages: 1, research: ['unlock-preservatives'] })
     expect(PAGES.agaric.lock).toEqual({ pages: 2, research: [] })
-    expect(PAGES.tool.lock).toEqual({ pages: 3, research: [] })
-    expect(PAGES.supper.lock).toEqual({ pages: 4, research: [] })
+    expect(PAGES.gold.lock).toEqual({ pages: 4, research: [] })
+    expect(PAGES.alcohol.lock).toEqual({ pages: 2, research: ['unlock-fermentation'] })
+    expect(PAGES.ash.lock).toEqual({ pages: 3, research: ['unlock-furnace'] })
+    expect(PAGES.tool.lock).toEqual({ pages: 5, research: [] })
+    expect(PAGES.ceo.lock).toEqual({ pages: 4, research: [] })
+    expect(PAGES.supper.lock).toEqual({ pages: 9, research: [] })
 
     const { w, book } = farm()
-    expect(pageStates(w, book).map(p => p.id)).toEqual(['crop', 'early-fruit'])
+    expect(pageStates(w, book).map(p => p.id)).toEqual(['early-fruit', 'crop'])
     expect(pagesHidden(w, book)).toBe(true)
-
-    book.done.push('crop', 'early-fruit')
-    expect(pageOpen(w, book, 'gold')).toBe(true)
+    book.done.push('crop')
+    expect(pageStates(w, book).map(p => p.id)).toEqual(['early-fruit', 'crop', 'tree-fruit'])
+    w.done.add('unlock-preservatives')
+    expect(pageOpen(w, book, 'jam')).toBe(true)
+    book.done.push('early-fruit')
     expect(pageOpen(w, book, 'agaric')).toBe(true)
-    expect(pageOpen(w, book, 'ash')).toBe(false)
-    expect(pageOpen(w, book, 'tool')).toBe(false)
+    expect(pageOpen(w, book, 'alcohol')).toBe(false)
+    w.done.add('unlock-fermentation')
+    expect(pageOpen(w, book, 'alcohol')).toBe(true)
     w.done.add('unlock-furnace')
-    expect(pageOpen(w, book, 'ash')).toBe(true)
-    expect(pagesHidden(w, book)).toBe(true)
+    expect(pageOpen(w, book, 'ash')).toBe(false)
     book.done.push('agaric')
+    expect(pageOpen(w, book, 'ash')).toBe(true)
+    expect(pageOpen(w, book, 'gold')).toBe(false)
+    book.done.push('tree-fruit')
+    expect(pageOpen(w, book, 'gold')).toBe(true)
+    expect(pageOpen(w, book, 'ceo')).toBe(true)
+    expect(pageOpen(w, book, 'tool')).toBe(false)
+    book.done.push('jam')
     expect(pageOpen(w, book, 'tool')).toBe(true)
+    book.done.push('alcohol', 'ash', 'gold')
     expect(pageOpen(w, book, 'supper')).toBe(false)
-    book.done.push('ash')
+    book.done.push('ceo')
     expect(pageOpen(w, book, 'supper')).toBe(true)
     expect(pagesHidden(w, book)).toBe(false)
   })
 
+  test('An item goes to the first page in `PAGE_IDS` order that is open, not closed and still wants it; a page that is not open takes nothing, by hand or from the chest.', () => {
+    const { w, book } = farm()
+    const palinka: Item = { kind: 'spirit', spirit: 'brandy', variety: 'klosterneuburger', quality: 0, count: 2, unitSale: 1, infused: false }
+    expect(openClaim(w, book, palinka)).toBeUndefined()
+    expect(openClaim(w, book, { kind: 'ash', count: 5 })).toBeUndefined()
+    book.done.push('crop', 'early-fruit')
+    w.done.add('unlock-fermentation')
+    expect(openClaim(w, book, palinka)).toEqual({ page: 'alcohol', n: 2 })
+    book.done.push('tree-fruit', 'jam', 'agaric', 'gold', 'ash', 'tool', 'ceo')
+    expect(pageOpen(w, book, 'supper')).toBe(true)
+    expect(openClaim(w, book, palinka)).toEqual({ page: 'alcohol', n: 2 })
+    book.done.push('alcohol')
+    expect(openClaim(w, book, palinka)).toEqual({ page: 'supper', n: 1, good: 'palinka' })
+  })
+
   test('The `crop` page locks onto the first crop sacrificed and refuses every other crop after. It counts to `NECRO_CROP` and takes no more.', () => {
     const { book } = farm()
-    book.done.push('early-fruit')
-    expect(book.accept(fruit('apple', 5))).toBe(5)
-    book.apply(fruit('apple', 5), 5)
+    expect(pageClaim(book, fruit('apple', 5), 'crop')).toEqual({ page: 'crop', n: 5, crop: 'apple' })
+    applyClaim(book, { page: 'crop', n: 5, crop: 'apple' }, 5)
     expect(book.crop).toBe('apple')
     expect(pageFilled(book, 'crop')).toBe(5)
-    expect(book.accept(fruit('potato', 5))).toBe(0)
-    expect(book.accept(fruit('apple', NECRO_CROP))).toBe(NECRO_CROP - 5)
-    book.apply(fruit('apple', NECRO_CROP), NECRO_CROP - 5)
-    expect(pageFilled(book, 'crop')).toBe(NECRO_CROP)
-    expect(book.accept(fruit('apple', 1))).toBe(0)
+    expect(pageClaim(book, fruit('potato', 5), 'crop')).toBeUndefined()
+    expect(pageClaim(book, fruit('apple', NECRO_CROP), 'crop')).toEqual({ page: 'crop', n: NECRO_CROP - 5, crop: 'apple' })
+    applyClaim(book, { page: 'crop', n: NECRO_CROP - 5, crop: 'apple' }, NECRO_CROP - 5)
+    expect(pageClaim(book, fruit('apple', 1), 'crop')).toBeUndefined()
   })
 
   test('The `early-fruit` page takes one of each of the six starting crops and never a second of the same one. It claims ahead of the bulk page, one unit at a time, and a crop it does not want falls through to the bulk page.', () => {
     const { w, book } = farm()
-    expect(pageClaim(book, fruit('carrot', 10))).toEqual({ page: 'early-fruit', n: 1, crop: 'carrot' })
-    book.apply(fruit('carrot', 10), 1)
+    expect(feedBook(w, book, fruit('carrot', 10))).toBe(1)
     expect(book.fruit).toEqual(['carrot'])
-    expect(pageFilled(book, 'early-fruit')).toBe(1)
-    expect(pageClaim(book, fruit('carrot', 9))).toEqual({ page: 'crop', n: 9, crop: 'carrot' })
-    expect(pageClaim(book, fruit('apple', 3))).toEqual({ page: 'crop', n: 3, crop: 'apple' })
-    EARLY_FRUIT.filter(c => c !== 'carrot').forEach(c => {
-      const it = fruit(c as 'potato', 1)
-      book.apply(it, book.accept(it))
-    })
+    expect(openClaim(w, book, fruit('carrot', 9))).toEqual({ page: 'crop', n: 9, crop: 'carrot' })
+    expect(openClaim(w, book, fruit('apple', 3))).toEqual({ page: 'crop', n: 3, crop: 'apple' })
+    EARLY_FRUIT.filter(c => c !== 'carrot').forEach(c => feedBook(w, book, fruit(c as 'potato', 1)))
     expect(pageFilled(book, 'early-fruit')).toBe(EARLY_FRUIT.length)
     expect(pageStates(w, book).find(p => p.id === 'early-fruit')?.have).toBe(EARLY_FRUIT.length)
   })
 
   test('Cut fruit is never a sacrifice, and neither is any item no page asks for.', () => {
     const { book } = farm()
-    expect(book.accept({ ...fruit('carrot', 3), cut: true })).toBe(0)
-    expect(book.accept({ kind: 'wood', count: 9 })).toBe(0)
-    expect(book.accept({ kind: 'treasure', coins: 99 })).toBe(0)
-    expect(book.accept(makeShovel('better-shovel'))).toBe(0)
-    expect(book.accept(makePickaxe('better-pickaxe'))).toBe(0)
-    expect(book.accept({ kind: 'flour', quality: 0, count: 2, unitSale: 1 })).toBe(0)
+    const none = (item: Item) => PAGE_IDS.every(id => pageClaim(book, item, id) === undefined)
+    expect(none({ ...fruit('carrot', 3), cut: true })).toBe(true)
+    expect(none({ ...fruit('apple', 3), cut: true })).toBe(true)
+    expect(none({ kind: 'wood', count: 9 })).toBe(true)
+    expect(none({ kind: 'treasure', coins: 99 })).toBe(true)
+    expect(none(makeShovel('better-shovel'))).toBe(true)
+    expect(none(makePickaxe('better-pickaxe'))).toBe(true)
+    expect(none({ kind: 'flour', quality: 0, count: 2, unitSale: 1 })).toBe(true)
+  })
+
+  test('The `tree-fruit` page takes fruit of any tree, up to `NECRO_TREE_FRUIT`; annual fruit is not tree fruit.', () => {
+    const { book } = farm()
+    expect(pageClaim(book, fruit('apple', 40), 'tree-fruit')).toEqual({ page: 'tree-fruit', n: NECRO_TREE_FRUIT })
+    expect(pageClaim(book, fruit('tomato', 4), 'tree-fruit')).toBeUndefined()
+    applyClaim(book, { page: 'tree-fruit', n: NECRO_TREE_FRUIT }, NECRO_TREE_FRUIT)
+    expect(pageFilled(book, 'tree-fruit')).toBe(NECRO_TREE_FRUIT)
+    expect(pageClaim(book, fruit('apple', 1), 'tree-fruit')).toBeUndefined()
+  })
+
+  test('The `jam` page takes any jam, infused too, up to `NECRO_JAM`; the `alcohol` page takes any spirit or cask up to `NECRO_ALCOHOL`.', () => {
+    const { book } = farm()
+    const jam: Item = { kind: 'jam', crop: 'cherry', variety: 'base', quality: 0, count: 20, unitSale: 1, infused: true }
+    const cider: Item = { kind: 'cask', cask: 'cider', variety: 'base', quality: 0, count: 4, unitSale: 1, infused: false }
+    const vodka: Item = { kind: 'spirit', spirit: 'vodka', variety: 'base', quality: 0, count: 12, unitSale: 1, infused: false }
+    expect(pageClaim(book, jam, 'jam')).toEqual({ page: 'jam', n: NECRO_JAM })
+    expect(pageClaim(book, cider, 'jam')).toBeUndefined()
+    expect(pageClaim(book, cider, 'alcohol')).toEqual({ page: 'alcohol', n: 4 })
+    applyClaim(book, { page: 'alcohol', n: 4 }, 4)
+    expect(pageClaim(book, vodka, 'alcohol')).toEqual({ page: 'alcohol', n: NECRO_ALCOHOL - 4 })
+    expect(pageClaim(book, jam, 'alcohol')).toBeUndefined()
   })
 
   test('The `agaric` page takes `NECRO_AGARIC` Fly agaric and nothing else takes them.', () => {
     const { book } = farm()
-    expect(pageClaim(book, { kind: 'fly-agaric', count: 1 })).toEqual({ page: 'agaric', n: 1 })
-    book.apply({ kind: 'fly-agaric', count: 1 }, 1)
-    expect(book.agaric).toBe(1)
-    expect(book.accept({ kind: 'fly-agaric', count: NECRO_AGARIC })).toBe(NECRO_AGARIC - 1)
-    book.apply({ kind: 'fly-agaric', count: NECRO_AGARIC }, NECRO_AGARIC - 1)
+    expect(pageClaim(book, { kind: 'fly-agaric', count: 9 }, 'agaric')).toEqual({ page: 'agaric', n: NECRO_AGARIC })
+    applyClaim(book, { page: 'agaric', n: NECRO_AGARIC }, NECRO_AGARIC)
     expect(pageFilled(book, 'agaric')).toBe(NECRO_AGARIC)
-    expect(book.accept({ kind: 'fly-agaric', count: 1 })).toBe(0)
+    expect(PAGE_IDS.every(id => pageClaim(book, { kind: 'fly-agaric', count: 1 }, id) === undefined)).toBe(true)
   })
 
   test('The `tool` page takes one Rotary shovel, one Diamond pickaxe or one Electric chainsaw, whichever comes first, and refuses the others after. A starter or better tool is never a sacrifice.', () => {
     const { book } = farm()
-    expect(book.accept(makeShovel('shovel'))).toBe(0)
-    expect(book.accept(makePickaxe('pickaxe'))).toBe(0)
-    expect(book.accept(makeAxe('chainsaw'))).toBe(0)
-    expect(pageClaim(book, makePickaxe('diamond-pickaxe'))).toEqual({ page: 'tool', n: 1 })
-    expect(pageClaim(book, makeShovel('rotary-shovel'))).toEqual({ page: 'tool', n: 1 })
-    expect(pageClaim(book, makeAxe('electric-chainsaw'))).toEqual({ page: 'tool', n: 1 })
-    book.apply(makeShovel('rotary-shovel'), 1)
-    expect(book.tool).toBe(true)
+    expect(pageClaim(book, makeShovel('shovel'), 'tool')).toBeUndefined()
+    expect(pageClaim(book, makePickaxe('pickaxe'), 'tool')).toBeUndefined()
+    expect(pageClaim(book, makeAxe('chainsaw'), 'tool')).toBeUndefined()
+    expect(pageClaim(book, makePickaxe('diamond-pickaxe'), 'tool')).toEqual({ page: 'tool', n: 1 })
+    expect(pageClaim(book, makeShovel('rotary-shovel'), 'tool')).toEqual({ page: 'tool', n: 1 })
+    expect(pageClaim(book, makeAxe('electric-chainsaw'), 'tool')).toEqual({ page: 'tool', n: 1 })
+    applyClaim(book, { page: 'tool', n: 1 }, 1)
     expect(pageFilled(book, 'tool')).toBe(1)
-    expect(book.accept(makePickaxe('diamond-pickaxe'))).toBe(0)
-    expect(book.accept(makeAxe('electric-chainsaw'))).toBe(0)
+    expect(pageClaim(book, makePickaxe('diamond-pickaxe'), 'tool')).toBeUndefined()
   })
 
-  test('The `supper` page takes one Barackpalinka, one Premium wine and one Bread, one of each and never a second. Any other spirit or cask falls through.', () => {
+  test('The `supper` page takes one Barackpalinka, one Premium wine and one Bread, one of each and never a second. Any other spirit or cask is not supper.', () => {
     const { book } = farm()
     const palinka: Item = { kind: 'spirit', spirit: 'brandy', variety: 'klosterneuburger', quality: 0, count: 2, unitSale: 1, infused: false }
     const wine: Item = { kind: 'cask', cask: 'wine', variety: 'keknyelu', quality: 0, count: 1, unitSale: 1, infused: false }
     const bread: Item = { kind: 'bread', quality: 0, count: 4, unitSale: 1 }
     const vodka: Item = { kind: 'spirit', spirit: 'vodka', variety: 'base', quality: 0, count: 1, unitSale: 1, infused: false }
-    const cider: Item = { kind: 'cask', cask: 'cider', variety: 'base', quality: 0, count: 1, unitSale: 1, infused: false }
-    expect(book.accept(vodka)).toBe(0)
-    expect(book.accept(cider)).toBe(0)
-    expect(pageClaim(book, palinka)).toEqual({ page: 'supper', n: 1, good: 'palinka' })
-    book.apply(palinka, 1)
-    expect(book.accept(palinka)).toBe(0)
-    expect(pageClaim(book, wine)).toEqual({ page: 'supper', n: 1, good: 'wine' })
-    book.apply(wine, 1)
-    expect(pageClaim(book, bread)).toEqual({ page: 'supper', n: 1, good: 'bread' })
-    book.apply(bread, 1)
-    expect(book.supper).toEqual(['palinka', 'wine', 'bread'])
+    expect(pageClaim(book, vodka, 'supper')).toBeUndefined()
+    expect(pageClaim(book, palinka, 'supper')).toEqual({ page: 'supper', n: 1, good: 'palinka' })
+    applyClaim(book, { page: 'supper', n: 1, good: 'palinka' }, 1)
+    expect(pageClaim(book, palinka, 'supper')).toBeUndefined()
+    applyClaim(book, { page: 'supper', n: 1, good: 'wine' }, 1)
+    expect(pageClaim(book, wine, 'supper')).toBeUndefined()
+    expect(pageClaim(book, bread, 'supper')).toEqual({ page: 'supper', n: 1, good: 'bread' })
+    applyClaim(book, { page: 'supper', n: 1, good: 'bread' }, 1)
     expect(pageFilled(book, 'supper')).toBe(SUPPER.length)
-    expect(book.accept(bread)).toBe(0)
   })
 
-  test('The `ash` page takes ash only while it is open, counts to `NECRO_ASH`, and a shut page takes nothing.', () => {
+  test('The `ash` page counts to `NECRO_ASH` and takes nothing while shut.', () => {
     const { w, book } = farm()
     const ash: Item = { kind: 'ash', count: 30 }
-    expect(pageClaim(book, ash)).toEqual({ page: 'ash', n: 30 })
-    expect(book.accept(ash)).toBe(30)
-    book.done.push('crop', 'early-fruit')
+    expect(feedBook(w, book, ash)).toBe(0)
+    book.done.push('crop', 'early-fruit', 'tree-fruit')
     w.done.add('unlock-furnace')
-    book.apply(ash, 30)
-    expect(book.ash).toBe(30)
-    expect(book.accept({ kind: 'ash', count: NECRO_ASH })).toBe(NECRO_ASH - 30)
+    expect(feedBook(w, book, ash)).toBe(30)
+    expect(openClaim(w, book, { kind: 'ash', count: NECRO_ASH })).toEqual({ page: 'ash', n: NECRO_ASH - 30 })
   })
 })
 
@@ -294,6 +340,11 @@ describe('necronomicon.sacrifice', () => {
     if (chest.kind !== 'chest') throw new Error('chest')
     chest.slots[0] = { kind: 'hold', item: { kind: 'ash', count: 12 } }
     pullMachineStores(w)
+    expect(book.ash).toBe(0)
+    expect(chest.slots[0]).toEqual({ kind: 'hold', item: { kind: 'ash', count: 12 } })
+    book.done.push('crop', 'early-fruit', 'tree-fruit')
+    w.done.add('unlock-furnace')
+    pullMachineStores(w)
     expect(book.ash).toBe(12)
     expect(chest.slots[0]).toEqual({ kind: 'empty' })
   })
@@ -305,7 +356,7 @@ describe('necronomicon.sacrifice', () => {
     expect(book.gold).toBe(0)
     expect(w.money).toBe(NECRO_GOLD * 2)
 
-    book.done.push('crop', 'early-fruit')
+    book.done.push('crop', 'early-fruit', 'tree-fruit', 'agaric')
     w.money = NECRO_GOLD - 1
     sacrificeGoldBody(w)
     expect(book.gold).toBe(0)
@@ -326,7 +377,7 @@ describe('necronomicon.ritual', () => {
   test('The ritual only runs at twilight, closes every open page that is full in one go, and leaves a page short of its amount alone. A closed page stops taking sacrifices.', () => {
     const { w, book } = farm()
     book.cropCount = NECRO_CROP
-    book.apply(fruit('carrot', 1), 1)
+    book.crop = 'carrot'
     expect(ritualReady(w, book)).toBe(true)
 
     w.clock.t = 0
@@ -339,19 +390,19 @@ describe('necronomicon.ritual', () => {
     ritualBody(w)
     expect(book.done).toEqual(['crop'])
     expect(ritualReady(w, book)).toBe(false)
-    expect(book.accept(fruit('carrot', 1))).toBe(0)
+    expect(pageClaim(book, fruit('carrot', 1), 'crop')).toBeUndefined()
   })
 
-  test('Closing the first two pages at one ritual opens `gold` at that same ritual, and the ritual is a no-op when nothing is full.', () => {
+  test('Closing the first two pages at one ritual opens `agaric` at that same ritual, and the ritual is a no-op when nothing is full.', () => {
     const { w, book } = farm()
     w.clock.t = DAY_SECONDS * 0.95
     book.cropCount = NECRO_CROP
     EARLY_FRUIT.forEach(c => book.fruit.push(c))
     ritualBody(w)
-    expect(book.done).toEqual(['crop', 'early-fruit'])
-    expect(pageOpen(w, book, 'gold')).toBe(true)
+    expect(book.done).toEqual(['early-fruit', 'crop'])
+    expect(pageOpen(w, book, 'agaric')).toBe(true)
     ritualBody(w)
-    expect(book.done).toEqual(['crop', 'early-fruit'])
+    expect(book.done).toEqual(['early-fruit', 'crop'])
   })
 
   test('Each page the ritual closes grants `NECRO_PAGE_POINT` skill points, and a ritual that closes nothing grants none.', () => {
@@ -373,6 +424,43 @@ describe('necronomicon.ritual', () => {
     const rows = noticeRows(w).filter(r => r.kind === 'necronomicon')
     expect(rows).toHaveLength(1)
     expect(rows[0].cells).toHaveLength(NECRO_W * NECRO_H)
+  })
+})
+
+describe('necronomicon.ceo', () => {
+  test('The ritual that closes the fourth page moves `World.ceo` from `locked` to `unlocked`; the day change copies `unlocked` into `ceoDay`.', () => {
+    const { w, book } = farm()
+    w.clock.t = DAY_SECONDS * 0.95
+    book.done.push('crop', 'early-fruit', 'tree-fruit')
+    book.agaric = NECRO_AGARIC
+    ritualBody(w)
+    expect(book.done).toContain('agaric')
+    expect(pageOpen(w, book, 'ceo')).toBe(true)
+    expect(w.ceo).toBe('unlocked')
+    expect(w.contracts.ceoDay).toBe(false)
+    w.clock.t = DAY_SECONDS - 0.001
+    w.tick(0.002)
+    expect(w.contracts.ceoDay).toBe(true)
+  })
+
+  test('`sacrificeCeoBody` runs only once `World.ceo` is `received`: it fills the page and sets Reputation to 0; the ritual then closes the page.', () => {
+    const { w, book } = farm()
+    book.done.push('crop', 'early-fruit', 'tree-fruit', 'agaric')
+    w.ceo = 'unlocked'
+    w.contracts.rep = 12
+    w.contracts.repDay = 12
+    sacrificeCeoBody(w)
+    expect(book.ceo).toBe(false)
+    expect(w.contracts.rep).toBe(12)
+    w.ceo = 'received'
+    sacrificeCeoBody(w)
+    expect(book.ceo).toBe(true)
+    expect(pageFilled(book, 'ceo')).toBe(1)
+    expect(w.contracts.rep).toBe(0)
+    expect(w.contracts.repDay).toBe(12)
+    w.clock.t = DAY_SECONDS * 0.95
+    ritualBody(w)
+    expect(book.done).toContain('ceo')
   })
 })
 
@@ -409,6 +497,12 @@ describe('necronomicon.save', () => {
     book.ash = 41
     book.gold = NECRO_GOLD
     book.done.push('crop')
+    book.treeFruit = 11
+    book.jam = 6
+    book.alcohol = 3
+    book.ceo = true
+    w.ceo = 'received'
+    w.contracts.ceoDay = true
     advanceGrandma(w, GRANDMA_DAY.gone)
 
     const out = parse(JSON.stringify(dump(w)))
@@ -422,6 +516,10 @@ describe('necronomicon.save', () => {
     expect(back.ash).toBe(41)
     expect(back.gold).toBe(NECRO_GOLD)
     expect(back.done).toEqual(['crop'])
+    expect([back.treeFruit, back.jam, back.alcohol]).toEqual([11, 6, 3])
+    expect(back.ceo).toBe(true)
+    expect(out.world.ceo).toBe('received')
+    expect(out.world.contracts.ceoDay).toBe(true)
     expect(out.world.necronomicon).toBe(back)
     expect(out.world.grandma).toBe('gone')
     expect(out.world.grandmaUnseen).toEqual(['ill', 'care', 'gone'])

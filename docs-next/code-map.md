@@ -70,8 +70,8 @@ Picture effects stay here: `vfx.ts`, `layers/vfx.ts`. Sound is `sim/feature-soun
 ## Other
 
 - `src/game/net/peer.ts` — the peer connection under multiplayer.
-- `messages/en/*.json` — every player string, one file per area. Compiled into `src/paraglide/`, which is not in git.
+- `messages/en/*.json` — every player string, one file per area. `paraglideVitePlugin` compiles them into `src/paraglide/` (gitignored) whenever Vite runs.
 - `src/assets/` — SVGs, in folders by kind: `crops`, `fruits`, `items`, `props`, `tiles`, `ui`, `vfx`, `skills`, `market`, `joints`.
 - `public/` — the browser icons, linked from `index.html`: `favicon.svg`, and `apple-touch-icon.png` and `icon-512.png` rendered from it ([[art/svg]]).
 - Tests: unit tests sit next to the code as `*.test.ts`; e2e tests are `e2e/*.spec.ts`, one per feature.
-- `scripts/no-defensive.mjs` runs before dev, test and build and rejects defensive code.
+- `scripts/no-defensive.mjs` runs before dev, lint and build and rejects defensive code; test and e2e run it through lint.

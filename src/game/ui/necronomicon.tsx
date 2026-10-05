@@ -1,8 +1,8 @@
 import { m } from '../../paraglide/messages.js'
 import { CROP_NAME } from '../defs/crops.ts'
-import { EARLY_FRUIT, NECRO_GOLD, PAGES, SUPPER } from '../defs/necronomicon.ts'
+import { EARLY_FRUIT, NECRO_GOLD, PAGE_IDS, PAGES, SUPPER } from '../defs/necronomicon.ts'
 import type { Coord } from '../sim/building.ts'
-import { pagesHidden, pageStates, ritualReady } from '../sim/feature-necronomicon/necronomicon.ts'
+import { pageOpen, pagesHidden, pageState, pageStates, ritualReady } from '../sim/feature-necronomicon/necronomicon.ts'
 import type { PageState } from '../sim/feature-necronomicon/necronomicon.h.ts'
 import type { GrownCrop, SupperId } from '../sim/ids.ts'
 import type { Item } from '../sim/item.ts'
@@ -23,6 +23,7 @@ export function NecronomiconUi({
   const book = world.cell(at)
   if (book.kind !== 'necronomicon') return null
   const pages = pageStates(world, book)
+  const shown = world.cheatPages ? PAGE_IDS.map(id => pageState(book, id)) : pages
   const twilight = world.clock.phase() === 'twilight'
   const ready = ritualReady(world, book)
   const reason = !twilight
@@ -35,13 +36,19 @@ export function NecronomiconUi({
       <div className="flex h-full min-h-0 flex-col gap-3">
         <div className="shrink-0 text-sm leading-relaxed text-ink/70">{m.necro_intro()}</div>
         <div className="scroll-pane flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-          {pages.map(p => (
-            <PageRow key={p.id} page={p} book={{ fruit: book.fruit, supper: book.supper }} />
+          {shown.map(p => (
+            <PageRow
+              key={p.id}
+              page={p}
+              shut={!pageOpen(world, book, p.id)}
+              book={{ fruit: book.fruit, supper: book.supper }}
+            />
           ))}
-          {pagesHidden(world, book) && <div className="text-sm text-ink/55">{m.necro_more()}</div>}
+          {!world.cheatPages && pagesHidden(world, book) && <div className="text-sm text-ink/55">{m.necro_more()}</div>}
         </div>
         <div className="flex shrink-0 flex-col gap-3">
           <GoldRow world={world} have={book.gold} open={pages.some(p => p.id === 'gold')} done={book.done.includes('gold')} />
+          {pages.some(p => p.id === 'ceo') && !book.ceo && <CeoRow world={world} />}
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -62,9 +69,11 @@ export function NecronomiconUi({
 
 function PageRow({
   page,
+  shut,
   book,
 }: {
   page: PageState
+  shut: boolean
   book: { fruit: readonly GrownCrop[]; supper: readonly SupperId[] }
 }) {
   const name =
@@ -72,11 +81,15 @@ function PageRow({
       ? m.necro_page_crop_name_locked({ crop: CROP_NAME[page.crop]() })
       : PAGES[page.id].name
   return (
-    <div className={`flex flex-col gap-1 bg-ink/6 px-3 py-2 ${page.done ? 'opacity-55' : ''}`}>
+    <div className={`flex flex-col gap-1 px-3 py-2 ${shut ? 'border border-dashed border-ink/30' : 'bg-ink/6'} ${page.done ? 'opacity-55' : ''}`}>
       <div className="flex items-baseline gap-3">
         <span className="min-w-0 flex-1 truncate text-base font-semibold text-ink">{name}</span>
         <span className="shrink-0 text-sm text-ink/55">
-          {page.done ? m.necro_page_done() : m.necro_progress({ have: page.have, want: page.want })}
+          {shut
+            ? m.necro_page_shut()
+            : page.done
+              ? m.necro_page_done()
+              : m.necro_progress({ have: page.have, want: page.want })}
         </span>
       </div>
       <div className="text-sm leading-relaxed text-ink/70">{PAGES[page.id].blurb}</div>
@@ -152,6 +165,23 @@ function GoldRow({
         {m.necro_gold_pay({ amount: NECRO_GOLD })}
       </button>
       {short && <div className="text-sm text-ink/55">{m.necro_gold_short()}</div>}
+    </div>
+  )
+}
+
+function CeoRow({ world }: { world: World }) {
+  const ready = world.ceo === 'received'
+  return (
+    <div className="flex flex-col gap-1">
+      <button
+        type="button"
+        disabled={!ready}
+        onClick={() => world.sacrificeCeo()}
+        className="flex h-9 items-center justify-center gap-2 bg-dirt text-sm font-semibold text-house disabled:bg-ink/10 disabled:text-ink/40"
+      >
+        {m.necro_ceo_pay()}
+      </button>
+      {!ready && <div className="text-sm text-ink/55">{m.necro_ceo_wait()}</div>}
     </div>
   )
 }

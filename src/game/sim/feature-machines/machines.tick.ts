@@ -2,6 +2,7 @@ import { BaseBuilding, type Furnace, type RectBase } from '../building.ts'
 import { compactSlots } from '../item.ts'
 import type { World } from '../world.ts'
 import { furnaceMul, furnaceWorking, isIoCell, machineAccept, machineWest, takeCount } from './machine.ts'
+import { feedBook } from '../feature-necronomicon/necronomicon.ts'
 
 export {
   canBarrel,
@@ -86,9 +87,9 @@ export function pullMachineStores(w: World): void {
     if (store.kind !== 'chest' && store.kind !== 'freezer') continue
     store.slots.forEach((s, i) => {
       if (s.kind !== 'hold') return
-      const n = machineAccept(c, s.item, crop => w.familiarity[crop])
+      const n = c.kind === 'necronomicon' ? feedBook(w, c, s.item) : machineAccept(c, s.item, crop => w.familiarity[crop])
       if (n <= 0) return
-      c.apply(s.item, n)
+      if (c.kind !== 'necronomicon') c.apply(s.item, n)
       if (c.takeAll || takeCount(s.item, n)) store.slots[i] = { kind: 'empty' }
       dirty = true
     })

@@ -177,6 +177,7 @@ function worldFromSave(save: Save, sink: LogSink): World {
     recapUnseen: save.recapUnseen,
     grandma: save.grandma,
     grandmaUnseen: save.grandmaUnseen,
+    ceo: save.ceo,
     tutorial: save.tutorial,
     delivered: save.delivered,
     segments: save.segments,
@@ -451,7 +452,11 @@ function makeLive(cell: Exclude<SaveCell, { kind: 'occ' }>): Cell {
       book.ash = cell.ash
       book.gold = cell.gold
       book.agaric = cell.agaric
+      book.treeFruit = cell.treeFruit
+      book.jam = cell.jam
+      book.alcohol = cell.alcohol
       book.tool = cell.tool
+      book.ceo = cell.ceo
       cell.supper.forEach(g => book.supper.push(g))
       cell.pages.forEach(id => book.done.push(id))
       return book
@@ -679,8 +684,8 @@ function liveVehicle(v: SaveVehicle): Vehicle {
 
 function liveStop(s: RouteStop): RouteStop {
   const at = { col: s.at.col, row: s.at.row }
-  if (s.kind === 'load' || s.kind === 'unload') return { kind: s.kind, at, pick: { ...s.pick } }
-  if (s.kind === 'refuel') return { kind: 'refuel', at, wait: s.wait }
+  if (s.kind === 'load' || s.kind === 'unload') return { kind: s.kind, at, building: { ...s.building }, pick: { ...s.pick } }
+  if (s.kind === 'refuel') return { kind: 'refuel', at, building: { ...s.building }, wait: s.wait }
   return { kind: s.kind, at }
 }
 
@@ -707,5 +712,6 @@ function liveContracts(s: SaveContracts, rep: number, repDay: number): Contracts
     book: { ...s.book },
     rep,
     repDay,
+    ceoDay: s.ceoDay,
   }
 }

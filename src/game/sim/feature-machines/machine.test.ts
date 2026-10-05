@@ -1253,7 +1253,7 @@ describe('machines.refuel-feed', () => {
       driver: 'none',
     })
     quad.slots[0] = { kind: 'hold', item: oil(2, false) }
-    transferUnload(w, quad, ANY)
+    transferUnload(w, quad, station, ANY)
     expect(station.units).toBe(23 + 40)
     station.units = 12
     station.store = 4

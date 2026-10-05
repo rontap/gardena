@@ -13,7 +13,7 @@ Where vehicles and trailers are bought and stored ([[features/vehicles]], [[item
 
 ## Use
 
-Clicking it walks the gardener to it and opens its panel: buy a Quad or Tractor and trailers, take a vehicle out onto the field, send it out on a route. A vehicle parked in the hangar is stored and does not move.
+Clicking it walks the gardener to it and opens its panel: buy a Quad, a Tractor or a trailer on **Buy**; on **Vehicles**, pick a stored vehicle and, for a Tractor, a stored trailer, then drive it out onto this hangar's pad or send it out on a route. Every hangar's panel lists every vehicle and trailer on the farm ([[features/vehicles]] Hangar). A vehicle parked in the hangar is stored and does not move.
 
 ## Connections
 

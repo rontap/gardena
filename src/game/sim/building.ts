@@ -60,7 +60,6 @@ const MILL_IN = slots('fruit', ['sugar-cane', 'olive', 'wheat', 'vanilla', 'chil
 const MILL_OUT = slots('produce', ['sugar', 'oil', 'flour']).concat(slots('other', ['extract', 'vanilla-extract', 'flakes', 'truffle-extract']))
 const INFUSE_GOODS = slots('produce', [...JAM_GOODS, 'oil']).concat(allSlots('alcohol'), slots('other', ['extract']))
 const INFUSE_REAGENTS_IN = slots('other', ['vanilla-extract', 'flakes', 'truffle-extract']).concat(slots('compostable', ['fly-agaric']))
-import { applyClaim, pageClaim } from './feature-necronomicon/necronomicon.ts'
 import {
   addStillFeed,
   bakeBreadSale,
@@ -1153,20 +1152,15 @@ export class Necronomicon extends BaseBuilding {
   ash = 0
   gold = 0
   agaric = 0
+  treeFruit = 0
+  jam = 0
+  alcohol = 0
   tool = false
+  ceo = false
   supper: SupperId[] = []
   done: PageId[] = []
   constructor(base: RectBase) {
     super({ shape: 'rect', col: base.col, row: base.row, w: NECRO_W, h: NECRO_H })
-  }
-  override accept(item: Item): number {
-    const claim = pageClaim(this, item)
-    return claim === undefined ? 0 : claim.n
-  }
-  override apply(item: Item, n: number): void {
-    const claim = pageClaim(this, item)
-    if (claim === undefined || n <= 0) return
-    applyClaim(this, claim, Math.min(n, claim.n))
   }
 }
 

@@ -281,6 +281,8 @@ export const PENALTY_FLOOR = 0.25
 
 export const PRIZE_SLOTS = 2
 
+export const CEO_ODDS = 90
+
 export const DEADLINE_DAYS: { readonly [K in DeadlineBand]: Range } = {
   short: [1, 2.25],
   normal: [1.75, 3.25],
@@ -521,6 +523,7 @@ export const CONTRACT_TUNING: ContractTuning = {
   markupPerDifficulty: MARKUP_PER_DIFFICULTY,
   prizeSlots: PRIZE_SLOTS,
   prizeBandMin: PRIZE_BAND_MIN,
+  ceoOdds: CEO_ODDS,
   conditionsPerLevel: CONDITIONS_PER_LEVEL,
   conditionsJitter: CONDITIONS_JITTER,
   conditionsMax: CONDITIONS_MAX,
@@ -824,9 +827,22 @@ function prizeFor(t: ContractTuning, stream: Spatial, day: number, o: ContractOf
   return cell
 }
 
-function withPrizes(t: ContractTuning, stream: Spatial, day: number, offers: readonly ContractOffer[]): readonly ContractOffer[] {
+const CEO_K = 37
+
+function prizeOf(t: ContractTuning, stream: Spatial, day: number, ceo: boolean, o: ContractOffer): Prize {
+  if (ceo && stream.at(day, o.slot, CEO_K) < o.difficulty / t.ceoOdds) return { kind: 'ceo' }
+  return prizeFor(t, stream, day, o)
+}
+
+function withPrizes(
+  t: ContractTuning,
+  stream: Spatial,
+  day: number,
+  ceo: boolean,
+  offers: readonly ContractOffer[],
+): readonly ContractOffer[] {
   const picked = prizeSlots(t, stream, day)
-  return offers.map((o, i) => (picked.includes(i) ? { ...o, prize: prizeFor(t, stream, day, o) } : o))
+  return offers.map((o, i) => (picked.includes(i) ? { ...o, prize: prizeOf(t, stream, day, ceo, o) } : o))
 }
 
 export function rollBoard(
@@ -834,6 +850,7 @@ export function rollBoard(
   day: number,
   slots: number,
   rep: number,
+  ceo: boolean,
   penaltyRate: number,
   t: ContractTuning,
 ): readonly ContractOffer[] {
@@ -842,14 +859,14 @@ export function rollBoard(
   const base = Array.from({ length: slots }, (_, slot) =>
     offerAt(t, stream, day, slot, slotD(t, stream, day, slot, rep), firms[slot], penaltyRate),
   )
-  return withPrizes(t, stream, day, base)
+  return withPrizes(t, stream, day, ceo, base)
 }
 
 export function rollBoardAtD(rng: Rng, D: number, slots: number, penaltyRate: number, t: ContractTuning): readonly ContractOffer[] {
   const stream = rng.stream('contract')
   const firms = shuffled(stream, D, slots)
   const base = Array.from({ length: slots }, (_, slot) => offerAt(t, stream, D, slot, D, firms[slot], penaltyRate))
-  return withPrizes(t, stream, D, base)
+  return withPrizes(t, stream, D, false, base)
 }
 
 export function varietyOf(item: Delivered): VarietyId {
@@ -907,7 +924,7 @@ export function emptyBook(): CompanyBook {
 }
 
 export function emptyContracts(): Contracts {
-  return { active: [], takenToday: [], history: [], book: emptyBook(), rep: 0, repDay: 0 }
+  return { active: [], takenToday: [], history: [], book: emptyBook(), rep: 0, repDay: 0, ceoDay: false }
 }
 
 export function startContracts(w: World): void {
@@ -972,6 +989,10 @@ function dumpFilled(w: World, a: Active): number {
 }
 
 function payPrize(w: World, prize: Exclude<Prize, { kind: 'cash' }>, cash: number): void {
+  if (prize.kind === 'ceo') {
+    w.ceo = 'received'
+    return
+  }
   if (prize.kind === 'skill-points') {
     w.grantPoints(prize.n)
     return
@@ -1072,7 +1093,7 @@ export function acceptContractBody(w: World, c: ContractId): void {
   if (!w.done.has('unlock-contracts')) return
   if (w.contracts.active.length >= w.contractCap()) return
   if (w.contracts.takenToday.includes(c)) return
-  const offer = rollBoard(w.rng, w.clock.day, w.contractSlots(), w.contracts.repDay, w.hard.penaltyRate, CONTRACT_TUNING).find(
+  const offer = rollBoard(w.rng, w.clock.day, w.contractSlots(), w.contracts.repDay, w.contracts.ceoDay, w.hard.penaltyRate, CONTRACT_TUNING).find(
     o => o.id === c,
   )
   if (offer === undefined) return

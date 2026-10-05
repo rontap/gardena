@@ -75,6 +75,9 @@ import type {
   Cargo,
   Drive,
   PadCell,
+  PadHit,
+  PadSide,
+  PadStop,
   Route,
   RouteId,
   RouteStop,
@@ -91,6 +94,9 @@ export type {
   Drive,
   HarvestSlot,
   PadCell,
+  PadHit,
+  PadSide,
+  PadStop,
   Route,
   RouteDeploy,
   RouteEnd,
@@ -635,30 +641,41 @@ export function padBuildings(w: World): PadCell[] {
   return out
 }
 
-export function padHit(w: World, at: Coord): { cell: PadCell; side: 'dropoff' | 'takeup' | 'refuel' } | undefined {
-  for (const cell of padBuildings(w)) {
-    if (onPad(padDropCells(cell), at)) return { cell, side: 'dropoff' }
-    if (onPad(padTakeCells(cell), at)) {
-      if (cell.kind === 'refuel') return { cell, side: 'refuel' }
-      return { cell, side: 'takeup' }
-    }
-  }
-  return undefined
+export function padHits(w: World, at: Coord): PadHit[] {
+  return padBuildings(w).flatMap(cell => [
+    ...(onPad(padDropCells(cell), at) ? [{ cell, side: 'dropoff' as const }] : []),
+    ...(onPad(padTakeCells(cell), at) ? [{ cell, side: cell.kind === 'refuel' ? ('refuel' as const) : ('takeup' as const) }] : []),
+  ])
 }
 
-export function padGoodsAt(w: World, at: Coord): PadGoods {
-  const hit = padHit(w, at)
+const STOP_SIDE: { readonly [K in PadStop['kind']]: PadSide } = { unload: 'dropoff', load: 'takeup', refuel: 'refuel' }
+
+export function isStopHit(s: PadStop, h: PadHit): boolean {
+  return h.side === STOP_SIDE[s.kind] && h.cell.base.col === s.building.col && h.cell.base.row === s.building.row
+}
+
+export function stopHit(w: World, s: PadStop): PadHit | undefined {
+  return padHits(w, s.at).find(h => isStopHit(s, h))
+}
+
+export function padStop(hit: PadHit, at: Coord): PadStop {
+  const tile = { col: at.col, row: at.row }
+  const building = { col: hit.cell.base.col, row: hit.cell.base.row }
+  if (hit.side === 'dropoff') return { kind: 'unload', at: tile, building, pick: ANY }
+  if (hit.side === 'takeup') return { kind: 'load', at: tile, building, pick: ANY }
+  return { kind: 'refuel', at: tile, building, wait: false }
+}
+
+export function stopGoods(w: World, s: Extract<PadStop, { kind: 'load' | 'unload' }>): PadGoods {
+  const hit = stopHit(w, s)
   if (hit === undefined) return 'all'
-  if (hit.side === 'refuel') return 'all'
-  return hit.cell.padGoods(hit.side === 'dropoff' ? 'in' : 'out')
+  return hit.cell.padGoods(s.kind === 'unload' ? 'in' : 'out')
 }
 
 export function stopAt(w: World, at: Coord): RouteStop | undefined {
   if (!w.inWorld(at)) return undefined
-  const hit = padHit(w, at)
-  if (hit !== undefined && hit.side === 'dropoff') return { kind: 'unload', at: { col: at.col, row: at.row }, pick: ANY }
-  if (hit !== undefined && hit.side === 'takeup') return { kind: 'load', at: { col: at.col, row: at.row }, pick: ANY }
-  if (hit !== undefined && hit.side === 'refuel') return { kind: 'refuel', at: { col: at.col, row: at.row }, wait: false }
+  const [hit] = padHits(w, at)
+  if (hit !== undefined) return padStop(hit, at)
   if (w.cell(at).kind === 'traffic-light') return { kind: 'wait', at: { col: at.col, row: at.row } }
   if (w.cell(at).kind === 'refuel') return undefined
   return { kind: 'goto', at: { col: at.col, row: at.row } }
@@ -717,19 +734,23 @@ export function hasCargo(w: World): boolean {
   return true
 }
 
-function padSideOfLocal(w: World): 'dropoff' | 'takeup' | undefined {
+function cellsUnder(w: World, pose: Extract<VehiclePose, { kind: 'field' }>, side: PadSide): PadCell[] {
+  return padHits(w, { col: Math.floor(pose.x), row: Math.floor(pose.y) })
+    .filter(h => h.side === side)
+    .map(h => h.cell)
+}
+
+function localOn(w: World, side: PadSide): boolean {
   const v = driverVehicle(w, w.local)
-  if (v?.pose.kind !== 'field') return undefined
-  const side = padHit(w, { col: Math.floor(v.pose.x), row: Math.floor(v.pose.y) })?.side
-  return side === 'refuel' ? undefined : side
+  return v?.pose.kind === 'field' && cellsUnder(w, v.pose, side).length > 0
 }
 
 export function onDropoffPad(w: World): boolean {
-  return padSideOfLocal(w) === 'dropoff'
+  return localOn(w, 'dropoff')
 }
 
 export function onTakeupPad(w: World): boolean {
-  return padSideOfLocal(w) === 'takeup'
+  return localOn(w, 'takeup')
 }
 
 export function machinePads(w: World): { col: number; row: number; side: 'dropoff' | 'takeup' | 'refuel'; legal: boolean }[] {
@@ -792,36 +813,35 @@ export function buyTrailerBody(w: World, at: Coord, k: TrailerKind): void {
   w.ping()
 }
 
+function rollOut(
+  w: World,
+  v: Vehicle,
+  at: Coord,
+  hitch: TrailerId | 'none',
+  driver: SeatId | 'none',
+): { x: number; y: number } | undefined {
+  if (v.pose.kind !== 'stored') return undefined
+  const origin = hangarOrigin(w, at)
+  if (origin === undefined) return undefined
+  const hangar = w.cell(origin)
+  if (hangar.kind !== 'hangar') return undefined
+  const pad = padCenter(hangar.base)
+  if (!w.inWorld({ col: Math.floor(pad.x), row: Math.floor(pad.y) })) return undefined
+  if (v.kind === 'quad' && hitch !== 'none') return undefined
+  const trailer = hitch === 'none' ? undefined : w.trailers.find(x => x.id === hitch)
+  if (hitch !== 'none' && trailer?.pose.kind !== 'stored') return undefined
+  if (v.kind === 'tractor') v.hitch = hitch
+  v.pose = { kind: 'field', x: pad.x, y: pad.y, heading: HEADING_SOUTH, speed: 0, driver }
+  if (trailer !== undefined) trailer.pose = { kind: 'attached', vehicle: v.id, heading: HEADING_SOUTH }
+  return pad
+}
+
 export function deployBody(w: World, id: VehicleId, at: Coord, hitch: TrailerId | 'none'): void {
   const v = w.vehicles.find(x => x.id === id)
-  if (v?.pose.kind !== 'stored') return
+  if (v === undefined) return
   if (driverVehicle(w, w.act.id) !== undefined) return
-  const origin = hangarOrigin(w, at)
-  if (origin === undefined) return
-  const hangar = w.cell(origin)
-  if (hangar.kind !== 'hangar') return
-  const pad = padCenter(hangar.base)
-  if (!w.inWorld({ col: Math.floor(pad.x), row: Math.floor(pad.y) })) return
-  if (v.kind === 'quad' && hitch !== 'none') return
-  let trailer: Trailer | undefined
-  if (v.kind === 'tractor') {
-    if (hitch !== 'none') {
-      trailer = w.trailers.find(x => x.id === hitch)
-      if (trailer?.pose.kind !== 'stored') return
-    }
-    v.hitch = hitch
-  }
-  v.pose = {
-    kind: 'field',
-    x: pad.x,
-    y: pad.y,
-    heading: HEADING_SOUTH,
-    speed: 0,
-    driver: w.act.id,
-  }
-  if (trailer !== undefined) {
-    trailer.pose = { kind: 'attached', vehicle: id, heading: HEADING_SOUTH }
-  }
+  const pad = rollOut(w, v, at, hitch, w.act.id)
+  if (pad === undefined) return
   w.act.drive = { throttle: 0, steer: 0 }
   w.act.queue.length = 0
   w.act.workLeft = 0
@@ -976,11 +996,7 @@ export function stopLegal(w: World, s: RouteStop): boolean {
   if (!w.inWorld(s.at)) return false
   if (s.kind === 'goto') return w.cell(s.at).kind !== 'refuel'
   if (s.kind === 'wait') return w.cell(s.at).kind === 'traffic-light'
-  if (s.kind === 'refuel') return padHit(w, s.at)?.side === 'refuel'
-  const hit = padHit(w, s.at)
-  if (hit === undefined) return false
-  if (s.kind === 'unload') return hit.side === 'dropoff'
-  return hit.side === 'takeup'
+  return stopHit(w, s) !== undefined
 }
 
 export function stripRouteStops(w: World, route: Route, drop: (s: RouteStop, i: number) => boolean): void {
@@ -1016,12 +1032,12 @@ export function stripStops(w: World, drop: (s: RouteStop) => boolean): void {
 }
 
 export function stripPadStops(w: World, cell: PadCell): void {
-  const pads = [...padDropCells(cell), ...padTakeCells(cell)]
   stripStops(
     w,
     s =>
       (s.kind === 'load' || s.kind === 'unload' || s.kind === 'refuel') &&
-      pads.some(p => p.col === s.at.col && p.row === s.at.row),
+      s.building.col === cell.base.col &&
+      s.building.row === cell.base.row,
   )
 }
 
@@ -1223,23 +1239,11 @@ export function routeBody(w: World, cmd: Extract<Cmd, { a: typeof Act.route }>):
   }
   if (cmd.k === 'automate') {
     const v = w.vehicles.find(x => x.id === cmd.v)
-    if (v?.pose.kind !== 'stored' || v.route === 'none') return
-    const route = w.routeById(v.route)
+    if (v === undefined) return
+    const route = w.routeById(cmd.r)
     if (!(route?.stops.length)) return
-    const origin = hangarOrigin(w, { col: cmd.c[0], row: cmd.c[1] })
-    if (origin === undefined) return
-    const hangar = w.cell(origin)
-    if (hangar.kind !== 'hangar') return
-    const pad = padCenter(hangar.base)
-    if (!w.inWorld({ col: Math.floor(pad.x), row: Math.floor(pad.y) })) return
-    v.pose = {
-      kind: 'field',
-      x: pad.x,
-      y: pad.y,
-      heading: HEADING_SOUTH,
-      speed: 0,
-      driver: 'none',
-    }
+    if (rollOut(w, v, { col: cmd.c[0], row: cmd.c[1] }, cmd.hitch, 'none') === undefined) return
+    v.route = route.id
     v.cursor = 0
     v.running = true
     v.dwell = 0
@@ -1494,12 +1498,9 @@ export function tickVehicles(w: World, dt: number): void {
   })
 }
 
-export function transferLoad(w: World, v: Vehicle, pick: Pick): void {
-  if (v.pose.kind !== 'field') return
-  const hit = padHit(w, { col: Math.floor(v.pose.x), row: Math.floor(v.pose.y) })
+export function transferLoad(w: World, v: Vehicle, src: PadCell, pick: Pick): void {
   const load = vehicleCargo(v, w.trailers)
-  if (hit?.side !== 'takeup' || load === undefined) return
-  const src = hit.cell
+  if (load === undefined) return
   const at = { col: src.base.col, row: src.base.row }
   const seeds = src.kind === 'silo-seed' ? src.levels() : []
   const additives = src.kind === 'silo-spray' ? src.levels() : []
@@ -1508,13 +1509,16 @@ export function transferLoad(w: World, v: Vehicle, pick: Pick): void {
   restockAdditivesBody(w, at, additives)
 }
 
-export function transferUnload(w: World, v: Vehicle, pick: Pick): void {
-  if (v.pose.kind !== 'field') return
-  const hit = padHit(w, { col: Math.floor(v.pose.x), row: Math.floor(v.pose.y) })
+export function transferUnload(w: World, v: Vehicle, dest: PadCell, pick: Pick): void {
   const load = vehicleCargo(v, w.trailers)
-  if (hit?.side !== 'dropoff' || load === undefined) return
-  if (hit.cell.kind === 'warehouse') sellCargo(w, load, pick)
-  else dumpCargo(load, hit.cell, pick)
+  if (load === undefined) return
+  if (dest.kind === 'warehouse') sellCargo(w, load, pick)
+  else dumpCargo(load, dest, pick)
+}
+
+function unloadable(w: World, load: Cargo, dest: PadCell): boolean {
+  if (dest.kind === 'warehouse') return cargoSome(load, item => consignUnits(w, item) > 0)
+  return canDumpCargo(load, dest, ANY)
 }
 
 function sellCargo(w: World, cargo: Cargo, pick: Pick): void {
@@ -1529,20 +1533,22 @@ function sellCargo(w: World, cargo: Cargo, pick: Pick): void {
 export function loadBody(w: World): void {
   const v = driverVehicle(w, w.act.id)
   if (v?.pose.kind !== 'field' || v.pose.speed !== 0) return
-  const hit = padHit(w, { col: Math.floor(v.pose.x), row: Math.floor(v.pose.y) })
   const load = cargo(w)
-  if (hit?.side !== 'takeup' || load === undefined) return
-  transferLoad(w, v, ANY)
+  if (load === undefined) return
+  const src = cellsUnder(w, v.pose, 'takeup').find(c => canPull(c, load, w.drops, ANY))
+  if (src === undefined) return
+  transferLoad(w, v, src, ANY)
   w.ping()
 }
 
 export function unloadBody(w: World): void {
   const v = driverVehicle(w, w.act.id)
   if (v?.pose.kind !== 'field' || v.pose.speed !== 0) return
-  const hit = padHit(w, { col: Math.floor(v.pose.x), row: Math.floor(v.pose.y) })
   const load = cargo(w)
-  if (hit?.side !== 'dropoff' || load === undefined) return
-  transferUnload(w, v, ANY)
+  if (load === undefined) return
+  const dest = cellsUnder(w, v.pose, 'dropoff').find(c => unloadable(w, load, c))
+  if (dest === undefined) return
+  transferUnload(w, v, dest, ANY)
   w.ping()
 }
 
@@ -1552,9 +1558,7 @@ export function loadWould(w: World): boolean {
   const v = driverVehicle(w, w.act.id)
   if (v?.pose.kind !== 'field') return false
   if (v.pose.speed !== 0) return false
-  const hit = padHit(w, { col: Math.floor(v.pose.x), row: Math.floor(v.pose.y) })
-  if (hit?.side !== 'takeup') return false
-  return canPull(hit.cell, load, w.drops, ANY)
+  return cellsUnder(w, v.pose, 'takeup').some(c => canPull(c, load, w.drops, ANY))
 }
 
 export function unloadWould(w: World): boolean {
@@ -1563,17 +1567,10 @@ export function unloadWould(w: World): boolean {
   const v = driverVehicle(w, w.act.id)
   if (v?.pose.kind !== 'field') return false
   if (v.pose.speed !== 0) return false
-  const hit = padHit(w, { col: Math.floor(v.pose.x), row: Math.floor(v.pose.y) })
-  if (hit?.side !== 'dropoff') return false
-  if (hit.cell.kind === 'warehouse') return cargoSome(load, item => consignUnits(w, item) > 0)
-  return canDumpCargo(load, hit.cell, ANY)
+  return cellsUnder(w, v.pose, 'dropoff').some(c => unloadable(w, load, c))
 }
 
-export function transferRefuel(w: World, v: Vehicle): void {
-  if (v.pose.kind !== 'field') return
-  const hit = padHit(w, { col: Math.floor(v.pose.x), row: Math.floor(v.pose.y) })
-  if (hit?.side !== 'refuel' || hit.cell.kind !== 'refuel') return
-  const station = hit.cell
+export function transferRefuel(w: World, v: Vehicle, station: Extract<PadCell, { kind: 'refuel' }>): void {
   const room = (1 - v.fuel) * FUEL_LITERS
   const take = station.store < room ? station.store : room
   if (take > 0) {
@@ -1615,7 +1612,8 @@ export function tickDispatch(w: World, dt: number): void {
         v.dwell = DISPATCH_DWELL
         return
       }
-      transferRefuel(w, v)
+      const hit = stopHit(w, stop)
+      if (hit?.cell.kind === 'refuel') transferRefuel(w, v, hit.cell)
       if (!stop.wait || v.fuel === 1) advanceRoute(w, v, route)
       else v.dwell = -1
       return
@@ -1627,8 +1625,9 @@ export function tickDispatch(w: World, dt: number): void {
     v.dwell -= dt
     if (v.dwell > 0) return
     v.dwell = 0
-    if (stop.kind === 'load') transferLoad(w, v, stop.pick)
-    else transferUnload(w, v, stop.pick)
+    const hit = stopHit(w, stop)
+    if (hit !== undefined && stop.kind === 'load') transferLoad(w, v, hit.cell, stop.pick)
+    if (hit !== undefined && stop.kind === 'unload') transferUnload(w, v, hit.cell, stop.pick)
     advanceRoute(w, v, route)
   })
   for (const at of w.sensors.values()) {

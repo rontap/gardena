@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { paraglideVitePlugin } from '@inlang/paraglide-js'
 
 export default defineConfig({
+  base: './',
   plugins: [
     react(),
     tailwindcss(),

@@ -11,10 +11,16 @@ export type Drive = { throttle: -1 | 0 | 1; steer: -1 | 0 | 1 }
 
 export type RouteStop =
   | { kind: 'goto'; at: Coord }
-  | { kind: 'unload'; at: Coord; pick: Pick }
-  | { kind: 'load'; at: Coord; pick: Pick }
+  | { kind: 'unload'; at: Coord; building: Coord; pick: Pick }
+  | { kind: 'load'; at: Coord; building: Coord; pick: Pick }
   | { kind: 'wait'; at: Coord }
-  | { kind: 'refuel'; at: Coord; wait: boolean }
+  | { kind: 'refuel'; at: Coord; building: Coord; wait: boolean }
+
+export type PadStop = Extract<RouteStop, { building: Coord }>
+
+export type PadSide = 'dropoff' | 'takeup' | 'refuel'
+
+export type PadHit = { cell: PadCell; side: PadSide }
 
 export type RouteDeploy =
   | { kind: 'quad' }

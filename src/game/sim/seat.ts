@@ -1,4 +1,6 @@
 import { STARTER_FRUIT, STARTER_FRUIT_N, STARTER_TREE_GRAFTS, STARTER_VARIETY_PACKS, VARIETY, type VarietyId } from '../defs/varieties.ts'
+import { CROPS } from '../defs/crops.ts'
+import { JAM_SALE } from '../defs/items.ts'
 import { TREE_IDS, type AnnualId } from './ids.ts'
 import { Actor } from './actor.ts'
 import { DOOR } from './building.ts'
@@ -79,6 +81,26 @@ export function treeSuite(): Item[] {
       freshness: 1,
       cut: false,
     })),
+  ]
+}
+
+export function produceSuite(): Item[] {
+  const fruit = (crop: 'carrot' | 'tomato', variety: VarietyId, count: number): Item => ({
+    kind: 'fruit',
+    crop,
+    variety,
+    quality: 0,
+    count,
+    unitSale: CROPS[crop].sale,
+    freshness: 1,
+    cut: false,
+  })
+  return [
+    fruit('carrot', 'base', 15),
+    { kind: 'jam', crop: 'apricot', variety: 'base', quality: 0, count: 10, unitSale: JAM_SALE.apricot, infused: false },
+    fruit('tomato', 'san-marzano', 15),
+    fruit('tomato', 'base', 5),
+    fruit('tomato', 'green-zebra', 5),
   ]
 }
 

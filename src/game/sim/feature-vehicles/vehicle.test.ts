@@ -46,7 +46,7 @@ import { dest } from '../queue.ts'
 import { DT_MAX, World } from '../world.ts'
 import { HAPPY_START } from '../../defs/crops.ts'
 import { ADDITIVE_BASE, PAD, Refuel, SILO_BASE, Tree, WAREHOUSE_BASE, warehousePads } from '../building.ts'
-import { boomHits, dropoffPad, emptyVehicleSlots, hangarPad, hitchP, kindVMax, makeQuad, padCenter, seekSpeed, siloPad, stopXY, surfaceMul, takeupPad, trailerUsed, transferRefuel, transferUnload } from './vehicle.ts'
+import { boomHits, dropoffPad, emptyVehicleSlots, hangarPad, hitchP, kindVMax, makeQuad, padCenter, seekSpeed, siloPad, stopXY, surfaceMul, takeupPad, trailerRear, trailerUsed, transferRefuel, transferUnload, type PadCell } from './vehicle.ts'
 import { ANY, PICK_TYPES, goodsOf, narrowGood, narrowType, narrowVariety, padGoodsOf, padTypesOf, pickTakes, sampleItem, typeOf, goodOf, varietiesOf, type PadGoods } from './pick.ts'
 import { VARIETIES } from '../../defs/varieties.ts'
 import { SPIRIT_KINDS, STILL_CROPS } from '../ids.ts'
@@ -67,6 +67,15 @@ function farm(): World {
   w.buy('buy-hangar')
   w.confirmPlace(AT)
   return w
+}
+
+function goodsAt(w: World, at: { col: number; row: number }): PadGoods {
+  const s = w.stopAt(at)
+  return s?.kind === 'load' || s?.kind === 'unload' ? w.stopGoods(s) : 'all'
+}
+
+function padAt(w: World, at: { col: number; row: number }): PadCell {
+  return w.padHits(at)[0].cell
 }
 
 function digest(w: World) {
@@ -509,13 +518,16 @@ function parkSwap(w: World) {
 
 function aimBoom(w: World, at: { col: number; row: number }) {
   const v = fieldTractor(w)
-  v.pose.heading = Math.PI / 2
-  v.pose.x = 11.5
-  v.pose.y = 16.5
+  const south = Math.PI / 2
+  const hitch = hitchP(11.5, 16.5, south)
+  const rear = trailerRear(hitch, south)
+  v.pose.heading = south
+  v.pose.x = 11.5 + hitch.x - rear.x
+  v.pose.y = 16.5 + hitch.y - rear.y
   v.pose.speed = TRACTOR_VMAX
   const t = attachedTrailer(w)
-  t.pose.heading = Math.PI / 2
-  const p = hitchP(v.pose.x, v.pose.y, v.pose.heading)
+  t.pose.heading = south
+  const p = trailerRear(hitchP(v.pose.x, v.pose.y, v.pose.heading), t.pose.heading)
   const hits = boomHits(p, t.pose.heading, v.boom, c => w.inWorld(c))
   if (!hits.some(h => h.col === at.col && h.row === at.row)) throw new Error('boom cell')
   w.drive(1, 0)
@@ -942,7 +954,7 @@ describe('vehicles II', () => {
     })
     const labels = (pad: PadGoods): string[] | 'all' =>
       pad === 'all' ? 'all' : pad.map(g => `${g.type}:${g.good}`).sort()
-    const goods = (at: { col: number; row: number }) => labels(w.padGoodsAt(at))
+    const goods = (at: { col: number; row: number }) => labels(goodsAt(w,at))
     const seed = w.seedSilos[0]
     const spray = w.spraySilos[0]
     const produce = w.produceSilos[0]
@@ -1007,7 +1019,7 @@ describe('vehicles II', () => {
     expect(permit({ a: Act.route, t: 0, p: 1, k: 'create' })).toBe(true)
     expect(permit({ a: Act.route, t: 0, p: 1, k: 'deploy', r: 1 })).toBe(true)
     expect(permit({ a: Act.route, t: 0, p: 1, k: 'recall', v: 1 })).toBe(true)
-    expect(permit({ a: Act.route, t: 0, p: 1, k: 'automate', v: 1, c: [10, 12] })).toBe(true)
+    expect(permit({ a: Act.route, t: 0, p: 1, k: 'automate', v: 1, c: [10, 12], r: 1, hitch: 'none' })).toBe(true)
     const locked = new World(1)
     locked.buy('buy-hangar')
     locked.confirmPlace(AT)
@@ -1051,7 +1063,7 @@ describe('vehicles II', () => {
     expect(auto.pose.kind).toBe('stored')
     expect(auto.running).toBe(false)
     expect(auto.route).toBe(1)
-    w.automate(1, AT)
+    w.automate(1, AT, 1, 'none')
     expect(auto.pose.kind).toBe('field')
     expect(auto.running).toBe(true)
     expect(auto.cursor).toBe(0)
@@ -1146,26 +1158,26 @@ describe('vehicles II', () => {
     const chestAt = { col: 16, row: 12 }
     w.confirmPlace(chestAt)
     const drop = { col: 16, row: 11 }
-    expect(w.stopAt(drop)).toEqual({ kind: 'unload', at: drop, pick: ANY })
-    expect(w.padGoodsAt(drop)).toBe('all')
-    expect(padTypesOf(w.padGoodsAt({ col: SILO_BASE.col, row: SILO_BASE.row - 1 }))).toEqual(['seed'])
+    expect(w.stopAt(drop)).toEqual({ kind: 'unload', at: drop, building: chestAt, pick: ANY })
+    expect(goodsAt(w,drop)).toBe('all')
+    expect(padTypesOf(goodsAt(w,{ col: SILO_BASE.col, row: SILO_BASE.row - 1 }))).toEqual(['seed'])
     const stillAt = { col: 20, row: 18 }
     w.buy('buy-still')
     w.confirmPlace(stillAt)
-    const stillOut = w.padGoodsAt({ col: 20, row: 19 })
+    const stillOut = goodsAt(w,{ col: 20, row: 19 })
     expect(padTypesOf(stillOut)).toEqual(['alcohol', 'other'])
     expect(padGoodsOf(stillOut, 'alcohol')).toEqual(SPIRIT_KINDS)
     expect(padGoodsOf(stillOut, 'other')).toEqual(['weed-spray'])
-    expect(padTypesOf(w.padGoodsAt({ col: 20, row: 17 }))).toEqual(['fruit', 'compostable'])
-    expect(padGoodsOf(w.padGoodsAt({ col: 20, row: 17 }), 'fruit')).toEqual(STILL_CROPS)
-    expect(padGoodsOf(w.padGoodsAt({ col: 20, row: 17 }), 'compostable')).toEqual(['rotten'])
+    expect(padTypesOf(goodsAt(w,{ col: 20, row: 17 }))).toEqual(['fruit', 'compostable'])
+    expect(padGoodsOf(goodsAt(w,{ col: 20, row: 17 }), 'fruit')).toEqual(STILL_CROPS)
+    expect(padGoodsOf(goodsAt(w,{ col: 20, row: 17 }), 'compostable')).toEqual(['rotten'])
     w.buyVehicle(AT, 'quad')
     const v = w.vehicles[0]
     if (v.kind !== 'quad') return
     v.slots[0] = { kind: 'hold', item: { ...marzano } }
     v.slots[1] = { kind: 'hold', item: { ...carrot } }
     v.pose = { kind: 'field', x: drop.col + 0.5, y: drop.row + 0.5, heading: 0, speed: 0, driver: 'none' }
-    transferUnload(w, v, narrowGood('fruit', 'tomato'))
+    transferUnload(w, v, padAt(w, drop), narrowGood('fruit', 'tomato'))
     const chest = w.cell(chestAt)
     expect(chest.kind).toBe('chest')
     if (chest.kind !== 'chest') return
@@ -1273,7 +1285,7 @@ describe('vehicles II', () => {
     w.buy('buy-chest')
     w.confirmPlace(millAt)
     w.createRoute()
-    w.addStop(2, { kind: 'unload', at: { col: 16, row: 11 }, pick: ANY })
+    w.addStop(2, { kind: 'unload', at: { col: 16, row: 11 }, building: millAt, pick: ANY })
     v.route = 2
     v.cursor = 0
     if (v.kind !== 'quad') return
@@ -1294,6 +1306,45 @@ describe('vehicles II', () => {
   })
 })
 
+describe('vehicles.stop-building', () => {
+  test('vehicles.stop-building', () => {
+    const w = farm()
+    const north = { col: 16, row: 12 }
+    const south = { col: 16, row: 14 }
+    const tile = { col: 16, row: 13 }
+    w.buy('buy-chest')
+    w.confirmPlace(north)
+    w.buy('buy-chest')
+    w.confirmPlace(south)
+    expect(w.padHits(tile).map(h => [h.cell.base.row, h.side])).toEqual([[12, 'takeup'], [14, 'dropoff']])
+    expect(w.stopAt(tile)).toEqual({ kind: 'load', at: tile, building: north, pick: ANY })
+    w.addStop(1, { kind: 'unload', at: tile, building: south, pick: ANY })
+    w.buyVehicle(AT, 'quad')
+    const v = w.vehicles[0]
+    if (v.kind !== 'quad') throw new Error('quad')
+    v.slots[0] = {
+      kind: 'hold',
+      item: { kind: 'fruit', crop: 'carrot', variety: 'base', quality: 0, count: 1, unitSale: 4, freshness: 1, cut: false },
+    }
+    v.pose = { kind: 'field', x: tile.col + 0.5, y: tile.row + 0.5, heading: 0, speed: 0, driver: 'none' }
+    v.route = 1
+    v.cursor = 0
+    v.running = true
+    for (let i = 0; i <= DISPATCH_DWELL / DT_MAX + 1; i++) w.tick(DT_MAX)
+    const n = w.cell(north)
+    const s = w.cell(south)
+    if (n.kind !== 'chest' || s.kind !== 'chest') throw new Error('chest')
+    expect(n.slots.some(x => x.kind === 'hold')).toBe(false)
+    expect(s.slots.some(x => x.kind === 'hold')).toBe(true)
+    w.armDelete()
+    w.deleteBuilding(north)
+    expect(w.routes[0].stops).toHaveLength(1)
+    w.armDelete()
+    w.deleteBuilding(south)
+    expect(w.routes[0].stops).toHaveLength(0)
+  })
+})
+
 describe('vehicles.refuel', () => {
   test('vehicles.refuel', () => {
     const w = new World(1)
@@ -1303,13 +1354,13 @@ describe('vehicles.refuel', () => {
     const station = new Refuel({ shape: 'rect', col: at.col, row: at.row, w: 1, h: 1 })
     w.setCell(at, station)
     expect(w.stopAt(at)).toBeUndefined()
-    expect(w.stopAt(south)).toEqual({ kind: 'refuel', at: south, wait: false })
+    expect(w.stopAt(south)).toEqual({ kind: 'refuel', at: south, building: at, wait: false })
     w.addStop(1, { kind: 'goto', at })
     expect(w.routes[0].stops).toHaveLength(0)
     const far = { col: 24, row: 16 }
     w.addStop(1, { kind: 'goto', at: far })
     w.moveStop(1, 0, w.stopAt(south)!)
-    expect(w.routes[0].stops[0]).toEqual({ kind: 'refuel', at: south, wait: false })
+    expect(w.routes[0].stops[0]).toEqual({ kind: 'refuel', at: south, building: at, wait: false })
     w.addStop(1, { kind: 'goto', at: far })
     const pose = { kind: 'field' as const, x: south.col + 0.5, y: south.row + 0.5, heading: 0, speed: 0, driver: 'none' as const }
     const first = makeQuad(1, 0, emptyVehicleSlots(), pose)
@@ -1342,7 +1393,7 @@ describe('vehicles.refuel', () => {
     second.running = false
     station.store = 0
     station.buy = false
-    w.routes[0].stops[0] = { kind: 'refuel', at: south, wait: true }
+    w.routes[0].stops[0] = { kind: 'refuel', at: south, building: at, wait: true }
     w.tick(DT_MAX)
     for (let i = 0; i < DISPATCH_DWELL / DT_MAX; i++) w.tick(DT_MAX)
     expect(first.fuel).toBeCloseTo(0.2)
@@ -1366,7 +1417,7 @@ describe('vehicles.refuel', () => {
     parked.route = 1
     parked.cursor = 0
     parked.running = true
-    w.routes[0].stops[0] = { kind: 'refuel', at: south, wait: false }
+    w.routes[0].stops[0] = { kind: 'refuel', at: south, building: at, wait: false }
     w.vehicles.push(parked)
     const x = parked.pose.kind === 'field' ? parked.pose.x : 0
     for (let i = 0; i < 20; i++) w.tick(DT_MAX)
@@ -1397,7 +1448,7 @@ describe('vehicles.liters', () => {
     tank.fuel = 0
     tank.pose = { kind: 'field', x: south.col + 0.5, y: south.row + 0.5, heading: 0, speed: 0, driver: 'none' }
     const before = w.money
-    transferRefuel(w, tank)
+    transferRefuel(w, tank, station)
     const bought = FUEL_LITERS - 10
     expect(w.money).toBeCloseTo(before - bought * perLiter)
     expect(tank.fuel).toBe(1)
@@ -1406,11 +1457,11 @@ describe('vehicles.liters', () => {
     station.store = 0
     station.buy = true
     w.money = 10 * perLiter - 0.01
-    transferRefuel(w, tank)
+    transferRefuel(w, tank, station)
     expect(tank.fuel).toBeCloseTo(1 - 10 / FUEL_LITERS)
     expect(w.money).toBeCloseTo(10 * perLiter - 0.01)
     w.money = 10 * perLiter
-    transferRefuel(w, tank)
+    transferRefuel(w, tank, station)
     expect(tank.fuel).toBe(1)
     expect(w.money).toBeCloseTo(0)
   })

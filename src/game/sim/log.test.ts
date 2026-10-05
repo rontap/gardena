@@ -81,7 +81,7 @@ describe('0.9 log', () => {
       { a: Act.route, t: 59, p: 0, k: 'rename', r: 1, n: 'Loop' },
       { a: Act.route, t: 60, p: 0, k: 'deploy', r: 1 },
       { a: Act.route, t: 60, p: 0, k: 'recall', v: 1 },
-      { a: Act.route, t: 61, p: 0, k: 'automate', v: 1, c: [10, 12] },
+      { a: Act.route, t: 61, p: 0, k: 'automate', v: 1, c: [10, 12], r: 1, hitch: 'none' },
     ]
     cmds.forEach(cmd => {
       expect(JSON.parse(JSON.stringify(cmd))).toEqual(cmd)

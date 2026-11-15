@@ -1,4 +1,5 @@
 import { VARIETIES, type VarietyId } from '../../defs/varieties.ts'
+import type { FeatureFlag } from '../../defs/rules.ts'
 import { CROP_OF_CASK, CROP_OF_SPIRIT } from '../ids.ts'
 import type { AnnualId, CaskId, CropId, GrownCrop, JamCrop, JamId, SpiritKind } from '../ids.ts'
 import type { Item } from '../item.ts'
@@ -15,6 +16,7 @@ export type PickGood =
   | 'flour'
   | 'extract'
   | 'bread'
+  | 'honey'
   | 'wood'
   | 'ash'
   | 'weed'
@@ -74,7 +76,7 @@ const JAM_CROPS: readonly JamCrop[] = ['apricot', 'grape', 'raspberry', 'cherry'
 const GOODS: { readonly [K in PickType]: readonly PickGood[] } = {
   seed: CROPS_ALL,
   fruit: CROPS_ALL.filter((c): c is GrownCrop => c !== 'grass'),
-  produce: [...JAM_CROPS.map((c): JamId => `jam-${c}`), 'sugar', 'oil', 'flour', 'bread'],
+  produce: [...JAM_CROPS.map((c): JamId => `jam-${c}`), 'sugar', 'oil', 'flour', 'bread', 'honey'],
   alcohol: ['vodka', 'beer', 'brandy', 'mixed', 'wine', 'cider'],
   compostable: ['wood', 'ash', 'weed', 'grass', 'dead', 'rotten', 'fly-agaric', 'truffle'],
   tool: ['shovel', 'pickaxe', 'axe', 'container'],
@@ -85,7 +87,7 @@ export function typeOf(item: Item): PickType {
   const k = item.kind
   if (k === 'seeds' || k === 'tree-seed' || k === 'graft') return 'seed'
   if (k === 'fruit') return 'fruit'
-  if (k === 'jam' || k === 'oil' || k === 'flour' || k === 'bread' || k === 'sugar') {
+  if (k === 'jam' || k === 'oil' || k === 'flour' || k === 'bread' || k === 'sugar' || k === 'honey') {
     return 'produce'
   }
   if (k === 'spirit' || k === 'cask') return 'alcohol'
@@ -131,6 +133,10 @@ export function varietyOf(item: Item): VarietyId | 'none' {
 
 export function goodsOf(type: PickType): readonly PickGood[] {
   return GOODS[type]
+}
+
+export function pickShown(good: PickGood, flags: ReadonlySet<FeatureFlag>): boolean {
+  return good !== 'honey' || flags.has('DLC_BnB')
 }
 
 export type PickSlot = { type: PickType; good: PickGood }
@@ -221,6 +227,7 @@ const FLAT = {
   flour: { kind: 'flour', quality: 0.5, count: 1, unitSale: 1 },
   extract: { kind: 'extract', liters: 1, capacityLiters: 1, infused: false },
   bread: { kind: 'bread', quality: 0.5, count: 1, unitSale: 1 },
+  honey: { kind: 'honey', count: 1 },
   wood: { kind: 'wood', count: 1 },
   ash: { kind: 'ash', count: 1 },
   weed: { kind: 'weed', count: 1 },

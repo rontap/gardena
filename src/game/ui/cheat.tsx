@@ -47,6 +47,7 @@ export function Cheat({ world, onClose }: { world: World; onClose: () => void })
         <Row label={m.hud_cheat_produce()} onClick={() => world.cheatProduce()} />
         <Row label={m.hud_cheat_study({ n: 30 })} onClick={() => world.cheatStudy()} />
         <Row label={m.hud_cheat_tree_suite()} onClick={() => world.cheatTrees()} />
+        <Row label={m.hud_cheat_contract_items()} onClick={() => world.cheatContractItems()} />
         <Row label={m.hud_cheat_pages()} selected={world.cheatPages} onClick={() => world.toggleCheatPages()} />
         <Row label={m.hud_cheat_crash()} onClick={() => setCrash(true)} />
         <div className="grid grid-cols-2 gap-1.5">

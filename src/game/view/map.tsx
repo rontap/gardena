@@ -10,6 +10,8 @@ import { aoe, edgeKey, vertsOf, type Edge, type Vertex } from '../sim/pipe.ts'
 import type { WireEnd } from '../sim/sensor.ts'
 import type { PromptHit } from '../sim/prompt.ts'
 import { furnaceCoveringCells } from '../sim/feature-machines/machine.ts'
+import { hiveSquare } from '../sim/feature-bees/bees.ts'
+import { HIVE_REACH } from '../defs/bees.ts'
 import { dest } from '../sim/queue.ts'
 import type { ExpandFace, Place, World } from '../sim/world.ts'
 import { Chrome, Coin } from '../ui/frame.tsx'
@@ -249,6 +251,9 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
   const hoverFoot = strokeFoot(world, strokeCell, place)
   const hoverOutline = footOutline(hoverFoot)
   const coverOutline = footOutline(coverFoot(world, strokeCell, place))
+  const hive = hiveFoot(world, strokeCell, place)
+  const hiveReachOutline = footOutline(hive.reach)
+  const hiveBlockOutline = footOutline(hive.block)
   const neighbourWatch =
     strokeCell !== undefined && place.kind === 'none' && world.inWorld(strokeCell)
       ? world.neighbourWatch(strokeCell)
@@ -698,6 +703,44 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
             />
           </svg>
         )}
+        {hiveBlockOutline !== undefined && (
+          <svg
+            className="pointer-events-none absolute overflow-visible"
+            width={hiveBlockOutline.w}
+            height={hiveBlockOutline.h}
+            style={{ left: hiveBlockOutline.x, top: hiveBlockOutline.y }}
+          >
+            <path
+              data-hive-block=""
+              d={hiveBlockOutline.d}
+              fill="none"
+              stroke={STAT_COLOR.red}
+              strokeWidth={2}
+              strokeDasharray="6 6"
+              strokeLinejoin="miter"
+              shapeRendering="crispEdges"
+            />
+          </svg>
+        )}
+        {hiveReachOutline !== undefined && (
+          <svg
+            className="pointer-events-none absolute overflow-visible"
+            width={hiveReachOutline.w}
+            height={hiveReachOutline.h}
+            style={{ left: hiveReachOutline.x, top: hiveReachOutline.y }}
+          >
+            <path
+              data-hive-reach=""
+              d={hiveReachOutline.d}
+              fill={STAT_COLOR.green}
+              fillOpacity={0.18}
+              stroke={STAT_COLOR.green}
+              strokeWidth={2}
+              strokeLinejoin="miter"
+              shapeRendering="crispEdges"
+            />
+          </svg>
+        )}
         {neighbourOutline !== undefined && neighbourWatch !== undefined && (
           <svg
             className="pointer-events-none absolute overflow-visible"
@@ -1062,6 +1105,21 @@ function coverFoot(
   const cell = world.cell(stroke)
   if (cell.kind !== 'furnace') return []
   return furnaceCoveringCells(cell.base).filter(c => world.inWorld(c))
+}
+
+function hiveFoot(
+  world: World,
+  stroke: { col: number; row: number } | undefined,
+  place: Place,
+): { reach: { col: number; row: number }[]; block: { col: number; row: number }[] } {
+  if (stroke === undefined || !world.inWorld(stroke)) return { reach: [], block: [] }
+  const placing = place.kind === 'sku' && place.id === 'buy-beehive'
+  const hovering = place.kind === 'none' && world.cell(stroke).kind === 'beehive'
+  if (!placing && !hovering) return { reach: [], block: [] }
+  return {
+    reach: hiveSquare(stroke, HIVE_REACH).filter(c => world.inWorld(c)),
+    block: hiveSquare(stroke, HIVE_REACH * 2).filter(c => world.inWorld(c)),
+  }
 }
 
 function strokeFoot(

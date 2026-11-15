@@ -30,6 +30,8 @@ import { Fruits, is } from '../../defs/contracts.ts'
 import { fruitStack, mergeInto, type Countable, type Item } from '../item.ts'
 import { statsOf, type Modifier, type Stats } from '../modifiers.ts'
 import { extractBurrow } from '../feature-burrow/burrow.ts'
+import { nearHive } from '../feature-bees/bees.ts'
+import { HIVE_VAR_BONUS } from '../../defs/bees.ts'
 import { goodness } from '../noise.ts'
 import { Plant, Turf, type Doom } from '../plant.ts'
 import { bare, isPlot, isTilled, type Cell, type Plot } from '../plot.ts'
@@ -176,12 +178,14 @@ export function hasCrossbreed(w: World, at: Coord, crop: CropId, variety: Variet
 export function upgradeVariety(w: World, at: Coord, p: Plant): boolean {
   const next = nextVariety(p.crop, p.variety)
   if (next === undefined) return false
-  const chance = varietyChance(
-    p.quality,
-    experiencedTier(p.crop, id => w.skillTier(id)) > 0,
-    hasCrossbreed(w, at, p.crop, p.variety),
-    w.familiarity[p.crop],
-  )
+  const bees = w.flags.has('DLC_BnB')
+  const chance =
+    varietyChance(
+      p.quality,
+      experiencedTier(p.crop, id => w.skillTier(id)) > 0,
+      !bees && hasCrossbreed(w, at, p.crop, p.variety),
+      w.familiarity[p.crop],
+    ) + (bees && nearHive(w, at) ? HIVE_VAR_BONUS : 0)
   const u = w.rng.stream('variety').at(at.col, at.row, w.clock.day, Math.round(p.quality * 10000))
   if (u >= chance) return false
   p.variety = next

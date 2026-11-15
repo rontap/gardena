@@ -11,6 +11,7 @@ import {
   narrowVariety,
   padGoodsOf,
   padTypesOf,
+  pickShown,
   sampleItem,
   typeIcon,
   varietiesOf,
@@ -50,12 +51,13 @@ const ANY_TYPE_NAME: { readonly [K in PickType]: () => string } = {
   other: () => m.vehicles_any_other(),
 }
 
-const GOOD_NAME: { readonly [K in 'sugar' | 'oil' | 'flour' | 'extract' | 'bread' | 'wood' | 'ash' | 'weed' | 'grass' | 'dead' | 'rotten' | 'fly-agaric' | 'shovel' | 'pickaxe' | 'axe' | 'container' | 'vanilla-extract' | 'flakes' | 'treasure' | 'fertilizer' | 'compost' | 'weed-spray']: () => string } = {
+const GOOD_NAME: { readonly [K in 'sugar' | 'oil' | 'flour' | 'extract' | 'bread' | 'honey' | 'wood' | 'ash' | 'weed' | 'grass' | 'dead' | 'rotten' | 'fly-agaric' | 'shovel' | 'pickaxe' | 'axe' | 'container' | 'vanilla-extract' | 'flakes' | 'treasure' | 'fertilizer' | 'compost' | 'weed-spray']: () => string } = {
   sugar: () => m.names_item_sugar(),
   oil: () => m.names_item_oil(),
   flour: () => m.names_item_flour(),
   extract: () => m.names_item_extract(),
   bread: () => m.names_item_bread(),
+  honey: () => m.names_item_honey(),
   wood: () => m.names_item_wood(),
   ash: () => m.names_item_ash(),
   weed: () => m.names_item_weed(),
@@ -111,6 +113,7 @@ const PAD_NAME: { readonly [K in PadCell['kind']]: () => string } = {
   refuel: () => m.names_building_refuel(),
   'weather-station': () => m.names_sensor_weather(),
   barrel: () => m.names_building_barrel(),
+  beehive: () => m.names_building_beehive(),
   postbox: () => m.names_building_postbox(),
 }
 
@@ -472,7 +475,7 @@ function PickRow({
   const types = padTypesOf(pad)
   const oneType = types.length === 1
   const type = pick.step === 'any' ? (oneType ? types[0] : 'any') : pick.type
-  const goods = type === 'any' ? [] : padGoodsOf(pad, type)
+  const goods = type === 'any' ? [] : padGoodsOf(pad, type).filter(g => pickShown(g, world.flags))
   const oneGood = goods.length === 1
   const good = pick.step === 'any' || pick.step === 'type' ? (oneGood ? goods[0] : 'any') : pick.good
   const varieties = type === 'any' || good === 'any' ? [] : varietiesOf(type, good)

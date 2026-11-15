@@ -42,6 +42,7 @@ export type NoticeKind =
   | 'research-done'
   | 'points'
   | 'expansion'
+  | 'hives'
   | 'water-low'
   | 'weed'
 
@@ -70,6 +71,7 @@ export const NOTICE_ORDER: readonly NoticeKind[] = [
   'necronomicon',
   'points',
   'expansion',
+  'hives',
 ]
 
 const BAD: readonly NoticeKind[] = [
@@ -109,6 +111,7 @@ export type NoticeFace =
   | { kind: 'research' }
   | { kind: 'points' }
   | { kind: 'expansion' }
+  | { kind: 'beehive' }
   | { kind: 'weed' }
 
 export type NoticeSubject =
@@ -120,7 +123,7 @@ export type NoticePopup = { kind: 'recap'; day: number } | { kind: 'grandma'; be
 
 export type NoticeGo =
   | { kind: 'none' }
-  | { kind: 'panel'; panel: 'market' | 'contracts' | 'research' | 'family' }
+  | { kind: 'panel'; panel: 'market' | 'contracts' | 'research' | 'family' | 'build' }
   | { kind: 'popup'; popup: NoticePopup }
   | { kind: 'lens'; lens: 'expand' }
 
@@ -425,6 +428,18 @@ function standingRows(world: World): Notice[] {
       cells: [],
       bar: undefined,
       go: { kind: 'lens', lens: 'expand' },
+    })
+  }
+  if (world.prizeHives > 0) {
+    rows.push({
+      id: 'hives',
+      kind: 'hives',
+      text: m.notices_hives({ n: world.prizeHives }),
+      face: { kind: 'beehive' },
+      subjects: [],
+      cells: [],
+      bar: undefined,
+      go: { kind: 'panel', panel: 'build' },
     })
   }
   return rows

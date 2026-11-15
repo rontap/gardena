@@ -35,6 +35,7 @@ export const VFX: Record<VfxId, VfxDef> = {
   station: def(4, 0, 1.1, 24, 24, 'cell'),
   'station-lights': def(6, 0, 1.8, 24, 24, 'cell'),
   compost: def(6, 0, 1.8, 24, 48, 'cell'),
+  bees: def(4, 0, 1.2, 24, 24, 'cell'),
   exhaust: def(4, 0, 1.4, 24, 24, 'vertex'),
   'burrow-pop': def(3, 0, 0.6, 24, 24, 'cell'),
 }

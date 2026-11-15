@@ -219,6 +219,7 @@ export type Job = { kind: 'idle' } | { kind: 'run'; id: ResearchId; left: number
 
 export type Hydrate = {
   rules: import('../defs/rules.ts').Rules
+  flags: readonly import('../defs/rules.ts').FeatureFlag[]
   rng: Rng
   sink: LogSink
   house: House
@@ -259,6 +260,7 @@ export type Hydrate = {
   purchases: number
   prizeSlots: number
   prizeFreezers: number
+  prizeHives: number
   sinceRare: number
   bigTicks: number
   done: ResearchId[]

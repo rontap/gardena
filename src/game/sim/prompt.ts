@@ -78,6 +78,7 @@ import { dest } from './queue.ts'
 import { openClaim } from './feature-necronomicon/necronomicon.ts'
 import { fillable } from './nets.ts'
 import { canExtract, plotPick, seedPair } from './feature-field/field.helpers.ts'
+import { hiveLook, hiveRoom } from './feature-bees/bees.ts'
 import type { Intent, TaskName, World } from './world.ts'
 
 export const NOT_OWNED = m.prompt_not_owned()
@@ -417,6 +418,7 @@ const DELETE_NAME: { readonly [K in string]?: () => string } = {
   barrel: m.names_building_barrel,
   jam: m.names_building_jam,
   freezer: m.names_building_freezer,
+  beehive: m.names_building_beehive,
   hangar: m.names_building_hangar,
   warehouse: m.names_building_warehouse,
   dispatch: m.names_sensor_dispatch,
@@ -624,6 +626,11 @@ export function readPrompt(w: World, at: Coord): Prompt {
       if (!sorterSiteOk(w, at, w.act.place.facing)) return { kind: 'blocked', text: m.prompt_cannot_place() }
       return { kind: 'place', text: m.prompt_place({ name: placeLabel(w.act.place.id) }) }
     }
+    if (w.act.place.id === 'buy-beehive') {
+      if (!placeSolidOk(w, at)) return { kind: 'blocked', text: m.prompt_cannot_place() }
+      if (!hiveRoom(w, at)) return { kind: 'blocked', text: m.prompt_hive_too_close() }
+      return { kind: 'place', text: m.prompt_place({ name: placeLabel(w.act.place.id) }) }
+    }
     if (
       w.act.place.id === 'buy-chest' ||
       w.act.place.id === 'buy-grinder' ||
@@ -758,6 +765,7 @@ export function readPrompt(w: World, at: Coord): Prompt {
   if (cell.kind === 'weather-station') {
     return { kind: 'blocked', text: m.names_building_weather_station() }
   }
+  if (cell.kind === 'beehive') return { kind: 'blocked', text: hiveLook(w, at) }
   if (cell.kind === 'barrel') {
     const look = barrelLook(cell, w.act.hand, w.hasSkill('expert-brewer'))
     if (barrelCollectOk(cell, w.act.hand) && cell.crop !== 'none') {
@@ -774,6 +782,9 @@ export function readPrompt(w: World, at: Coord): Prompt {
     if (w.act.hand.kind === 'hold' && cell.accept(w.act.hand.item) > 0) {
       if (w.act.hand.item.kind === 'sugar') {
         return intent(m.prompt_fill_named({ name: m.names_item_sugar().toLowerCase() }), { act: 'jam', at })
+      }
+      if (w.act.hand.item.kind === 'honey') {
+        return intent(m.prompt_fill_named({ name: m.names_item_honey().toLowerCase() }), { act: 'jam', at })
       }
       const crop = jamCropOf(w.act.hand.item)
       const variety = w.act.hand.item.kind === 'fruit' ? w.act.hand.item.variety : 'base'
@@ -1023,7 +1034,8 @@ function canConsign(w: World): boolean {
     it.kind === 'jam' ||
     it.kind === 'oil' ||
     it.kind === 'flour' ||
-    it.kind === 'bread'
+    it.kind === 'bread' ||
+    it.kind === 'honey'
   ) {
     return it.count >= 1
   }

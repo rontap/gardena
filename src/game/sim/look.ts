@@ -28,6 +28,7 @@ import { barrelNeed, caskAgeMul, caskAgeTop, feedUnits, feedVariety, meanQuality
 import { BARREL_AGE, BARREL_MATURE, FURNACE_HASTE } from '../defs/items.ts'
 import { DAY_SECONDS } from './clock.ts'
 import { isSensor } from './sensor.ts'
+import { hiveLook } from './feature-bees/bees.ts'
 import { pageStates } from './feature-necronomicon/necronomicon.ts'
 import { fertBand, waterBand, type Band, type Soil } from './soil.ts'
 import { CASK_OF, type TileId } from './ids.ts'
@@ -130,6 +131,7 @@ export function lookText(world: World, hit: PromptHit | undefined, plantStats: b
   else if (cell.kind === 'necronomicon') lines.push(necronomiconLook(world, cell))
   else if (cell.kind === 'sorter') lines.push(sorterLook(cell))
   else if (cell.kind === 'barrel') lines.push(barrelLine(cell, world.hasSkill('expert-brewer')))
+  else if (cell.kind === 'beehive') lines.push(hiveLook(world, at))
   else if (cell.kind === 'jam') lines.push(jamLook(cell, hand))
   else if (cell.kind === 'tree') lines.push(treeLine(cell))
   else if (cell.kind === 'untilled') {

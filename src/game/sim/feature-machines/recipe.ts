@@ -33,6 +33,7 @@ import {
   STILL_WATER,
   WEED_SPRAY_BAG,
 } from '../../defs/items.ts'
+import { HIVE_SECONDS, HONEY_SECONDS } from '../../defs/bees.ts'
 import type { CropClass } from '../../defs/crops.ts'
 import { caskGroup, tierOf, VARIETIES, type VarietyId } from '../../defs/varieties.ts'
 import type { AnnualId, BarrelCrop, CropId, GrownCrop, Infusable, JamCrop, Reagent, SkuId, SpiritKind, StillCrop } from '../ids.ts'
@@ -40,6 +41,7 @@ import {
   ANNUAL_IDS,
   BARREL_CROPS,
   CASK_OF,
+  GROWN_IDS,
   isAnnualId,
   JAM_CROPS,
   MILL_RECIPES,
@@ -623,6 +625,29 @@ const REFUEL_LIVE: Recipe = {
   duration: { kind: 'fixed', seconds: FUEL_SECONDS },
 }
 const INFUSER_ROWS: readonly Recipe[] = [infuserJam(), infuserSpirit(), infuserCask(), INFUSER_OIL, INFUSER_EXTRACT]
+
+const NEARBY: Ingredient = { kind: 'any', faces: GROWN_IDS.map(baseFruit), amount: { kind: 'near' } }
+
+export const HIVE_RECIPES: readonly Recipe<'beehive'>[] = [
+  {
+    machine: 'beehive',
+    inputs: [NEARBY],
+    out: { kind: 'exact', face: { kind: 'honey', count: 1 }, amount: units(1) },
+    duration: { kind: 'fixed', seconds: HONEY_SECONDS },
+  },
+  {
+    machine: 'beehive',
+    inputs: [NEARBY],
+    out: { kind: 'exact', face: { kind: 'beehive' }, amount: units(1) },
+    duration: { kind: 'fixed', seconds: HIVE_SECONDS },
+  },
+]
+
+export function skuRecipes(id: SkuId): readonly Recipe<string>[] {
+  if (id === 'buy-beehive') return HIVE_RECIPES
+  const machine = machineOfSku(id)
+  return machine === undefined ? [] : recipesOf(machine)
+}
 
 function yieldFace(y: Yield): Face {
   return y.kind === 'exact' ? y.face : y.faces[0]

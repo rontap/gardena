@@ -35,6 +35,7 @@ All instances of a state effect share one phase. A burst runs its frames once an
 | `grind` | state | a Grinder is working |
 | `station`, `station-lights` | state | a Crop Variety Station is working: `station` on the screen in the west tile; `station-lights` on the three lights in the east tile, two green and one blue, the blue stepping west to east with a dimmer step between lights, six frames (`stationStateVfx`) |
 | `compost` | state | a Compost box is working (`compostWorking`): brown particles rise from the lid into the tile north of the box and fade, six frames, drawn from that north tile at 24 × 48 (`compostStateVfx`) |
+| `bees` | state | always over a Beehive: three bees in `ripe` and `ink` step around the hive and its entrance, four frames ([[features/bees]]) |
 | `furnace`, `furnace-smoke` | state | a Furnace is working: fire at the opening in the south tile, smoke from the chimney in the north tile |
 | `exhaust` | state | a Tractor moves at `SMOKE_SPEED` or faster, drawn behind it; Quads do not smoke |
 | `dig` | state | a gardener's head job is `shovel` with work left |

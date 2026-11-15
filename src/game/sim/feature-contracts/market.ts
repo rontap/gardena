@@ -1,4 +1,6 @@
-import { COMPANY_IDS, COMPANY_PRIZES, PRIZE_BAND_MIN, prizeBandOf } from '../../defs/companies.ts'
+import { BEEHIVE_PRIZE, COMPANY_IDS, COMPANY_PRIZES, PRIZE_BAND_MIN, prizeBandOf } from '../../defs/companies.ts'
+import { HONEY_SALE, HONEY_SUGAR } from '../../defs/bees.ts'
+import type { FeatureFlag } from '../../defs/rules.ts'
 import { CROPS } from '../../defs/crops.ts'
 import { SKUS } from '../../defs/research.ts'
 import {
@@ -62,6 +64,7 @@ import type {
   Need,
   Prize,
   PrizePool,
+  PrizeTemplate,
   PrizeTool,
   Range,
   Stars,
@@ -106,6 +109,7 @@ export const SAT_RECOVER: { readonly [K in StallGoodId]: number } = {
   flour: 0.3,
   bread: 0.3,
   sugar: 0.3,
+  honey: 0.3,
 }
 
 export const SAT_MIN = -0.8
@@ -332,6 +336,8 @@ export const GROUP_SHARES: { readonly [K in GroupId]: Range } = { jam: [0, 60], 
 
 export const CONTRACT_OFF: readonly StallGoodId[] = ['sugar', 'beer', 'flour']
 
+export const BNB_GOODS: readonly StallGoodId[] = ['honey']
+
 export const GOOD_SHARES: { readonly [K in StallGoodId]: Range } = {
   carrot: [90, -5],
   potato: [70, 5],
@@ -361,6 +367,7 @@ export const GOOD_SHARES: { readonly [K in StallGoodId]: Range } = {
   oil: [-20, 65],
   flour: [-10, 50],
   bread: [-5, 55],
+  honey: [-15, 15],
 }
 
 const JAM_MIN = Math.min(...JAM_IDS.map(id => JAM_SALE[jamCrop(id)]))
@@ -379,6 +386,7 @@ const VARIETY_GROUPS = [NamedProduce, OfftypeNamedProduce, SpecialtyAlcohol, Spe
 export function lineItem(good: StallGoodId, variety: VarietyId, count: number): Delivered {
   if (good === 'sugar') return { kind: 'sugar', liters: count, capacityLiters: count, unitSale: SUGAR_MILL, quality: 0 }
   if (good === 'flour' || good === 'bread') return { kind: good, quality: 0, count, unitSale: unitOf(good) }
+  if (good === 'honey') return { kind: 'honey', count }
   if (good === 'oil') return { kind: 'oil', quality: 0, count, unitSale: OIL, infused: false }
   if (isCaskClass(good)) return { kind: 'cask', cask: good, variety, quality: 0, count, unitSale: CASK_SALE[good], infused: false }
   if (isSpiritClass(good)) return { kind: 'spirit', spirit: good, variety, quality: 0, count, unitSale: unitOf(good), infused: false }
@@ -458,6 +466,7 @@ export function fruitPer(r: Roll): number {
   if (r === 'jam') return JAM_IN
   if (r === 'spirit') return STILL_CAP
   if (r === 'sugar') return MILL_IN / SUGAR_BAG
+  if (r === 'honey') return (HONEY_SUGAR * MILL_IN) / SUGAR_BAG
   if (r === 'oil' || r === 'flour') return MILL_IN
   if (r === 'bread') return MILL_IN * FURNACE_BREAD_IN
   if (isCropStall(r)) return 1
@@ -486,6 +495,7 @@ export function unitOf(good: StallGoodId): number {
   if (good === 'oil') return OIL
   if (good === 'flour') return FLOUR
   if (good === 'bread') return BREAD
+  if (good === 'honey') return HONEY_SALE
   if (isCaskClass(good)) return CASK_SALE[good]
   if (isSpiritClass(good)) return bakeSpiritSale(good, 'base', 0)
   return CROPS[good].sale
@@ -498,7 +508,7 @@ function deadlineOf(band: DeadlineBand): DeadlineTuning {
 
 function goodOf(good: StallGoodId): GoodTuning {
   return {
-    on: !CONTRACT_OFF.includes(good),
+    on: !CONTRACT_OFF.includes(good) && !BNB_GOODS.includes(good),
     price: unitOf(good),
     starter: (STARTER_CROPS as readonly string[]).includes(good),
     shares: GOOD_SHARES[good],
@@ -533,7 +543,21 @@ export const CONTRACT_TUNING: ContractTuning = {
   qualityRange: QUALITY_RANGE,
   heirloomRange: HEIRLOOM_RANGE,
   largeMul: LARGE_MUL,
+  beehivePrize: false,
   goods: Object.fromEntries(STALL_IDS.map(g => [g, goodOf(g)])) as { readonly [K in StallGoodId]: GoodTuning },
+}
+
+export const BNB_TUNING: ContractTuning = {
+  ...CONTRACT_TUNING,
+  beehivePrize: true,
+  goods: {
+    ...CONTRACT_TUNING.goods,
+    ...Object.fromEntries(BNB_GOODS.map(g => [g, { ...CONTRACT_TUNING.goods[g], on: true }])),
+  },
+}
+
+export function tuningOf(flags: ReadonlySet<FeatureFlag>): ContractTuning {
+  return flags.has('DLC_BnB') ? BNB_TUNING : CONTRACT_TUNING
 }
 
 export function contractGoods(t: ContractTuning): readonly StallGoodId[] {
@@ -682,8 +706,13 @@ function offerAt(
   const line2 = pool2.length === 0 ? undefined : spendLine(t, stream, day, slot, 7, pool2, D, () => ANY_NEED.variety)
   const isFruit = line1.kind === 'plain' && isCropStall(line1.good)
   const exact = line1.kind === 'plain' && line1.variety.kind === 'exact'
+  const graded = line1.kind === 'group' || line1.good !== 'honey'
   const conditions = drawn.filter(
-    c => (c !== 'pair' || line2 !== undefined) && (c !== 'freshness' || isFruit) && (c !== 'variety' || exact),
+    c =>
+      (c !== 'pair' || line2 !== undefined) &&
+      (c !== 'freshness' || isFruit) &&
+      (c !== 'variety' || exact) &&
+      (c !== 'quality' || graded),
   )
   const bump = shapeD(t, line1) + (line2 === undefined ? 0 : shapeD(t, line2))
   const raw = D + bump
@@ -801,7 +830,7 @@ function prizeSlots(t: ContractTuning, stream: Spatial, day: number): readonly n
   ).picked
 }
 
-const PRIZE_TOOLS: readonly PrizeTool[] = ['rotary-shovel', 'diamond-pickaxe', 'electric-chainsaw']
+export const PRIZE_TOOLS: readonly PrizeTool[] = ['rotary-shovel', 'diamond-pickaxe', 'electric-chainsaw']
 
 export function prizeTool(tool: PrizeTool): Item {
   if (tool === 'rotary-shovel') return makeShovel(tool)
@@ -809,22 +838,42 @@ export function prizeTool(tool: PrizeTool): Item {
   return makeAxe(tool)
 }
 
-function prizeFor(t: ContractTuning, stream: Spatial, day: number, o: ContractOffer): Prize {
-  const cell = COMPANY_PRIZES[o.company][prizeBandOf(t.prizeBandMin, o.difficulty)]
-  const u = stream.at(day, o.slot, 32)
+function poolSize(pool: PrizePool): number {
+  return isTreePool(pool) ? TREE_POOLS[pool].length : ANNUAL_POOLS[pool].length
+}
+
+function choices(cell: PrizeTemplate): number {
+  if (cell.kind === 'tool') return PRIZE_TOOLS.length
+  if (cell.kind === 'pool' || cell.kind === 'from-cash') return poolSize(cell.pool)
+  if (cell.kind === 'pool-or-vanilla') return poolSize(cell.pool) + 1
+  if (cell.kind === 'trees') return cell.trees.length
+  return 1
+}
+
+function prizeFrom(cell: PrizeTemplate, u: number, reward: number): Prize {
   if (cell.kind === 'tool') return { kind: 'tool', tool: PRIZE_TOOLS[Math.floor(u * PRIZE_TOOLS.length)] }
-  if (cell.kind === 'pool') return takePool(cell.pool, u, cell.count, o.reward)
-  if (cell.kind === 'from-cash') return takePool(cell.pool, u, 'cash', o.reward)
+  if (cell.kind === 'pool') return takePool(cell.pool, u, cell.count, reward)
+  if (cell.kind === 'from-cash') return takePool(cell.pool, u, 'cash', reward)
   if (cell.kind === 'pool-or-vanilla') {
-    const xs = isTreePool(cell.pool) ? TREE_POOLS[cell.pool] : ANNUAL_POOLS[cell.pool]
-    const i = Math.floor(u * (xs.length + 1))
-    if (i === xs.length) return { kind: 'seeds', crop: 'vanilla', variety: 'base', count: cell.vanilla }
-    return takeAt(cell.pool, i, cell.count, o.reward)
+    const n = poolSize(cell.pool)
+    const i = Math.floor(u * (n + 1))
+    if (i === n) return { kind: 'seeds', crop: 'vanilla', variety: 'base', count: cell.vanilla }
+    return takeAt(cell.pool, i, cell.count, reward)
   }
   if (cell.kind === 'trees') {
     return { kind: 'tree-seed', tree: cell.trees[Math.floor(u * cell.trees.length)], variety: 'base' }
   }
   return cell
+}
+
+function prizeFor(t: ContractTuning, stream: Spatial, day: number, o: ContractOffer): Prize {
+  const band = prizeBandOf(t.prizeBandMin, o.difficulty)
+  const cell = COMPANY_PRIZES[o.company][band]
+  const u = stream.at(day, o.slot, 32)
+  const hive = t.beehivePrize && o.company === BEEHIVE_PRIZE.company && BEEHIVE_PRIZE.bands.includes(band)
+  if (!hive) return prizeFrom(cell, u, o.reward)
+  const n = choices(cell)
+  return u * (n + 1) >= n ? { kind: 'beehive' } : prizeFrom(cell, (u * (n + 1)) / n, o.reward)
 }
 
 const CEO_K = 37
@@ -876,7 +925,7 @@ export function varietyOf(item: Delivered): VarietyId {
 
 export function meets(need: Need, item: Delivered): boolean {
   return (
-    item.quality >= need.quality &&
+    (item.kind === 'honey' || item.quality >= need.quality) &&
     (item.kind !== 'fruit' || item.freshness >= need.freshness) &&
     (need.variety.kind === 'any' || varietyOf(item) === need.variety.variety)
   )
@@ -1005,6 +1054,10 @@ function payPrize(w: World, prize: Exclude<Prize, { kind: 'cash' }>, cash: numbe
     w.prizeFreezers += 1
     return
   }
+  if (prize.kind === 'beehive') {
+    w.prizeHives += 1
+    return
+  }
   if (prize.kind === 'seeds') {
     w.putSilo(prize.crop, prize.variety, boughtSeedQuality(w, prize.crop), prize.count)
     return
@@ -1093,7 +1146,7 @@ export function acceptContractBody(w: World, c: ContractId): void {
   if (!w.done.has('unlock-contracts')) return
   if (w.contracts.active.length >= w.contractCap()) return
   if (w.contracts.takenToday.includes(c)) return
-  const offer = rollBoard(w.rng, w.clock.day, w.contractSlots(), w.contracts.repDay, w.contracts.ceoDay, w.hard.penaltyRate, CONTRACT_TUNING).find(
+  const offer = rollBoard(w.rng, w.clock.day, w.contractSlots(), w.contracts.repDay, w.contracts.ceoDay, w.hard.penaltyRate, tuningOf(w.flags)).find(
     o => o.id === c,
   )
   if (offer === undefined) return

@@ -5,7 +5,7 @@ Unlocked: research `unlock-contracts` ([[features/research]]). The skills `broke
 
 ## Purpose
 
-A contract is an order from a company: a set amount of one or two goods, delivered within a number of days. It pays more than the Market would for the same goods and leaves Market prices as they are, and two of each day's offers pay an item instead of money. Some of those items cannot be bought: Named and Heirloom tree seeds, vanilla seeds, the Large freezer, the Rotary shovel and Diamond pickaxe, expansion permits, and Dinner with CEO while the Necronomicon asks for it ([[features/necronomicon]]). Contracts give the player a reason to plan what to plant and make, and to deliver on time: a missed or cancelled contract costs money and reputation, and reputation makes later contracts larger.
+A contract is an order from a company: a set amount of one or two goods, delivered within a number of days. It pays more than the Market would for the same goods and leaves Market prices as they are, and two of each day's offers pay an item instead of money. Some of those items cannot be bought: Named and Heirloom tree seeds, vanilla seeds, the Large freezer, the Beehive in a game with Birds&Bees ([[features/bees]]), the Rotary shovel and Diamond pickaxe, expansion permits, and Dinner with CEO while the Necronomicon asks for it ([[features/necronomicon]]). Contracts give the player a reason to plan what to plant and make, and to deliver on time: a missed or cancelled contract costs money and reputation, and reputation makes later contracts larger.
 
 Goals. Generation is judged against these four:
 
@@ -20,7 +20,7 @@ Goals. Generation is judged against these four:
 
 Each day has a fixed list of offers. `rollBoard(rng, day, slots, repDay, ceoDay, penaltyRate, t)` builds it from the world seed, the day number, the number of positions, the reputation at the start of the day and whether Dinner with CEO can be a prize that day, and from these alone; `penaltyRate` sets only the penalty. The Contracts panel, the accept command and the play API each call it and get the same list.
 
-- **Settings.** Every number generation reads comes from `t: ContractTuning`, never from a constant. The game passes `CONTRACT_TUNING`, built from the constants this page names: `goods[good]` from `GOOD_SHARES`, `unitOf` and `STARTER_CROPS`, with `on` for every Market good not in `CONTRACT_OFF`; `groupShares` from `GROUP_SHARES`; `deadlines[kind]` from `DEADLINE_DAYS` and `MARKUP_BAND`; `conditionWeight` from `CONDITION_WEIGHT`; `conditionDays` from `CONDITION_DAYS`; `orderFruit` from `ORDER_FRUIT`; the rest one field per constant. `#debug-contracts-balance` passes an edited copy.
+- **Settings.** Every number generation reads comes from `t: ContractTuning`, never from a constant. The game passes `tuningOf(World.flags)`: `CONTRACT_TUNING`, or `BNB_TUNING` when `DLC_BnB` is on ([[systems/world]]). `CONTRACT_TUNING` is built from the constants this page names: `goods[good]` from `GOOD_SHARES`, `unitOf` and `STARTER_CROPS`, with `on` for every Market good in neither `CONTRACT_OFF` nor `BNB_GOODS`; `groupShares` from `GROUP_SHARES`; `deadlines[kind]` from `DEADLINE_DAYS` and `MARKUP_BAND`; `conditionWeight` from `CONDITION_WEIGHT`; `conditionDays` from `CONDITION_DAYS`; `orderFruit` from `ORDER_FRUIT`; `beehivePrize` false; the rest one field per constant. `BNB_TUNING` is `CONTRACT_TUNING` with `on` set for the `BNB_GOODS` (honey) and `beehivePrize` true. `#debug-contracts-balance` passes an edited copy of `CONTRACT_TUNING`.
 
 - **Positions.** `contractSlots()` = `CONTRACT_OFFERS` + the `broker` rank. Offer ids are `day × CONTRACT_SLOT_MAX + slot`. A `broker` rank taken during the day adds positions at the end; positions `0` to `CONTRACT_OFFERS` − 1 stay the same.
 - **Lifetime.** An offer that is not accepted is gone at the end of the day, when the day number changes. An accepted offer's id goes into `takenToday`, and the list hides it for the rest of the day, also after the contract is cancelled.
@@ -91,7 +91,7 @@ An offer is one good at a normal deadline, plus the conditions it carries (`offe
 |---|---|---|
 | `pair` | two lines; the offer's fruit is split between them | a good fits line 2 |
 | `freshness` | line 1 takes only units at or above a minimum freshness | line 1 is fruit |
-| `quality` | line 1 takes only units at or above a minimum quality | always |
+| `quality` | line 1 takes only units at or above a minimum quality | line 1 is not honey, which has no quality |
 | `variety` | line 1 asks for one Named or Heirloom variety and takes only that variety | line 1's good has a `VARIETY_GOODS` entry of positive weight |
 | `short` | the deadline kind is `short` | always |
 | `large` | the offer's fruit is multiplied by `LARGE_MUL` | always |
@@ -148,10 +148,11 @@ share  = solo ÷ 2 when the offer carries `pair`, else solo
 | spirits, Any spirit | `STILL_CAP` |
 | wine, cider | `barrelNeed` of the grape or apple |
 | sugar, per litre | `MILL_IN` ÷ `SUGAR_BAG` |
+| honey | `HONEY_SUGAR` × `MILL_IN` ÷ `SUGAR_BAG`, the cane for the sugar a jar stands for |
 
 #### Goods
 
-`contractGoods(t)` is every Market good whose `t.goods[good].on` is set; at `CONTRACT_TUNING`, every Market good except those in `CONTRACT_OFF`: sugar, beer and flour. Bread is a contract good. Extract is not a Market good, so no contract asks for it. A line picks from these goods and the two Any groups (`GROUP_IDS`: **Any jam**, **Any spirit**). One of them is a candidate when:
+`contractGoods(t)` is every Market good whose `t.goods[good].on` is set; at `CONTRACT_TUNING`, every Market good except those in `CONTRACT_OFF` (sugar, beer and flour) and in `BNB_GOODS` (honey); at `BNB_TUNING`, honey as well. Honey's `GOOD_SHARES` start below 0 and reach 0 at difficulty 30, so it is a candidate only above that, with shares that grow slowly with `D`. Bread is a contract good. Extract is not a Market good, so no contract asks for it. A line picks from these goods and the two Any groups (`GROUP_IDS`: **Any jam**, **Any spirit**). One of them is a candidate when:
 
 - its shares at `D` are above 0;
 - `AMOUNT_MIN` units fit the line's fruit: `fruitPer × AMOUNT_MIN ≤ share`;
@@ -185,7 +186,7 @@ amount  = the smallest value in NICE_AMOUNTS that is at least wanted; the larges
 
 A line asks for at least its fruit, up to the largest amount step. The amount does not depend on the deadline length or on how fast a farm can make the good. Every published amount is at least `AMOUNT_MIN`.
 
-`cleanUnit` is a line's base price per unit, with no quality, freshness, variety or skill: `unitOf(good)`, which is `CROPS[crop].sale` for fruit, `JAM_SALE[crop]` for jam, `CASK_SALE` for wine and cider, `bakeSpiritSale(kind, 'base', 0)` for spirits, and `SUGAR_MILL`, `OIL`, `FLOUR`, `BREAD` for the others. Any jam uses the lowest `JAM_SALE`; Any spirit uses the vodka price.
+`cleanUnit` is a line's base price per unit, with no quality, freshness, variety or skill: `unitOf(good)`, which is `CROPS[crop].sale` for fruit, `JAM_SALE[crop]` for jam, `CASK_SALE` for wine and cider, `bakeSpiritSale(kind, 'base', 0)` for spirits, and `SUGAR_MILL`, `OIL`, `FLOUR`, `BREAD`, `HONEY_SALE` for the others. Any jam uses the lowest `JAM_SALE`; Any spirit uses the vodka price.
 
 Generation prices a line with `priceOf(t, line)`: `t.goods[good].price`, the lowest jam price for Any jam, the vodka price for Any spirit. At `CONTRACT_TUNING` it equals `cleanUnit`; a miss or cancel sells the delivered units at `cleanUnit`.
 
@@ -224,6 +225,7 @@ Where an entry names a group, value `k` 32 picks one member uniformly:
 - "or Vanilla seeds": the Vanilla seeds are one more member beside the group's members.
 - A tool: the Rotary shovel, the Diamond pickaxe or the Electric chainsaw, one in three (`PRIZE_TOOLS`).
 - Little Lid at `PRIZE_BAND_MIN[1]`: one Plain tree seed, olive or cherry (`trees`), equal chance on the same `k` 32.
+- Beehive: when `t.beehivePrize` is set, the entries `BEEHIVE_PRIZE` names (Little Lid at `PRIZE_BAND_MIN[1]` and `PRIZE_BAND_MIN[2]`) have the Beehive as one more member beside the entry's members, on the same `k` 32; the other members keep equal chances among themselves.
 - "count from the reward": `ceil(reward ÷ CROPS[crop].seed)` seeds — as many as the reward would buy at the seed price.
 
 The offer still has a `reward` and `penalty`. The fertilizer and "count from the reward" prizes use the reward; the penalty and cancel fee work as for money offers.
@@ -244,7 +246,7 @@ Goods reach contracts only through **Drop off** at the Produce Warehouse, by han
 | Any jam | every jam in `JAM_IDS` |
 | Any spirit | `SPIRIT_KINDS`: vodka, beer, brandy, mixed; not wine or cider |
 
-`meets` checks the stack's quality against `need.quality`, a fruit stack's freshness against `need.freshness`, and, when `need.variety` is `exact`, the stack's variety (`varietyOf`). A line without conditions has `ANY_NEED` and takes any variety and quality, infused or plain. A stack below one contract's minimum passes on to the next contract that it meets, and to the Market when it meets none. Sugar fills in litres. Fruit at freshness 0 and rotten produce go straight to the Market. Infused units add to the line's `infusedFilled` as well as `filled`. Units taken by a contract skip the Market's stock and price drop; what is left is sold at the Market in the same drop-off.
+`meets` checks the stack's quality against `need.quality` (honey has none, and its line has no minimum), a fruit stack's freshness against `need.freshness`, and, when `need.variety` is `exact`, the stack's variety (`varietyOf`). A line without conditions has `ANY_NEED` and takes any variety and quality, infused or plain. A stack below one contract's minimum passes on to the next contract that it meets, and to the Market when it meets none. Sugar fills in litres. Fruit at freshness 0 and rotten produce go straight to the Market. Infused units add to the line's `infusedFilled` as well as `filled`. Units taken by a contract skip the Market's stock and price drop; what is left is sold at the Market in the same drop-off.
 
 The player sets the order with the ▲ ▼ buttons (`reorderContractBody` swaps a contract with its neighbour), which decides which contract gets goods first.
 
@@ -261,6 +263,7 @@ A contract is complete when every line is full. `finishFull` checks after each d
 | annual seeds | the Seed silo, at `boughtSeedQuality` (the quality of seeds bought in the shop); what does not fit is lost |
 | fertilizer | the Additive store: `max(1, round(reward ÷ price of buy-fertilizer))` bags of `FERT_BAG_LITERS` L; what does not fit is lost |
 | Large freezer | `World.prizeFreezers` + 1: one Large freezer to place from Build ([[items/buildings/freezer]]) |
+| Beehive | `World.prizeHives` + 1: one Beehive to place from Build ([[features/bees]]) |
 | expansion permit | `World.prizeSlots` + 1 ([[features/expansion]]) |
 | skill point | `grantPoints` ([[features/family]]) |
 | Dinner with CEO | `World.ceo` set to `received`; nothing else, also when it is already `received` ([[features/necronomicon]]) |
@@ -337,7 +340,7 @@ The digest carries `World.ceo`, `ceoDay`, `takenToday` and, for each running con
 
 ## Art
 
-`src/assets/market/company-{id}.svg`, one per company (`COMPANY`); `ui-btn-contracts.svg` (HUD button); `stat-reputation.svg`. Prize faces use the item faces, the skill point and expansion icons, the Large freezer's Build face, and the Necronomicon's Build face for Dinner with CEO.
+`src/assets/market/company-{id}.svg`, one per company (`COMPANY`); `ui-btn-contracts.svg` (HUD button); `stat-reputation.svg`. Prize faces use the item faces, the skill point and expansion icons, the Large freezer's and the Beehive's Build faces, and the Necronomicon's Build face for Dinner with CEO.
 
 ## Invariants
 
@@ -372,6 +375,8 @@ The digest carries `World.ceo`, `ceoDay`, `takenToday` and, for each running con
 | `contracts.prize-vanilla` | Vanilla seeds appear only in the last entries of Whole Cart and Intercrop, as one extra choice | `market.test.ts` |
 | `contracts.prize-item` | a paid tree seed carries its variety at quality 0; paid seeds carry crop, variety and count; count from the reward is `ceil(reward ÷ CROPS[crop].seed)` | `market.test.ts` |
 | — | a prize offer pays its item and no money | `market.test.ts` |
+| `bees.contract` | honey is a contract good only at `BNB_TUNING` and only above difficulty 30, with shares that grow with `D`; a honey line has no quality minimum | `bees.test.ts` |
+| `bees.prize` | at `BNB_TUNING` Little Lid can pay a Beehive at `PRIZE_BAND_MIN[1]` and `PRIZE_BAND_MIN[2]`; no other company pays one, and `CONTRACT_TUNING` never does | `bees.test.ts` |
 | `contracts.ceo` | with `ceoDay`, a prize position pays Dinner with CEO when its value `k` 37 is below `eff ÷ ceoOdds`, and the rest of the list is the list without `ceoDay`; completing one sets `World.ceo` to `received` and pays no money | `market.test.ts` |
 | — | guests may accept, cancel and reorder | `market.test.ts` |
 

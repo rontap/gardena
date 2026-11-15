@@ -88,7 +88,7 @@ import * as machines from './feature-machines/machines.tick.ts'
 import { CONTRACT_ACTIVE, CONTRACT_OFFERS, emptyContracts } from './feature-contracts/market.ts'
 import type { ContractId, Contracts, DemandChip, SellAllQuote } from './feature-contracts/market.h.ts'
 import { makeStall, STALL_IDS, type StallMap } from './stall.ts'
-import { GAME_SPEED, HARDNESS, RULES_NORMAL, type Hardness, type Rules } from '../defs/rules.ts'
+import { GAME_SPEED, HARDNESS, RULES_NORMAL, type FeatureFlag, type Hardness, type Rules } from '../defs/rules.ts'
 import { difficultyModifier, statsOf, type Modifier, type Stats } from './modifiers.ts'
 import { Plant } from './plant.ts'
 import {
@@ -233,6 +233,7 @@ export class World {
   purchases = 0
   prizeSlots = 0
   prizeFreezers = 0
+  prizeHives = 0
   sinceRare = 0
   readonly owned: ChunkId[] = [{ cx: 0, cy: 0 }]
   readonly pumps: Pump[]
@@ -306,6 +307,7 @@ export class World {
   cheatSpeed: 1 | 3 = 1
   cheatPages = false
   readonly rules: Rules
+  readonly flags = new Set<FeatureFlag>()
   bigAcc = 0
   nets: Net[] | undefined = undefined
   netAt = new Map<string, Net>()
@@ -335,12 +337,18 @@ export class World {
   private pendingDirty = new Set<DirtyReason>()
   private flushQueued = false
 
-  constructor(seed?: number, sink?: LogSink, rules?: Rules)
+  constructor(seed?: number, sink?: LogSink, rules?: Rules, flags?: readonly FeatureFlag[])
   constructor(tag: typeof HYDRATE, h: Hydrate)
-  constructor(seedOrTag?: number | typeof HYDRATE, sinkOrH: LogSink | Hydrate = new MemorySink(), rules: Rules = RULES_NORMAL) {
+  constructor(
+    seedOrTag?: number | typeof HYDRATE,
+    sinkOrH: LogSink | Hydrate = new MemorySink(),
+    rules: Rules = RULES_NORMAL,
+    flags: readonly FeatureFlag[] = [],
+  ) {
     if (seedOrTag === HYDRATE) {
       const h = sinkOrH as Hydrate
       this.rules = h.rules
+      h.flags.forEach(f => this.flags.add(f))
       this.rng = h.rng
       this.sink = h.sink
       this.house = h.house
@@ -401,6 +409,7 @@ export class World {
       this.purchases = h.purchases
       this.prizeSlots = h.prizeSlots
       this.prizeFreezers = h.prizeFreezers
+      this.prizeHives = h.prizeHives
       this.sinceRare = h.sinceRare
       this.bigTicks = h.bigTicks
       this.done.clear()
@@ -445,6 +454,7 @@ export class World {
       return
     }
     this.rules = rules
+    flags.forEach(f => this.flags.add(f))
     this.rng = new Rng(seedOrTag)
     this.sink = sinkOrH as LogSink
     this.modifiers.push(difficultyModifier(this.rules.difficulty))
@@ -474,6 +484,10 @@ export class World {
 
   static hydrate(h: Hydrate): World {
     return new World(HYDRATE, h)
+  }
+
+  featureFlag(id: FeatureFlag): void {
+    this.flags.add(id)
   }
 
   get seed(): number {
@@ -943,7 +957,9 @@ export class World {
 
   
   prizeStock(id: SkuId): number {
-    return id === 'buy-freezer-large' ? this.prizeFreezers : 0
+    if (id === 'buy-freezer-large') return this.prizeFreezers
+    if (id === 'buy-beehive') return this.prizeHives
+    return 0
   }
 
   researchKnown(id: ResearchId): boolean {
@@ -1740,6 +1756,10 @@ export class World {
   }
 
   cheatTrees(): void { this.commit({ a: Act.cheat, t: this.now, p: this.local, k: 'trees' }) }
+
+  cheatContractItems(): void {
+    this.commit({ a: Act.cheat, t: this.now, p: this.local, k: 'contract-items' })
+  }
 
   cheatProduce(): void {
     this.commit({ a: Act.cheat, t: this.now, p: this.local, k: 'produce' })

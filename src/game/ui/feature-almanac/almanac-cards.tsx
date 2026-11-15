@@ -6,6 +6,7 @@ import { VFX } from '../../view/vfx.ts'
 import { atlasHtml, vfxKey } from '../../view/atlas.ts'
 import {
   BARREL,
+  BEEHIVE,
   COMPOST_BOX,
   furnaceArt,
   GRINDER,
@@ -81,7 +82,7 @@ export function Portrait({ caption, fill, children }: { caption: string; fill: s
   )
 }
 
-export const MACHINE_TAB_IDS = ['grinder', 'mill', 'jam', 'still', 'barrel', 'infuser', 'compost-box', 'furnace', 'station', 'sorter'] as const
+export const MACHINE_TAB_IDS = ['grinder', 'mill', 'jam', 'beehive', 'still', 'barrel', 'infuser', 'compost-box', 'furnace', 'station', 'sorter'] as const
 
 type MachineTabId = (typeof MACHINE_TAB_IDS)[number]
 
@@ -105,6 +106,7 @@ export const MACHINE_LOOK: { readonly [K in MachineTabId]: MachineLook } = {
   grinder: { ...SQUARE, states: [idle(GRINDER), working(GRINDER, [fx('grind', 0, 0)])] },
   mill: { ...BIG, states: [idle(MILL), working(MILL, [fx('dust', MILL_DUST_X, MILL_DUST_Y)])] },
   jam: { ...SQUARE, states: [idle(JAM), working(JAM, [fx('dust', 0, 0)])] },
+  beehive: { ...SQUARE, states: [{ caption: () => m.names_building_beehive(), art: BEEHIVE, fx: [fx('bees', 0, 0)] }] },
   still: { ...WIDE, states: [idle(STILL), working(STILL, [fx('steam', 0, 0)])] },
   barrel: { ...SQUARE, states: [idle(BARREL), working(BARREL, [fx('brew', 0, 0)])] },
   infuser: { ...BIG, states: [idle(infuserArt(false)), working(infuserArt(true), [])] },

@@ -104,6 +104,7 @@ export type SaveCell =
   | { kind: 'station'; base: RectBase; crop: GrownCrop | 'none'; variety: VarietyId; quality: number; units: number; progress: number; inn: 0 | 1 }
   | { kind: 'sorter'; base: RectBase; facing: Facing; held: Slot; progress: number }
   | { kind: 'barrel'; base: RectBase; crop: BarrelCrop | 'none'; feed: { variety: VarietyId; quality: number; count: number }[]; age: number; n: number }
+  | { kind: 'beehive'; base: RectBase; honey: number; swarm: number }
   | { kind: 'freezer'; base: RectBase; slots: Slot[]; out: 0 | 1; hold: number }
   | { kind: 'hangar'; base: RectBase }
   | { kind: 'silo-seed'; base: RectBase; restock: boolean; seeds: SiloStack[] }
@@ -228,6 +229,7 @@ export type Save = {
   game: 'gardena'
   version: typeof import('../version.ts').GAME_VERSION
   rules: import('../../defs/rules.ts').Rules
+  flags: import('../../defs/rules.ts').FeatureFlag[]
   savedAt: string
   rng: SaveRng
   clock: { day: number; t: number }
@@ -237,6 +239,7 @@ export type Save = {
   purchases: number
   prizeSlots: number
   prizeFreezers: number
+  prizeHives: number
   sinceRare: number
   points: number
   clearance: number

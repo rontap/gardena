@@ -27,6 +27,7 @@ export const STALL_IDS: StallGoodId[] = [
   'oil',
   'flour',
   'bread',
+  'honey',
 ]
 
 export const INFUSED_KEYS: readonly InfusedKey[] = ['plain', 'infused']
@@ -40,7 +41,7 @@ export function isCropStall(id: StallGoodId): id is GrownCrop {
 }
 
 export function isBakedStall(id: StallGoodId): boolean {
-  return id === 'sugar' || id === 'flour' || id === 'bread'
+  return id === 'sugar' || id === 'flour' || id === 'bread' || id === 'honey'
 }
 
 export function isInfusedStall(id: StallGoodId): boolean {
@@ -57,6 +58,7 @@ export function stallGoodName(id: StallGoodId, variety: VarietyId): string {
   if (id === 'oil') return m.names_item_oil()
   if (id === 'flour') return m.names_item_flour()
   if (id === 'bread') return m.names_item_bread()
+  if (id === 'honey') return m.names_item_honey()
   if (id === 'vodka' || id === 'beer' || id === 'brandy' || id === 'mixed') return SPIRIT_NAME[id]()
   if (id.startsWith('jam-')) return jamJarName(id.slice(4) as JamCrop, variety)
   if (!isCropStall(id)) throw new Error(`stallGoodName: ${id}`)

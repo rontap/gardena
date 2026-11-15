@@ -20,11 +20,11 @@ The column, top to bottom: the `ui-menu.svg` picture, **Gardena**, the version n
 
 **Play Now**, **Load Save**, **Upload Save…** and the join start sound (`armSound`, [[systems/sound]]). A load that fails leaves the menu up with one red line under the buttons, by `LoadFailReason`: **The file is in an unknown format.**, **The file is not a gardena format**, **This savefile is from an older Gardena version and could not be loaded**, **The savefile could not be loaded**. A cancelled file picker is not a failure. After a multiplayer session ends, its reason is shown in the same place.
 
-The URL `#start_now` or `?start=now` skips this menu and starts a new farm with the tutorial off; the e2e tests start this way.
+The URL `#start_now` or `?start=now` skips this menu and starts a new farm with the tutorial off and no feature flag; the e2e tests start this way. `#unlockall` or `?start=unlock` does the same with every research done and the `DLC_BnB` flag on ([[systems/world]]).
 
 ### New-game page
 
-**New Game** replaces the buttons with `NewGamePage` in the same column. **Play Now** sits where **New Game** was and starts a new farm; the tutorial is on only when the save slot is empty ([[features/tutorial]]). Under it are **Difficulty** and **Speed**, each a full-width row of tabs with a one-line description of the selected tab below the row. Both start at **Normal**. **←** in the top-left corner returns to the main menu. The choices stay in `NewGamePage` state while the menu is open. **Play Now** calls `onPlay` with `{ difficulty, speed }`.
+**New Game** replaces the buttons with `NewGamePage` in the same column. **Play Now** sits where **New Game** was and starts a new farm; the tutorial is on only when the save slot is empty ([[features/tutorial]]). Under it are **Difficulty** and **Speed**, each a full-width row of tabs with a one-line description of the selected tab below the row. Both start at **Normal**. **←** in the top-left corner returns to the main menu. Below them is the checkbox **DLC: Birds & Bees**, checked at the start. The choices stay in `NewGamePage` state while the menu is open. **Play Now** calls `onPlay` with `{ difficulty, speed }` and the feature flags: `['DLC_BnB']` when the box is checked, none when it is not ([[features/bees]]).
 
 | row | tab | description |
 |---|---|---|

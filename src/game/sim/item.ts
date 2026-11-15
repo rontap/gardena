@@ -1,5 +1,6 @@
 import { m } from '../../paraglide/messages.js'
 import '../defs/math.ts'
+import { HIVE_REACH } from '../defs/bees.ts'
 import {
   BARREL_AGE,
   BARREL_MATURE,
@@ -113,6 +114,7 @@ export type Item =
   | { kind: 'vanilla-extract'; quality: number; count: number }
   | { kind: 'truffle-extract'; count: number }
   | { kind: 'bread'; quality: number; count: number; unitSale: number }
+  | { kind: 'honey'; count: number }
   | { kind: 'rotten'; cls: CropClass; count: number; createdAt: number }
   | { kind: 'dead'; cls: CropClass; count: number }
   | { kind: 'weed'; count: number }
@@ -163,6 +165,7 @@ export type Face =
   | { kind: 'sorter' }
   | { kind: 'barrel' }
   | { kind: 'freezer'; slots: number }
+  | { kind: 'beehive' }
   | { kind: 'hangar' }
   | { kind: 'silo-seed' }
   | { kind: 'silo-spray' }
@@ -354,6 +357,7 @@ export function toolName(hand: Hand): string {
   if (it.kind === 'oil') return infusedName(m.names_item_oil(), it.infused)
   if (it.kind === 'flour') return m.names_item_flour()
   if (it.kind === 'bread') return m.names_item_bread()
+  if (it.kind === 'honey') return m.names_item_honey()
   if (it.kind === 'extract') return infusedName(m.names_item_extract(), it.infused)
   if (it.kind === 'flakes') return m.names_item_flakes()
   if (it.kind === 'vanilla-extract') return m.names_item_vanilla_extract()
@@ -417,6 +421,7 @@ const PLACE_NAME = {
   sorter: () => m.names_building_sorter(),
   barrel: () => m.names_building_barrel(),
   freezer: () => m.names_building_freezer(),
+  beehive: () => m.names_building_beehive(),
   hangar: () => m.names_building_hangar(),
   refuel: () => m.names_building_refuel(),
   'silo-seed': () => m.names_building_silo_seed(),
@@ -484,6 +489,7 @@ export function faceName(face: Face): string {
     case 'sorter':
     case 'barrel':
     case 'freezer':
+    case 'beehive':
     case 'hangar':
     case 'refuel':
     case 'silo-seed':
@@ -614,6 +620,7 @@ export function itemLine(item: Item, _mods: readonly Modifier[]): string {
   if (item.kind === 'bread') {
     return `${m.hud_line_count({ name: m.names_item_bread(), count: item.count })} ${m.hud_quality_pct({ n: Math.floor(item.quality * 100) })}`
   }
+  if (item.kind === 'honey') return m.hud_line_count({ name: m.names_item_honey(), count: item.count })
   if (item.kind === 'extract') {
     return m.hud_line_liters({
       name: infusedName(m.names_item_extract(), item.infused),
@@ -727,6 +734,7 @@ const SKU_LABEL: { readonly [K in SkuId]: () => string } = {
   'buy-barrel': () => m.names_sku_buy_barrel(),
   'buy-freezer': () => m.names_sku_buy_freezer(),
   'buy-freezer-large': () => m.names_sku_buy_freezer_large(),
+  'buy-beehive': () => m.names_sku_buy_beehive(),
   'buy-sugar': () => m.names_sku_buy_sugar(),
   'buy-hangar': () => m.names_sku_buy_hangar(),
   'buy-refuel': () => m.names_sku_buy_refuel(),
@@ -823,6 +831,7 @@ function skuText(pace: number): { readonly [K in SkuId]: () => string } {
   'buy-barrel': () => m.catalog_sku_buy_barrel({ mature: sec(BARREL_MATURE), age: sec(BARREL_AGE) }),
   'buy-freezer': () => m.catalog_sku_buy_freezer({ n: FREEZER_SLOTS, pct: FREEZER_PCT }),
   'buy-freezer-large': () => m.catalog_sku_buy_freezer_large({ n: FREEZER_LARGE_SLOTS, pct: FREEZER_PCT }),
+  'buy-beehive': () => m.catalog_sku_buy_beehive({ n: HIVE_REACH * 2 + 1 }),
   'buy-sugar': () => m.catalog_sku_buy_sugar({ bag: SUGAR_BAG, sale: SUGAR_SHOP }),
   'buy-hangar': () => m.catalog_hangar({ w: HANGAR_W, h: HANGAR_H }),
   'buy-refuel': () => m.catalog_refuel({ batch: FUEL_BATCH }),
@@ -1007,6 +1016,8 @@ export function skuItem(id: SkuId): Face {
       return { kind: 'freezer', slots: FREEZER_SLOTS }
     case 'buy-freezer-large':
       return { kind: 'freezer', slots: FREEZER_LARGE_SLOTS }
+    case 'buy-beehive':
+      return { kind: 'beehive' }
     case 'buy-sugar':
       return makeSugar(SUGAR_BAG, SUGAR_BAG, SUGAR_SHOP)
     case 'buy-hangar':
@@ -1097,7 +1108,8 @@ export function crafted(item: Countable): boolean {
     item.kind === 'flakes' ||
     item.kind === 'vanilla-extract' ||
     item.kind === 'truffle-extract' ||
-    item.kind === 'bread'
+    item.kind === 'bread' ||
+    item.kind === 'honey'
   )
 }
 
@@ -1170,6 +1182,7 @@ function copyItem(item: Item): Item {
     case 'vanilla-extract':
     case 'truffle-extract':
     case 'bread':
+    case 'honey':
     case 'rotten':
     case 'dead':
     case 'weed':
@@ -1294,7 +1307,8 @@ export function compactSlots(slots: Slot[]): void {
       slot.item.kind === 'flakes' ||
       slot.item.kind === 'vanilla-extract' ||
       slot.item.kind === 'truffle-extract' ||
-      slot.item.kind === 'bread'
+      slot.item.kind === 'bread' ||
+      slot.item.kind === 'honey'
     ) {
       const it = slot.item
       const hit = kept.find(

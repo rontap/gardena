@@ -31,7 +31,7 @@ import { GuestDialog, HostDialog, type MpFail } from './game/ui/multiplayer.tsx'
 import { arming, cued, type Panel } from './game/ui/panel.ts'
 import { Notices } from './game/ui/notices.tsx'
 import { rosterNotices, type Notice, type NoticeGo } from './game/ui/notices.ts'
-import type { Rules } from './game/defs/rules.ts'
+import { RULES_NORMAL, type FeatureFlag, type Rules } from './game/defs/rules.ts'
 import type { ShelfId } from './game/defs/shelf.ts'
 import type { PromptHit } from './game/sim/prompt.ts'
 import type { Coord } from './game/sim/building.ts'
@@ -90,7 +90,7 @@ export default function App({ sink }: { sink: WorkerSink }) {
   const [mapReady, setMapReady] = useState(false)
   const [world, setWorld] = useState<World | undefined>(() => {
     if (!START_NOW) return undefined
-    const w = new World(undefined, sink)
+    const w = new World(undefined, sink, RULES_NORMAL, UNLOCK_ALL ? ['DLC_BnB'] : [])
     if (UNLOCK_ALL) w.unlockAll()
     bootCheat(w)
     return w
@@ -519,9 +519,9 @@ export default function App({ sink }: { sink: WorkerSink }) {
     setHudN(x => x + 1)
   }
 
-  function playNew(rules: Rules): void {
+  function playNew(rules: Rules, flags: readonly FeatureFlag[]): void {
     armSound()
-    const next = new World(undefined, sink, rules)
+    const next = new World(undefined, sink, rules, flags)
     next.tutorial = startTutorial('new', slotExists())
     session(next)
   }

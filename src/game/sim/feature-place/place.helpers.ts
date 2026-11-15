@@ -1,7 +1,9 @@
 import { FREEZER_LARGE_SLOTS, HANGAR_H, HANGAR_W, MILL_H, MILL_W, SILO_H, SILO_W, WAREHOUSE_H, WAREHOUSE_W } from '../../defs/items.ts'
 import { NECRO_H, NECRO_W } from '../../defs/necronomicon.ts'
+import { hiveRoom } from '../feature-bees/bees.ts'
 import {
   Barrel,
+  Beehive,
   Chest,
   CompostBox,
   Freezer,
@@ -193,12 +195,19 @@ export function deleteBuildingBody(w: World, at: Coord): void {
     w.ping()
     return
   }
+  if (c.kind === 'beehive') {
+    w.prizeHives += 1
+    w.setCell(at, bare('soft', 0))
+    w.ping()
+    return
+  }
   if (c.kind === 'freezer') {
     stripPadStops(w, c)
     w.dropWires(wire => hitsCell(wire.from, at) || hitsCell(wire.to, at))
     c.slots.forEach(s => {
       if (s.kind === 'hold') w.drops.push({ at: { ...at }, item: s.item })
     })
+    if (c.large) w.prizeFreezers += 1
     w.setCell(at, bare('soft', 0))
     w.ping()
     return
@@ -345,6 +354,7 @@ export function confirmPlace(w: World, at: Coord): void {
     w.act.place.id === 'buy-barrel' ||
     w.act.place.id === 'buy-freezer' ||
     w.act.place.id === 'buy-freezer-large' ||
+    w.act.place.id === 'buy-beehive' ||
     w.act.place.id === 'buy-hangar' ||
     w.act.place.id === 'buy-refuel' ||
     w.act.place.id === 'buy-silo-seed' ||
@@ -449,6 +459,7 @@ export function confirmPlace(w: World, at: Coord): void {
       return
     }
     if (!placeSolidOk(w, at)) return
+    if (w.act.place.id === 'buy-beehive' && !hiveRoom(w, at)) return
     w.money -= price
     const base = { shape: 'rect' as const, col: at.col, row: at.row, w: 1, h: 1 }
     if (w.act.place.id === 'buy-chest') w.setCell(at, new Chest(base))
@@ -461,6 +472,9 @@ export function confirmPlace(w: World, at: Coord): void {
     else if (w.act.place.id === 'buy-freezer-large') {
       w.prizeFreezers -= 1
       w.setCell(at, new Freezer(base, FREEZER_LARGE_SLOTS))
+    } else if (w.act.place.id === 'buy-beehive') {
+      w.prizeHives -= 1
+      w.setCell(at, new Beehive(base))
     } else if (w.act.place.id === 'buy-well') {
       const well = new Well(base)
       w.wells.push(well)
@@ -506,6 +520,7 @@ export function confirmPlace(w: World, at: Coord): void {
     made.kind === 'sorter' ||
     made.kind === 'barrel' ||
     made.kind === 'freezer' ||
+    made.kind === 'beehive' ||
     made.kind === 'hangar' ||
     made.kind === 'silo-seed' ||
     made.kind === 'silo-spray' ||

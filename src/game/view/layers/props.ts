@@ -25,6 +25,7 @@ const PROP = {
   barrel: 'barrel',
   jam: 'jam',
   freezer: 'freezer',
+  beehive: 'beehive',
   still: 'still',
 } as const satisfies Record<string, AtlasKey>
 
@@ -159,6 +160,7 @@ export class PropsLayer {
         cell.kind === 'barrel' ||
         cell.kind === 'jam' ||
         cell.kind === 'freezer' ||
+        cell.kind === 'beehive' ||
         cell.kind === 'still'
       ) {
         put(PROP[cell.kind], at.col, at.row)

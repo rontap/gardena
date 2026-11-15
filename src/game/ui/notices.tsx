@@ -59,6 +59,7 @@ function faceInner(face: NoticeFace): string {
   if (face.kind === 'research') return itemInner({ kind: 'station' })
   if (face.kind === 'points') return SKILL_POINT
   if (face.kind === 'weed') return itemInner({ kind: 'weed', count: 1 })
+  if (face.kind === 'beehive') return itemInner({ kind: 'beehive' })
   return EXPAND_LAND
 }
 

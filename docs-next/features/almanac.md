@@ -23,6 +23,8 @@ Eight tabs (`TABS`): **Fruits**, **Tools & Utility**, **Water**, **Machines**, *
 
 `AlmanacLink` moves to a tab and row. Overview and concept pages link a few named concepts or one example, never a roster of the tab.
 
+The list shows a row only when `rowShown` allows it: the Beehive row on the Machines tab needs the `DLC_BnB` flag ([[features/bees]]).
+
 Links follow Wikipedia style: the first mention of a term that has its own page is a link, later mentions on the same page are plain text, and a page does not link itself. A description or paragraph string marks a link inline as `[label](tab:id)`; `Rich` draws it as an `AlmanacLink`. The Water overview (`WATER_OVERVIEW`), the Water pages and the bag pages use this; older overview and concept pages build links from split strings (`_a`, `_b`, …).
 
 ### Page shapes
@@ -30,7 +32,7 @@ Links follow Wikipedia style: the first mention of a term that has its own page 
 Every page opens with the name and the description, then a row of cards (`Portrait`): a picture on a coloured ground with a caption.
 
 - **Crop and tree** (`CropShell`): cards **Fruit** and **Growing** (the plant or tree cycling its stages), then an arrow and one card per product the fruit makes in a machine whose research is done (`recipesUsing`, `recipeOpen`). Hovering a product card shows its price and recipe in the right-hand callout. Below, a Variety tab row: **Plain** and each Variety the farm's familiarity has found (`foundVarieties`, `VARIANT_AT`, `HEIRLOOM_AT`), and a disabled **Unknown Variety** while some are not found. Each Variety tab lists stats with five rating dots, rated against the other crops or the other trees; a stat the farm has not studied far enough (`ALMANAC_AT`) shows **Study this fruit at the Crop Variety Station {n} more times**.
-- **Machine** (`MachinePane`, the Machines tab, `MACHINE_TAB_IDS`): one card that switches between **Idle** and **Working** every `CYCLE_MS`, then the machine's recipes (`MachineRecipes`) where it has them. The Working card shows the machine's map art in its working state (the `on` group where the art has one) with its working effects from [[art/vfx]] playing over it (`MACHINE_LOOK`). The Variety sorter has no working look: one card, its icon, captioned with its name.
+- **Machine** (`MachinePane`, the Machines tab, `MACHINE_TAB_IDS`): one card that switches between **Idle** and **Working** every `CYCLE_MS`, then the machine's recipes (`MachineRecipes`, `pageRecipes`) where it has them; the Beehive's are `HIVE_RECIPES` ([[features/bees]]). The Working card shows the machine's map art in its working state (the `on` group where the art has one) with its working effects from [[art/vfx]] playing over it (`MACHINE_LOOK`). The Variety sorter has no working look: one card, its icon, captioned with its name. The Beehive has no idle look, since the map draws the bees over every hive: one card, its map art with the `bees` effect, captioned with its name.
 - **Sensor** (`SensorPane`): one card cycling the device's states (**On** / **Off**, or its modes), then **Input:** and **Output:** lines.
 - **Tool family** (`ToolPane`): one card per grade, then a table of price, Durability and use time. A grade that is not sold shows **Contract prize** as its price.
 - **Miscellaneous** (`CardPane`, `FormCards`): one card per item, captioned with its name. Tilled soil shows the tilled ground tile (`DIRT`).
@@ -71,7 +73,7 @@ Nothing is saved. Pages read `World.familiarity`, `World.done`, `World.rules` an
 
 ## Art
 
-No asset of its own except `ui-arrow-right`. Cards reuse item icons (`itemInner`), crop and tree stages, map props (`GRINDER`, `MILL`, `JAM`, `STILL`, `BARREL`, `COMPOST_BOX`, `furnaceArt`, `stationArt`, `infuserArt`) and atlas effect frames (`atlasHtml`, `vfxKey`). An effect on a card animates through the `vfx-frame` class and the `vfx-cut-{slots}` keyframes in `src/index.css`; with **Reduced motion** on it shows frame 0.
+No asset of its own except `ui-arrow-right`. Cards reuse item icons (`itemInner`), crop and tree stages, map props (`GRINDER`, `MILL`, `JAM`, `BEEHIVE`, `STILL`, `BARREL`, `COMPOST_BOX`, `furnaceArt`, `stationArt`, `infuserArt`) and atlas effect frames (`atlasHtml`, `vfxKey`). An effect on a card animates through the `vfx-frame` class and the `vfx-cut-{slots}` keyframes in `src/index.css`; with **Reduced motion** on it shows frame 0.
 
 ## Invariants
 

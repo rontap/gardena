@@ -1,6 +1,7 @@
 import { m } from '../../../paraglide/messages.js'
 import { createContext, useContext, type ReactNode } from 'react'
 import type { CatalogEntry } from '../../defs/catalog.ts'
+import type { FeatureFlag } from '../../defs/rules.ts'
 import { SKILLS } from '../../defs/skills.ts'
 import { AXES, CONTAINERS, PICKAXES, SHOVELS } from '../../defs/items.ts'
 import { PLANT_CROPS, TREE_IDS, type GrownCrop, type SkuId } from '../../sim/ids.ts'
@@ -128,7 +129,7 @@ export const LISTS: { readonly [K in AlmanacTab]: readonly ListItem[] } = {
   ],
   machines: [
     overview,
-    ...['grinder', 'mill', 'jam', 'still', 'barrel', 'infuser', 'compost-box', 'furnace', 'station', 'sorter'].map(sku),
+    ...['grinder', 'mill', 'jam', 'beehive', 'still', 'barrel', 'infuser', 'compost-box', 'furnace', 'station', 'sorter'].map(sku),
   ],
   vehicles: [overview, ...['hangar', 'refuel', 'dispatch', 'traffic-light'].map(sku)],
   sensors: [
@@ -220,6 +221,10 @@ export function AlmanacLink({ to, children }: { to: AlmanacNav; children: ReactN
 export const CONCEPT_IDS: ConceptId[] = Object.values(LISTS).flatMap(list =>
   list.flatMap(r => (r.kind === 'concept' ? [r.id] : [])),
 )
+
+export function rowShown(row: ListItem, flags: ReadonlySet<FeatureFlag>): boolean {
+  return row.kind !== 'sku' || row.id !== 'beehive' || flags.has('DLC_BnB')
+}
 
 export function rowsOf(tab: AlmanacTab): ListRow[] {
   return LISTS[tab].filter((r): r is ListRow => r.kind !== 'heading')

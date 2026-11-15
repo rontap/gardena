@@ -151,6 +151,7 @@ function lensHit(lens: Lens, cell: Cell, g: number): number | undefined {
     cell.kind === 'weather-station' ||
     cell.kind === 'station' ||
     cell.kind === 'barrel' ||
+    cell.kind === 'beehive' ||
     cell.kind === 'freezer' ||
     cell.kind === 'hangar' ||
     cell.kind === 'silo-seed' ||

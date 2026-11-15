@@ -5,7 +5,7 @@ import { COUNTER_MAX } from '../../defs/items.ts'
 import { TREE_IDS } from '../../sim/ids.ts'
 import type { World } from '../../sim/world.ts'
 import { faceName, type Face } from '../../sim/item.ts'
-import { MACHINE_IDS, recipesMaking, type MachineId } from '../../sim/feature-machines/recipe.ts'
+import { HIVE_RECIPES, MACHINE_IDS, recipesMaking, recipesOf, type Recipe } from '../../sim/feature-machines/recipe.ts'
 import {
   buttonArt,
   counterArt,
@@ -71,14 +71,19 @@ export function FormCards({ title, entries }: { title: string; entries: CatalogE
   )
 }
 
+function pageRecipes(id: string): readonly Recipe<string>[] {
+  if (id === 'beehive') return HIVE_RECIPES
+  const machine = MACHINE_IDS.find(x => x === id)
+  return machine === undefined ? [] : recipesOf(machine)
+}
+
 function MachinePane({ entry, look, world }: { entry: CatalogEntry; look: MachineLook; world: World }) {
-  const machine = MACHINE_IDS.find(x => x === entry.id)
   return (
     <>
       <div className="mb-2 text-lg leading-relaxed text-ink">{entry.title}</div>
       <p className="mb-4 text-base leading-relaxed text-ink/75"><Rich text={entry.blurb} /></p>
       <MachineCard key={entry.id} look={look} />
-      {machine !== undefined && <MachineRecipes machine={machine} world={world} />}
+      <MachineRecipes recipes={pageRecipes(entry.id)} world={world} />
     </>
   )
 }
@@ -239,7 +244,6 @@ export function Pane({
   if (sensor !== undefined) return <SensorPane key={sensor} entry={entry} page={SENSOR_PAGE[sensor]} />
   const shown = MACHINE_TAB_IDS.find(id => id === entry.id)
   if (shown !== undefined) return <MachinePane entry={entry} look={MACHINE_LOOK[shown]} world={world} />
-  const machine = MACHINE_IDS.find(m => m === entry.id)
   return (
     <>
       <div className="mb-3 text-lg leading-relaxed text-ink">{entry.title}</div>
@@ -247,16 +251,17 @@ export function Pane({
         <Plate entry={entry} />
       </div>
       <div className="text-base leading-relaxed text-ink"><Rich text={entry.blurb} /></div>
-      {machine !== undefined && <MachineRecipes machine={machine} world={world} />}
+      <MachineRecipes recipes={pageRecipes(entry.id)} world={world} />
     </>
   )
 }
 
-function MachineRecipes({ machine, world }: { machine: MachineId; world: World }) {
+function MachineRecipes({ recipes, world }: { recipes: readonly Recipe<string>[]; world: World }) {
+  if (recipes.length === 0) return null
   return (
     <div className="mt-4">
       <div className="mb-1 font-display text-xs leading-none text-ink">{m.hud_recipes()}</div>
-      <Recipes view={{ kind: 'list', machine }} size="md" world={world} />
+      <Recipes view={{ kind: 'list', recipes }} size="md" world={world} />
     </div>
   )
 }

@@ -465,6 +465,7 @@ export const SKUS: { readonly [K in SkuId]: Sku } = {
     'buy-barrel': {id: 'buy-barrel', price: 18, tab: 'automation', unlock: 'unlock-fermentation', show: 'start', need: []},
     'buy-freezer': {id: 'buy-freezer', price: 28, tab: 'automation', unlock: 'unlock-preservatives', show: 'unlock-grinder', need: []},
     'buy-freezer-large': {id: 'buy-freezer-large', price: 0, tab: 'automation', unlock: 'start', show: 'start', need: 'prize'},
+    'buy-beehive': {id: 'buy-beehive', price: 0, tab: 'automation', unlock: 'start', show: 'start', need: 'prize'},
     'buy-sugar': {id: 'buy-sugar', price: 16, tab: 'utility', unlock: 'unlock-preservatives', show: 'unlock-grinder', need: []},
     'buy-hangar': {id: 'buy-hangar', price: 80, tab: 'automation', unlock: 'unlock-vehicles', show: 'unlock-irrigation', need: []},
     'buy-refuel': {id: 'buy-refuel', price: 25, tab: 'automation', unlock: 'unlock-dispatch', show: 'unlock-dispatch', need: []},

@@ -2,6 +2,7 @@
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "menu_new_game": "New Game",
   "menu_play_now": "Play Now",
+  "menu_dlc_bnb": "DLC: Birds & Bees",
   "menu_difficulty": "Difficulty",
   "menu_difficulty_peaceful": "Peaceful",
   "menu_difficulty_peaceful_body": "For children and first-time players.",

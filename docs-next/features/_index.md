@@ -7,6 +7,7 @@ One page per player-facing feature. Copy [[features/_template]].
 - [[features/weeds]] — weeds, grass, Weed spray
 - [[features/burrow]] — burrows
 - [[features/mushrooms]] — Fly agaric and Truffle around trees
+- [[features/bees]] — Beehives, honey, new hives (Birds&Bees)
 - [[features/fences]] — fences and enclosures
 - [[features/water]] — pumps, wells, taps, pipes, valves, sprinklers, buckets
 - [[features/weather-day]] — phases, day change, weather, end-of-day summary

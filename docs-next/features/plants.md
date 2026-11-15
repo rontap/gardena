@@ -95,6 +95,8 @@ After quality is fixed, the plant rolls once for the next variety up (Plain → 
 
 chance = quality² × `MAX_QUALITY_VAR_IMPACT` + `EXPERIENCED_VAR_BONUS` (with the crop's `better-*` skill) + `CROSSBREED_VAR_BONUS` (with a growing or ripe plant of the same crop and a different variety within `CROSSBREED_REACH`) + `FAMILIARITY_VAR_BONUS` × the crop's familiarity ([[features/machines]], research station).
 
+With `DLC_BnB` on, the `CROSSBREED_VAR_BONUS` term is left out and `HIVE_VAR_BONUS` is added instead when a Beehive stands within `HIVE_REACH` of the plant ([[features/bees]]).
+
 On success the plant's variety moves up one level and its quality becomes 0. Heirloom plants and crops with only Plain do not roll.
 
 Variety changes the plant's stats: grow time × `VARIETY_GROW`, tolerances × `VARIETY_TOL` (not below `TOL_MIN`), rot time × `VARIETY_ROT`. Sale price is multiplied by `PURPOSE_MUL[tier].on` on the variety's own purpose and `.off` on the other two; Plain is × 1.

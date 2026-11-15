@@ -47,6 +47,7 @@ export function dump(world: World): Save {
     game: 'gardena',
     version: GAME_VERSION,
     rules: world.rules,
+    flags: [...world.flags],
     savedAt: new Date().toISOString(),
     rng: { seed: world.rng.seed, fruit: world.rng.consumed('fruit') },
     clock: { day: world.clock.day, t: world.clock.t },
@@ -57,6 +58,7 @@ export function dump(world: World): Save {
     purchases: world.purchases,
     prizeSlots: world.prizeSlots,
     prizeFreezers: world.prizeFreezers,
+    prizeHives: world.prizeHives,
     sinceRare: world.sinceRare,
     points: world.points,
     clearance: world.clearance,
@@ -207,6 +209,7 @@ export function originOf(c: Cell, owned: readonly ChunkId[]): Coord | undefined 
     c.kind === 'station' ||
     c.kind === 'sorter' ||
     c.kind === 'barrel' ||
+    c.kind === 'beehive' ||
     c.kind === 'freezer' ||
     c.kind === 'hangar' ||
     c.kind === 'silo-seed' ||
@@ -383,6 +386,8 @@ function dumpCell(c: Cell, at: Coord, owned: readonly ChunkId[]): SaveCell {
       }
     case 'barrel':
       return { kind: 'barrel', base: c.base, crop: c.crop, feed: c.feed.map(f => ({ ...f })), age: c.age, n: c.n }
+    case 'beehive':
+      return { kind: 'beehive', base: c.base, honey: c.honey, swarm: c.swarm }
     case 'freezer':
       return { kind: 'freezer', base: c.base, slots: c.slots.slice(), out: c.out, hold: c.hold }
     case 'hangar':

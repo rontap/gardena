@@ -7,6 +7,7 @@ import {
   COMPOST_NEED,
   COMPOST_SECONDS,
   FERT_BAG_LITERS,
+  FREEZER_LARGE_SLOTS,
   FREEZER_SLOTS,
   FURNACE_ASH,
   FURNACE_BREAD_IN,
@@ -101,6 +102,8 @@ import {
   stillUnits,
 } from './feature-machines/machine.ts'
 import { emitProduct, emitSorted, pullSorted, pullStillWater } from './feature-machines/machines.emit.ts'
+import { hiveKinds } from './feature-bees/bees.ts'
+import { HONEY_SUGAR, hiveSeconds, honeySeconds } from '../defs/bees.ts'
 import type { World } from './world.ts'
 import type { Soil } from './soil.ts'
 import { Reservoir } from './water.ts'
@@ -193,6 +196,7 @@ const ONE_CELL_SKUS: readonly SkuId[] = [
   'buy-chest',
   'buy-freezer',
   'buy-freezer-large',
+  'buy-beehive',
   'buy-grinder',
   'buy-compost-box',
   'buy-jam',
@@ -740,10 +744,11 @@ export class JamMachine extends Machine {
   }
   override padGoods(role: 'in' | 'out'): PadGoods {
     if (role === 'out') return slots('produce', JAM_GOODS)
-    return [...slots('fruit', JAM_CROPS), ...slots('produce', ['sugar'])]
+    return [...slots('fruit', JAM_CROPS), ...slots('produce', ['sugar', 'honey'])]
   }
   override accept(item: Item): number {
     if (item.kind === 'sugar') return this.acceptSugar(item)
+    if (item.kind === 'honey') return this.acceptHoney(item.count)
     return this.acceptFruit(item)
   }
   override apply(item: Item, n: number): void {
@@ -751,7 +756,15 @@ export class JamMachine extends Machine {
       this.applySugar(n)
       return
     }
+    if (item.kind === 'honey') {
+      this.applySugar(n * HONEY_SUGAR)
+      return
+    }
     this.applyFruit(item, n)
+  }
+  acceptHoney(count: number): number {
+    const room = Math.floor((JAM_BUFFER - this.sugar) / HONEY_SUGAR)
+    return count < room ? count : room
   }
   acceptFruit(item: Item): number {
     const crop = jamCropOf(item)
@@ -1199,6 +1212,35 @@ export class Barrel extends BaseBuilding {
   }
 }
 
+export class Beehive extends BaseBuilding {
+  readonly kind = 'beehive' as const
+  override readonly ticks = true
+  honey = 0
+  swarm = 0
+  constructor(base: RectBase) {
+    super(base)
+  }
+  override tick(w: World, at: Coord, dt: number): boolean {
+    const kinds = hiveKinds(w, at)
+    const grown = this.honey + dt / honeySeconds(kinds)
+    this.honey = grown < 1 ? grown : 1
+    this.swarm += dt / hiveSeconds(kinds)
+    let dirty = false
+    if (this.swarm >= 1) {
+      this.swarm = 0
+      w.prizeHives += 1
+      w.ping()
+      dirty = true
+    }
+    if (this.honey === 1 && emitProduct(w, this.base, { kind: 'honey', count: 1 })) {
+      this.honey = 0
+      w.cue({ kind: 'machine', machine: 'jam' })
+      dirty = true
+    }
+    return dirty
+  }
+}
+
 export class Freezer extends BaseBuilding {
   readonly kind = 'freezer' as const
   override readonly pads = 'both'
@@ -1210,6 +1252,9 @@ export class Freezer extends BaseBuilding {
   constructor(base: RectBase, n: number = FREEZER_SLOTS) {
     super(base)
     this.slots = Array.from({ length: n }, (): Slot => ({ kind: 'empty' }))
+  }
+  get large(): boolean {
+    return this.slots.length === FREEZER_LARGE_SLOTS
   }
   override accept(item: Item): number {
     return slotsCouldTake(this.slots, item, this.slots.length, undefined) ? 1 : 0

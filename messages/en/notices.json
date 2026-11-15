@@ -56,6 +56,21 @@
       }
     }
   ],
+  "notices_hives": [
+    {
+      "declarations": [
+        "input n",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
+      "match": {
+        "nPlural=one": "{n} Beehive to place",
+        "nPlural=other": "{n} Beehives to place"
+      }
+    }
+  ],
   "notices_water_low": "Water network is running low",
   "notices_weed": "Weed infestation",
   "notices_more": "and {n} more",

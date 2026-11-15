@@ -17,7 +17,7 @@ import {Rock, Tree} from './building.ts'
 import {Act} from './log.ts'
 import {Rng} from './rng.ts'
 import {Clock, days} from './clock.ts'
-import { GAME_SPEED, HARDNESS, type Difficulty } from '../defs/rules.ts'
+import { GAME_SPEED, HARDNESS, RULES_NORMAL, type Difficulty } from '../defs/rules.ts'
 import {BIG_TICK, makeTreeSoil, Soil, SOIL_TILL_WATER, SOIL_WATER_MID, STUNT, TREE_FERT_MAX, TREE_WATER_MID, GRASS_CHANCE, GRASS_RAMP_START, ramped} from './soil.ts'
 
 const WEED_CHANCE = HARDNESS.normal.weedChance
@@ -1854,6 +1854,21 @@ describe('rules.new', () => {
         expect(plain.rules).toEqual({difficulty: 'normal', speed: 'normal'})
         expect(plain.pace).toBe(GAME_SPEED.normal)
         expect(plain.hard).toBe(HARDNESS.normal)
+    })
+})
+
+describe('world.flags', () => {
+    test('world.flags', () => {
+        expect([...new World(1).flags]).toEqual([])
+        expect([...new World(1, undefined, RULES_NORMAL, ['DLC_BnB']).flags]).toEqual(['DLC_BnB'])
+
+        const w = new World(1)
+        w.featureFlag('DLC_BnB')
+        expect(w.flags.has('DLC_BnB')).toBe(true)
+        const loaded = parse(JSON.stringify(dump(w)))
+        expect(loaded.ok).toBe(true)
+        if (!loaded.ok) return
+        expect([...loaded.world.flags]).toEqual(['DLC_BnB'])
     })
 })
 

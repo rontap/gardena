@@ -73,3 +73,5 @@ export const COMPANY_PRIZES: { readonly [K in CompanyId]: readonly [PrizeTemplat
     { kind: 'pool-or-vanilla', pool: 'heirloom-annuals', count: 2, vanilla: 2 },
   ],
 }
+
+export const BEEHIVE_PRIZE: { company: CompanyId; bands: readonly PrizeBand[] } = { company: 'little-lid', bands: [1, 2] }

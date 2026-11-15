@@ -1,8 +1,9 @@
 import { m } from '../../paraglide/messages.js'
 import { useState } from 'react'
 import * as Tabs from '@radix-ui/react-tabs'
-import type { Difficulty, Rules, Speed } from '../defs/rules.ts'
+import type { Difficulty, FeatureFlag, Rules, Speed } from '../defs/rules.ts'
 import { Btn, Label, tabSelectClass, tabSelectListClass } from './frame.tsx'
+import { Check } from './debug-balance-check.tsx'
 
 type Choice<T extends string> = { id: T; name: () => string; body: () => string }
 
@@ -55,16 +56,18 @@ function Pick<T extends string>({
   )
 }
 
-export function NewGamePage({ onPlay }: { onPlay: (rules: Rules) => void }) {
+export function NewGamePage({ onPlay }: { onPlay: (rules: Rules, flags: readonly FeatureFlag[]) => void }) {
   const [difficulty, setDifficulty] = useState<Difficulty>('normal')
   const [speed, setSpeed] = useState<Speed>('normal')
+  const [bees, setBees] = useState(true)
   return (
     <div className="flex flex-col gap-2">
-      <Btn className="w-full" onClick={() => onPlay({ difficulty, speed })}>
+      <Btn className="w-full" onClick={() => onPlay({ difficulty, speed }, bees ? ['DLC_BnB'] : [])}>
         {m.menu_play_now()}
       </Btn>
       <Pick title={m.menu_difficulty()} value={difficulty} choices={DIFFICULTY} onChange={setDifficulty} />
       <Pick title={m.menu_speed()} value={speed} choices={SPEED} onChange={setSpeed} />
+      <Check on={bees} label={m.menu_dlc_bnb()} onChange={setBees} />
     </div>
   )
 }

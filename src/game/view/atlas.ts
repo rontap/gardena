@@ -104,6 +104,7 @@ import propStill from '../../assets/props/prop-still.svg?raw'
 import propBarrel from '../../assets/props/prop-barrel.svg?raw'
 import propJam from '../../assets/props/prop-jam.svg?raw'
 import propFreezer from '../../assets/props/prop-freezer.svg?raw'
+import propBeehive from '../../assets/props/prop-beehive.svg?raw'
 import propFurnace from '../../assets/props/prop-furnace.svg?raw'
 import propRefuel from '../../assets/props/prop-refuel.svg?raw'
 import propWeatherStation from '../../assets/props/prop-weather-station.svg?raw'
@@ -203,6 +204,7 @@ import itemExtract from '../../assets/items/item-extract.svg?raw'
 import itemVanillaExtract from '../../assets/items/item-vanilla-extract.svg?raw'
 import itemFlakes from '../../assets/items/item-chilli-flakes.svg?raw'
 import itemBread from '../../assets/items/item-bread.svg?raw'
+import itemHoney from '../../assets/items/item-honey.svg?raw'
 import itemAxe from '../../assets/items/item-axe.svg?raw'
 import itemChainsaw from '../../assets/items/item-chainsaw.svg?raw'
 import itemElectricChainsaw from '../../assets/items/item-electric-chainsaw.svg?raw'
@@ -235,6 +237,7 @@ import grindVfx from '../../assets/vfx/vfx-grind.svg?raw'
 import stationVfx from '../../assets/vfx/vfx-station.svg?raw'
 import stationLightsVfx from '../../assets/vfx/vfx-station-lights.svg?raw'
 import compostVfx from '../../assets/vfx/vfx-compost.svg?raw'
+import beesVfx from '../../assets/vfx/vfx-bees.svg?raw'
 import exhaustVfx from '../../assets/vfx/vfx-exhaust.svg?raw'
 import burrowPopVfx from '../../assets/vfx/vfx-burrow-pop.svg?raw'
 
@@ -284,6 +287,7 @@ export type AtlasKey =
   | 'barrel'
   | 'jam'
   | 'freezer'
+  | 'beehive'
   | 'furnace-off'
   | 'furnace-on'
   | 'refuel-off'
@@ -402,6 +406,7 @@ export type AtlasKey =
   | 'flakes'
   | 'truffle-extract'
   | 'bread'
+  | 'honey'
   | `vfx-${VfxId}:f${VfxFrame}`
 
 type PipeFitKey = 'pipe-stub' | 'pipe-i' | 'pipe-l' | 'pipe-t' | 'pipe-x'
@@ -626,6 +631,7 @@ async function load(): Promise<void> {
   put('barrel', propBarrel)
   put('jam', propJam)
   put('freezer', propFreezer)
+  put('beehive', propBeehive)
   put('furnace-off', propFurnace, 'off')
   put('furnace-on', propFurnace, 'on')
   put('refuel-off', propRefuel, 'off')
@@ -786,6 +792,7 @@ async function load(): Promise<void> {
   put('flakes', itemFlakes)
   put('truffle-extract', itemTruffleExtract)
   put('bread', itemBread)
+  put('honey', itemHoney)
   put('axe', itemAxe)
   put('chainsaw', itemChainsaw)
   put('electric-chainsaw', itemElectricChainsaw)
@@ -813,6 +820,7 @@ async function load(): Promise<void> {
     ['station', stationVfx, 4],
     ['station-lights', stationLightsVfx, 6],
     ['compost', compostVfx, 6],
+    ['bees', beesVfx, 4],
     ['exhaust', exhaustVfx, 4],
     ['burrow-pop', burrowPopVfx, 3],
   ] as const).forEach(([id, raw, n]) => {
@@ -961,6 +969,7 @@ export function faceKey(item: Item): AtlasKey {
   if (item.kind === 'oil') return 'oil'
   if (item.kind === 'flour') return 'flour'
   if (item.kind === 'bread') return 'bread'
+  if (item.kind === 'honey') return 'honey'
   if (item.kind === 'extract') return 'extract'
   if (item.kind === 'flakes') return 'flakes'
   if (item.kind === 'vanilla-extract') return 'vanilla-extract'

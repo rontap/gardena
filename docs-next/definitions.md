@@ -18,6 +18,8 @@ Every major concept, one row. The **term** is the word `docs-next/`, commits and
 | burrow | Burrow | a hole in untilled ground that gives one find when dug: an item, a skill point or an expansion permit | `cover.kind === 'burrow'` | [[features/burrow]] |
 | burrow rarity | Common, Uncommon, Rare | the group a dug burrow's find comes from, drawn at the dig | — | [[features/burrow]] |
 | mushroom | Fly agaric, Truffle | cover that comes up on an untilled tile around a grown tree at the end of a day, and is picked for its item | `cover.kind === 'mushroom'`, `MushroomId` | [[features/mushrooms]] |
+| beehive | Beehive | a 1 × 1 building, with `DLC_BnB` only, that makes honey and new hives faster the more kinds of plants are in its square, and raises the next-variety chance of plants there | `Beehive`, `prizeHives` | [[features/bees]] |
+| kinds | kinds of plants | the different crop and variety pairs of growing and ripe plants and grown trees in a hive's square | `hiveKinds` | [[features/bees]] |
 | fence | Wooden fence | a placed fence piece; closed rings form enclosures | `World.fences`, `Enclosure` | [[features/fences]] |
 
 ## Plants
@@ -147,6 +149,7 @@ Every major concept, one row. The **term** is the word `docs-next/`, commits and
 | big tick | — | a step group every `BIG_TICK` seconds | `tickBig` | [[systems/tick]] |
 | digest | — | a hash of the `World` compared between host and guest | `digestParts` | [[systems/net]] |
 | save | Save | the `World` as JSON | `Save`, `dump`, `parse` | [[systems/save]] |
+| feature flag | — | a switch that turns DLC content on for one game; saved with it | `FeatureFlag`, `World.flags` | [[systems/world]] |
 | stream | — | a named seeded random sequence | `rng.stream(name)` | [[systems/rng]] |
 | lens | Lens → view | a map overlay | `Lens` | [[shell]] |
 | expansion lens | Expansion | the lens that shows Expand plates | `expand` | [[features/expansion]] |

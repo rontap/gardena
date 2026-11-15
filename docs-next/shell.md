@@ -39,9 +39,9 @@ One-line rows in the top-right column (`noticeRows` in `notices.ts`, rendered by
 
 `recap`, `research-done` and `contract-done` are a singleton slot: only one of those three is listed. A new row of those three drops every earlier listed row of those three. A dropped **Day {n} Finished** is marked read (`seeRecap`). Clicking recap opens that day's summary; research-done opens Research; contract-done opens Contracts. Other kinds still stack by their own rules.
 
-Row kinds, in `NOTICE_ORDER`: end-of-day summary, tutorial step, players joining and leaving, contract completed, research completed, grandma letter, then losses (wilting, drowning, starving, freshness, dead plant, rotten produce, weeds, empty fuel), running timers (contracts, research, low water network), and things to spend (Necronomicon page ready, skill points, expansion permits). Rows of one kind are grouped in one block, up to `NOTICE_GROUP_MAX`, then **and {n} more**.
+Row kinds, in `NOTICE_ORDER`: end-of-day summary, tutorial step, players joining and leaving, contract completed, research completed, grandma letter, then losses (wilting, drowning, starving, freshness, dead plant, rotten produce, weeds, empty fuel), running timers (contracts, research, low water network), and things to spend (Necronomicon page ready, skill points, expansion permits, Beehives to place, [[features/bees]]). Rows of one kind are grouped in one block, up to `NOTICE_GROUP_MAX`, then **and {n} more**.
 
-Hovering a row outlines its tiles on the map. Left click runs the row's action (open Market, Research or Family, the expansion lens, or the popup); right-click dismisses it. A dismissed row whose condition still holds appears again after two runs. Only red ranges produce plant rows. **Hide** moves the column off the right edge.
+Hovering a row outlines its tiles on the map. Left click runs the row's action (open Market, Research, Family or Build, the expansion lens, or the popup); right-click dismisses it. A dismissed row whose condition still holds appears again after two runs. Only red ranges produce plant rows. **Hide** moves the column off the right edge.
 
 ## Inspect and hover
 

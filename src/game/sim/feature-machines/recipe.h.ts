@@ -5,7 +5,7 @@ import type { Face } from '../item.ts'
 
 export type MachineId = 'mill' | 'jam' | 'still' | 'barrel' | 'grinder' | 'compost-box' | 'furnace' | 'infuser' | 'refuel'
 
-export type Amount = { kind: 'units'; n: number } | { kind: 'liters'; l: number } | { kind: 'waste'; n: number }
+export type Amount = { kind: 'units'; n: number } | { kind: 'liters'; l: number } | { kind: 'waste'; n: number } | { kind: 'near' }
 
 export type Ingredient =
   | { kind: 'one'; face: Face; amount: Amount }
@@ -20,8 +20,8 @@ export type Duration =
   | { kind: 'fixed'; seconds: number }
   | { kind: 'age'; seconds: number }
 
-export type Recipe = {
-  machine: MachineId
+export type Recipe<M extends string = MachineId> = {
+  machine: M
   inputs: readonly Ingredient[]
   out: Yield
   duration: Duration

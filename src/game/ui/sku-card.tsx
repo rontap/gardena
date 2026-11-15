@@ -8,7 +8,7 @@ import type { Coord } from '../sim/building.ts'
 import { additiveStoreAt, seedStoreAt } from '../sim/store.ts'
 import type { BuyFail, World } from '../sim/world.ts'
 import { skuInner } from '../view/svgs.ts'
-import { machineOfSku } from '../sim/feature-machines/recipe.ts'
+import { skuRecipes } from '../sim/feature-machines/recipe.ts'
 import { CalloutHover } from './callout-hover.tsx'
 import { Recipes } from './recipe.tsx'
 import { Coin } from './frame.tsx'
@@ -97,7 +97,7 @@ export function SkuCallout({ world, id }: { world: World; id: SkuId }) {
   const crumb = crumbOf(id)
   const bulkFail = world.buyPacksFail(id, world.houseCell())
   const bulk = bulkFail === 'Locked' ? undefined : world.packsPrice(id)
-  const machine = machineOfSku(id)
+  const recipes = skuRecipes(id)
   const made = skuItem(id)
   return (
     <CalloutHover
@@ -111,9 +111,9 @@ export function SkuCallout({ world, id }: { world: World; id: SkuId }) {
               {cropVariety(made.crop, 'base')} {m.hud_shop_seed({ n: 0 })}
             </span>
           )}
-          {machine !== undefined && (
+          {recipes.length > 0 && (
             <span className="mt-2 block border-t border-ink/15 pt-1">
-              <Recipes view={{ kind: 'list', machine }} size="sm" world={world} />
+              <Recipes view={{ kind: 'list', recipes }} size="sm" world={world} />
             </span>
           )}
           {state !== 'ok' && <span className="mt-2 block font-bold text-roof">{gateLine(world, id, state)}</span>}

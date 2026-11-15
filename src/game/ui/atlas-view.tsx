@@ -106,6 +106,7 @@ const VFX_FILE: Record<VfxId, string> = {
   station: 'vfx-station',
   'station-lights': 'vfx-station-lights',
   compost: 'vfx-compost',
+  bees: 'vfx-bees',
   exhaust: 'vfx-exhaust',
   'burrow-pop': 'vfx-burrow-pop',
 }

@@ -8,7 +8,7 @@ import { Btn, Chrome } from './frame.tsx'
 import { JoinFields, Notice, type MpFail } from './multiplayer.tsx'
 import { NewGamePage } from './new-game.tsx'
 import { SettingsPage } from './settings.tsx'
-import type { Rules } from '../defs/rules.ts'
+import type { FeatureFlag, Rules } from '../defs/rules.ts'
 import type { Settings } from '../sim/settings.ts'
 
 const FAIL: { readonly [K in LoadFailReason]: () => string } = {
@@ -33,7 +33,7 @@ type MenuProps = {
       connecting: boolean
       name: string
       onName: (v: string) => void
-      onNew: (rules: Rules) => void
+      onNew: (rules: Rules, flags: readonly FeatureFlag[]) => void
       onLoad: () => void
       onUpload: (text: string) => void
       onJoinOpen: () => void

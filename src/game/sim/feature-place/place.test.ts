@@ -20,6 +20,7 @@ function ready(): World {
   w.unlockAll()
   w.money = 9999
   w.prizeFreezers = 1
+  w.prizeHives = 1
   return w
 }
 
@@ -43,6 +44,28 @@ describe('place.demolish-land', () => {
       expect(c.kind === 'untilled' && c.cover.kind).toBe('bare')
       expect('soil' in c).toBe(false)
     })
+  })
+})
+
+describe('place.prize-back', () => {
+  test('place.prize-back - Demolishing a Large freezer puts one back in Build to place again; demolishing a Freezer bought with money does not.', () => {
+    const w = ready()
+    clear(w, AT, 3, 1)
+    w.buy('buy-freezer-large')
+    w.confirmPlace(AT)
+    expect(w.prizeFreezers).toBe(0)
+    const small = { col: AT.col + 2, row: AT.row }
+    w.buy('buy-freezer')
+    w.confirmPlace(small)
+    expect(w.cell(small).kind).toBe('freezer')
+    w.armDelete()
+    w.click(AT)
+    expect(w.cell(AT).kind).toBe('untilled')
+    expect(w.prizeFreezers).toBe(1)
+    w.armDelete()
+    w.click(small)
+    expect(w.cell(small).kind).toBe('untilled')
+    expect(w.prizeFreezers).toBe(1)
   })
 })
 

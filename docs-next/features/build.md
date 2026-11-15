@@ -5,7 +5,7 @@ Unlocked: from the start; each shelf appears once one of its SKUs is shown ([[fe
 
 ## Purpose
 
-Build is where the player buys every building, tool, sensor and paving tile and puts it on the farm. A building is paid for when it is placed, not when it is picked, so picking and cancelling costs nothing. Demolish takes buildings down again, without a refund.
+Build is where the player buys every building, tool, sensor and paving tile and puts it on the farm. A building is paid for when it is placed, not when it is picked, so picking and cancelling costs nothing. Demolish takes buildings down again, without a refund of money; a Large freezer or Beehive goes back to Build to be placed again.
 
 ## Rules
 
@@ -17,7 +17,7 @@ Build is where the player buys every building, tool, sensor and paving tile and 
 |---|---|
 | **Tools** | Digging, Mining, Carry |
 | **Water** | Source, Flow, Output |
-| **Automation** | Grinding, Brewing, Preserving, Infusing, Compost, Grafting, Necronomicon |
+| **Automation** | Grinding, Brewing, Preserving, Beekeeping, Infusing, Compost, Grafting, Necronomicon |
 | **Vehicles** | Vehicles |
 | **Storage** | Boxes, Silos, Sorting |
 | **Sensors** | Signal, Readers, Fencing |
@@ -39,14 +39,14 @@ After a placement, the tool stays selected for pipes, valves, sprinklers, every 
 
 Where each kind can go:
 
-- a 1 × 1 building: an owned tile with no item lying on it, either untilled with bare or grass cover, or an empty tilled plot (`placeSolidOk`);
+- a 1 × 1 building: an owned tile with no item lying on it, either untilled with bare or grass cover, or an empty tilled plot (`placeSolidOk`); a Beehive also needs no other Beehive within 2 × `HIVE_REACH` tiles on both axes (`hiveRoom`, **Another Beehive is too close**, [[features/bees]]);
 - larger buildings: every tile of the footprint (`skuBase`, `SKU_FOOT`) must be such a tile;
 - pipes, valves and sprinklers: tile edges and corners ([[features/water]]);
 - fences: [[features/fences]]; paving: [[items/buildings/paving]].
 
 **Rotate** turns the Vertical sprinkler between its two facings and the Variety sorter through its four. Pipes, fences and paving can be laid by dragging a run; the run is paid whole or not at all.
 
-While a building is selected, the map draws the chest connections and vehicle loading spots it will have: chest input and output beside the bottom row (`IO_SKUS`), and, after `unlock-vehicles`, the loading spots (`PAD_SKUS`, `HANGAR_PAD_SKUS`, `SILO_PAD_SKUS`) ([[systems/building-io]]). Placing or hovering a Furnace outlines its speed-up area ([[items/buildings/furnace]]).
+While a building is selected, the map draws the chest connections and vehicle loading spots it will have: chest input and output beside the bottom row (`IO_SKUS`), and, after `unlock-vehicles`, the loading spots (`PAD_SKUS`, `HANGAR_PAD_SKUS`, `SILO_PAD_SKUS`) ([[systems/building-io]]). Placing or hovering a Furnace outlines its speed-up area ([[items/buildings/furnace]]). Placing or hovering a Beehive draws its square and, dashed, the area where no other hive may stand ([[features/bees]]).
 
 ### Demolish
 
@@ -65,6 +65,8 @@ While a building is selected, the map draws the chest connections and vehicle lo
 
 A building that loses its tiles drops what it was holding where the building's own rule says (for example the Variety sorter's held item, [[items/buildings/sorter]]).
 
+The SKUs with `need: 'prize'` are placed from a count on `World` instead of money: `prizeFreezers` for the Large freezer and `prizeHives` for the Beehive (`prizeStock`). Placing one takes 1 from its count; demolishing one adds 1 back. A Freezer bought with money adds nothing; the Large freezer is told apart by its slot count (`Freezer.large`).
+
 ### Setting an item down
 
 A right-click on an owned plot with nothing selected and an item in hand queues a drop there. No left click sets the hand down.
@@ -73,7 +75,7 @@ A right-click on an owned plot with nothing selected and an item in hand queues 
 
 - Rail: **Build**; while Build is open or something is selected, **Demolish**, **Rotate** (for rotatable SKUs) and **Cancel** ([[shell]]).
 - Panel title **Build**; search placeholder **Search the build menu**.
-- Prompts: **Place {name}**, **Demolish {name}**, **Demolish paving**, **Demolish seed grinder**, **Demolish Crop Variety Station**, **Demolish Infuser**, **Demolish Variety sorter**, **Cannot place here**, **Cannot afford**, **Cannot demolish here**.
+- Prompts: **Place {name}**, **Demolish {name}**, **Demolish paving**, **Demolish seed grinder**, **Demolish Crop Variety Station**, **Demolish Infuser**, **Demolish Variety sorter**, **Cannot place here**, **Another Beehive is too close**, **Cannot afford**, **Cannot demolish here**.
 
 ## Guest
 
@@ -91,6 +93,7 @@ Nothing on this page is saved beyond what the placed things save. The selected t
 | `place.demolish-land` | demolishing a building leaves soft untilled bare ground on every tile it stood on, with no water and no fertilizer | `place.test.ts` |
 | `place.demolish-filter` | the demolish prompt reads **Demolish …** on every tile `deleteBuildingBody` takes down, including the research station and paving, and is refused on the tiles it does not | `place.test.ts` |
 | `place.drop` | only a right-click queues a drop; no left click sets the hand down, and a right-click with a SKU selected deselects it instead | `place.test.ts` |
+| `place.prize-back` | demolishing a Large freezer adds 1 to `prizeFreezers`; demolishing a Freezer bought with money does not | `place.test.ts` |
 
 ## When you change this
 

@@ -73,10 +73,13 @@ import itemExtract from '../../assets/items/item-extract.svg?raw'
 import itemVanillaExtract from '../../assets/items/item-vanilla-extract.svg?raw'
 import itemFlakes from '../../assets/items/item-chilli-flakes.svg?raw'
 import itemBread from '../../assets/items/item-bread.svg?raw'
+import itemHoney from '../../assets/items/item-honey.svg?raw'
+import itemBeehive from '../../assets/items/item-beehive.svg?raw'
 import propMill from '../../assets/props/prop-mill.svg?raw'
 import propStill from '../../assets/props/prop-still.svg?raw'
 import propBarrel from '../../assets/props/prop-barrel.svg?raw'
 import propJam from '../../assets/props/prop-jam.svg?raw'
+import propBeehive from '../../assets/props/prop-beehive.svg?raw'
 import propFreezer from '../../assets/props/prop-freezer.svg?raw'
 import propFurnace from '../../assets/props/prop-furnace.svg?raw'
 import propRefuel from '../../assets/props/prop-refuel.svg?raw'
@@ -450,6 +453,7 @@ export function itemInner(item: Face): string {
   if (item.kind === 'still') return svgInner(itemStill)
   if (item.kind === 'barrel') return svgInner(itemBarrel)
   if (item.kind === 'freezer') return svgInner(itemFreezer)
+  if (item.kind === 'beehive') return svgInner(itemBeehive)
   if (item.kind === 'furnace') return svgInner(itemFurnace)
   if (item.kind === 'refuel') return stageOnly(itemRefuel, 'off')
   if (item.kind === 'weather-station') return svgInner(itemWeatherStation)
@@ -502,6 +506,7 @@ export function itemInner(item: Face): string {
   if (item.kind === 'oil') return withInfused(item, svgInner(itemOil))
   if (item.kind === 'flour') return svgInner(itemFlour)
   if (item.kind === 'bread') return svgInner(itemBread)
+  if (item.kind === 'honey') return svgInner(itemHoney)
   if (item.kind === 'extract') return withInfused(item, svgInner(itemExtract))
   if (item.kind === 'flakes') return svgInner(itemFlakes)
   if (item.kind === 'vanilla-extract') return svgInner(itemVanillaExtract)
@@ -750,6 +755,7 @@ export const MILL = svgInner(propMill)
 export const STILL = svgInner(propStill)
 export const BARREL = svgInner(propBarrel)
 export const JAM = svgInner(propJam)
+export const BEEHIVE = svgInner(propBeehive)
 export const FREEZER = svgInner(propFreezer)
 export function furnaceArt(on: boolean): string {
   return stageOnly(propFurnace, on ? 'on' : 'off')

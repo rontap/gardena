@@ -132,7 +132,7 @@ export const STILL_CROPS: readonly StillCrop[] = ['potato', 'wheat', 'apricot']
 
 export const MILL_RECIPES: readonly MillRecipe[] = ['sugar-cane', 'olive', 'wheat', 'grass', 'vanilla', 'chilli', 'truffle']
 
-export type StallGoodId = GrownCrop | 'sugar' | SpiritKind | CaskId | JamId | 'oil' | 'flour' | 'bread'
+export type StallGoodId = GrownCrop | 'sugar' | SpiritKind | CaskId | JamId | 'oil' | 'flour' | 'bread' | 'honey'
 
 export type ShovelId = 'shovel' | 'better-shovel' | 'rotary-shovel'
 
@@ -240,6 +240,7 @@ export type SkuId =
   | 'buy-barrel'
   | 'buy-freezer'
   | 'buy-freezer-large'
+  | 'buy-beehive'
   | 'buy-sugar'
   | 'buy-hangar'
   | 'buy-refuel'
@@ -393,6 +394,7 @@ export type VfxId =
   | 'station'
   | 'station-lights'
   | 'compost'
+  | 'bees'
   | 'exhaust'
   | 'burrow-pop'
 

@@ -14,7 +14,7 @@ Makes jars of [[items/produce/jam]] from fruit and sugar.
 
 ## Use
 
-The first fruit put in fixes the crop and variety; until the machine is empty it takes only more of that crop and variety. It takes every fruit offered. Sugar goes into a separate store of up to `JAM_BUFFER` L.
+The first fruit put in fixes the crop and variety; until the machine is empty it takes only more of that crop and variety. It takes every fruit offered. Sugar goes into a separate store of up to `JAM_BUFFER` L. With `DLC_BnB` on, a jar of [[items/produce/honey]] goes into the same store as `HONEY_SUGAR` L; the machine takes only the jars whose full `HONEY_SUGAR` fits, by hand, from the input chest and from a vehicle.
 
 A jar starts when the machine holds `JAM_IN` fruit and the jar's sugar. It takes `JAM_SECONDS`, sped up by the `machinery` skill and nearby Furnaces. The jar's quality is the average quality of the fruit put in; sugar quality is not used.
 
@@ -34,7 +34,7 @@ Chest input on the left, output on the right; vehicle loading spots above and be
 
 ## Screen
 
-Prompts: **Make jam**, or **Make {jar name}** for a jar with its own name; **Fill sugar** with sugar in hand.
+Prompts: **Make jam**, or **Make {jar name}** for a jar with its own name; **Fill sugar** with sugar in hand, **Fill honey** with honey in hand.
 
 ## Art
 

@@ -154,6 +154,10 @@ export class VfxLayer {
         }
         continue
       }
+      if (cell.kind === 'beehive') {
+        this.draw('bees', at.col, at.row, 0, false, now, undefined)
+        continue
+      }
       const id = busyVfx(cell, at)
       if (id === undefined) continue
       this.draw(id, at.col, at.row, 0, false, now, undefined)

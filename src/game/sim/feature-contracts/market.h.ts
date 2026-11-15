@@ -78,7 +78,7 @@ export type Demand =
   | { kind: 'group'; group: 'jam'; amount: number; need: Need }
   | { kind: 'group'; group: 'spirit'; amount: number; need: Need }
 
-export type Delivered = Extract<Item, { kind: 'fruit' | 'sugar' | 'spirit' | 'cask' | 'jam' | 'oil' | 'flour' | 'bread' }>
+export type Delivered = Extract<Item, { kind: 'fruit' | 'sugar' | 'spirit' | 'cask' | 'jam' | 'oil' | 'flour' | 'bread' | 'honey' }>
 
 export type Lines = readonly [Demand] | readonly [Demand, Demand]
 
@@ -95,6 +95,7 @@ export type Prize =
   | { kind: 'seeds'; crop: PlantCrop; variety: VarietyId; count: number }
   | { kind: 'fertilizer' }
   | { kind: 'freezer' }
+  | { kind: 'beehive' }
   | { kind: 'expansion-slot' }
   | { kind: 'skill-points'; n: number }
   | { kind: 'tool'; tool: PrizeTool }
@@ -170,6 +171,7 @@ export type ContractTuning = {
   qualityRange: Range
   heirloomRange: Range
   largeMul: number
+  beehivePrize: boolean
   goods: { readonly [K in StallGoodId]: GoodTuning }
 }
 

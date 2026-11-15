@@ -3,6 +3,7 @@ import { GROWN_IDS } from './ids.ts'
 import { DOOR } from './building.ts'
 import { giveSlots } from './item.ts'
 import { produceSuite, treeSuite } from './seat.ts'
+import { PRIZE_TOOLS, prizeTool } from './feature-contracts/market.ts'
 import * as family from './family.ts'
 import * as necro from './feature-necronomicon/necronomicon.ts'
 import * as place from './feature-place/place.ts'
@@ -118,8 +119,12 @@ export function applyCmd(w: World, cmd: Cmd): 'queued' | 'placed' | 'blocked' | 
         GROWN_IDS.forEach(crop => w.learn(crop, 30))
         w.ping()
       }
-      else if (cmd.k === 'trees' || cmd.k === 'produce') {
-        ;(cmd.k === 'trees' ? treeSuite() : produceSuite()).forEach(item => {
+      else if (cmd.k === 'trees' || cmd.k === 'produce' || cmd.k === 'contract-items') {
+        if (cmd.k === 'contract-items') {
+          w.prizeFreezers += 5
+          w.prizeHives += 5
+        }
+        ;(cmd.k === 'trees' ? treeSuite() : cmd.k === 'produce' ? produceSuite() : PRIZE_TOOLS.map(prizeTool)).forEach(item => {
           const piece = { ...item }
           if (!giveSlots(w.act.inventory, piece, w.act.inventory.length, undefined)) w.drops.push({ at: { ...DOOR }, item: piece })
         })

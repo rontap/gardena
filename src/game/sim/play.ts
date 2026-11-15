@@ -20,7 +20,7 @@ import type {
 import { cropName, heldText, skuLabel } from './item.ts'
 import { Act, type XY } from './log.ts'
 import type { ContractId } from './feature-contracts/market.h.ts'
-import { CONTRACT_TUNING, demandGood, filledOf, needOf, rollBoard } from './feature-contracts/market.ts'
+import { demandGood, filledOf, needOf, rollBoard, tuningOf } from './feature-contracts/market.ts'
 import type { Edge, Sprinkler, Vertex } from './pipe.ts'
 import { isTilled, type Cell, type Tilled } from './plot.ts'
 import { fertBand, waterBand } from './soil.ts'
@@ -199,6 +199,8 @@ function buildingStatus(c: Cell): string {
       return `n ${c.n} progress ${f2(c.progress)}`
     case 'barrel':
       return `n ${c.n} age ${f2(c.age)}`
+    case 'beehive':
+      return `honey ${f2(c.honey)} swarm ${f2(c.swarm)}`
     case 'chest':
       return `${c.slots.filter(s => s.kind === 'hold').length}/${c.slots.length} slots`
     case 'freezer':
@@ -241,7 +243,7 @@ function contractRows(world: World): ContractRow[] {
 }
 
 function boardRows(world: World): BoardRow[] {
-  return rollBoard(world.rng, world.clock.day, world.contractSlots(), world.contracts.repDay, world.contracts.ceoDay, world.hard.penaltyRate, CONTRACT_TUNING)
+  return rollBoard(world.rng, world.clock.day, world.contractSlots(), world.contracts.repDay, world.contracts.ceoDay, world.hard.penaltyRate, tuningOf(world.flags))
     .filter(o => !world.contracts.takenToday.includes(o.id))
     .map(o => ({
       id: o.id,

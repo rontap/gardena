@@ -12,6 +12,8 @@ export type Rules = {
 
 export const RULES_NORMAL: Rules = { difficulty: 'normal', speed: 'normal' }
 
+export type FeatureFlag = 'DLC_BnB'
+
 export type Hardness = {
   plantFertPerSec: number
   freshFull: number

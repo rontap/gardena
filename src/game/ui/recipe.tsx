@@ -1,6 +1,6 @@
 import { m } from '../../paraglide/messages.js'
 import '../defs/math.ts'
-import type { Amount, Craft, Ingredient, MachineId, Recipe, Yield } from '../sim/feature-machines/recipe.ts'
+import type { Amount, Craft, Ingredient, Recipe, Yield } from '../sim/feature-machines/recipe.ts'
 import { clockText, craftMachine, recipesOf } from '../sim/feature-machines/recipe.ts'
 import type { Face } from '../sim/item.ts'
 import type { World } from '../sim/world.ts'
@@ -10,7 +10,7 @@ import { faceGfx, UI_ARROW_FILL, UI_ARROW_INK } from '../view/svgs.ts'
 import { useCycle } from './cycle.ts'
 
 export type RecipeView =
-  | { kind: 'list'; machine: MachineId }
+  | { kind: 'list'; recipes: readonly Recipe<string>[] }
   | { kind: 'one'; recipe: Recipe }
   | { kind: 'live'; craft: Craft }
 
@@ -27,10 +27,11 @@ function num(n: number, sig: boolean): string {
 function amountText(a: Amount, sig: boolean): string {
   if (a.kind === 'liters') return m.hud_amount_liters({ n: num(a.l, sig) })
   if (a.kind === 'waste') return m.hud_waste({ n: a.n })
+  if (a.kind === 'near') return m.hud_amount_near()
   return sig ? num(a.n, true) : String(a.n)
 }
 
-function cycleLen(recipe: Recipe): number {
+function cycleLen(recipe: Recipe<string>): number {
   const ins = recipe.inputs.flatMap(i => (i.kind === 'any' ? [i.faces.length] : []))
   const out = recipe.out.kind === 'range' ? recipe.out.faces.length : 1
   return Math.max(1, out, ...ins)
@@ -112,7 +113,7 @@ function Row({
   short,
   live,
 }: {
-  recipe: Recipe
+  recipe: Recipe<string>
   size: Size
   fill: number
   time: string
@@ -204,7 +205,7 @@ export function Recipes({ view, size, world }: { view: RecipeView; size: Size; w
   }
   return (
     <div className="pointer-events-none flex flex-col divide-y divide-ink/10">
-      {recipesOf(view.machine).map((recipe, i) => (
+      {view.recipes.map((recipe, i) => (
         <Row
           key={i}
           recipe={recipe}

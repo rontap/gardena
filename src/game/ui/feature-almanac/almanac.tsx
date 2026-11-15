@@ -9,7 +9,7 @@ import { CalloutHover } from '../callout-hover.tsx'
 import { Label, Overlay, tabTriggerClass } from '../frame.tsx'
 import { Recipes } from '../recipe.tsx'
 import { ConceptPane } from './concepts.tsx'
-import { AlmanacGo, AlmanacLink, AlmanacTip, firstId, LISTS, Rich, rowId, rowsOf, rowTitle, skuEntry, tabOf, TABS, trailBack, trailForward, trailPush, trailStart, type AlmanacNav, type AlmanacTab, type ListRow, type Tip, type Trail } from './nav.tsx'
+import { AlmanacGo, AlmanacLink, AlmanacTip, firstId, LISTS, Rich, rowId, rowShown, rowsOf, rowTitle, skuEntry, tabOf, TABS, trailBack, trailForward, trailPush, trailStart, type AlmanacNav, type AlmanacTab, type ListRow, type Tip, type Trail } from './nav.tsx'
 import { FormCards, Pane } from './panes.tsx'
 import { RecipeSale, ToolPane } from './stats.tsx'
 
@@ -96,7 +96,7 @@ export function Almanac({ world, onClose }: { world: World; onClose: () => void 
           </Tabs.List>
           <div className="relative z-20 flex min-h-0 flex-1 mx-[-0.75rem]">
             <div className="scroll-pane w-44 shrink-0 min-h-0 overflow-y-auto border-r border-ink/20">
-              {LISTS[tab].map(r => {
+              {LISTS[tab].filter(r => rowShown(r, world.flags)).map(r => {
                 if (r.kind === 'heading') {
                   return (
                     <div key={r.label()} className="px-2 pt-2">

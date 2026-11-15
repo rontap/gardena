@@ -456,6 +456,12 @@ export function catalogEntries(pace: number): CatalogEntry[] {
       blurb: m.catalog_jam(),
     },
     {
+      id: 'beehive',
+      title: m.names_building_beehive(),
+      icon: { kind: 'beehive' },
+      blurb: m.catalog_beehive(),
+    },
+    {
       id: 'freezer',
       title: m.names_building_freezer(),
       icon: { kind: 'freezer', slots: FREEZER_SLOTS },

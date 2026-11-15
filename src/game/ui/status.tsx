@@ -284,6 +284,18 @@ function BarrelAge({ world, hover }: { world: World; hover: PromptHit }) {
   )
 }
 
+function HiveBars({ world, hover }: { world: World; hover: PromptHit }) {
+  if (hover.kind !== 'cell' || !world.inWorld(hover.at)) return null
+  const cell = world.cell(hover.at)
+  if (cell.kind !== 'beehive') return null
+  return (
+    <Rows>
+      <FillRow label={m.hud_honey()} value={cell.honey} text={pct(cell.honey)} />
+      <FillRow label={m.hud_new_hive()} value={cell.swarm} text={pct(cell.swarm)} />
+    </Rows>
+  )
+}
+
 function MachineCraft({ world, hover }: { world: World; hover: PromptHit }) {
   const cell = hover.kind === 'cell' && world.inWorld(hover.at) ? world.cell(hover.at) : undefined
   const machine = cell !== undefined && isCraftCell(cell) ? cell : undefined
@@ -412,6 +424,7 @@ export function Status({
       {hover !== undefined && <StoreContents world={world} hover={hover} />}
       {hover !== undefined && <MachineCraft world={world} hover={hover} />}
       {hover !== undefined && <BarrelAge world={world} hover={hover} />}
+      {hover !== undefined && <HiveBars world={world} hover={hover} />}
       <ActionBand action={action} />
       <HandBlock hand={seat.hand} mods={world.modifiers} />
     </Chrome>

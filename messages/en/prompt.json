@@ -4,6 +4,23 @@
   "prompt_hand_full": "My hand is full!",
   "prompt_queue_full": "I can't remember more errands than that!",
   "prompt_cannot_place": "Cannot place here",
+  "prompt_hive_too_close": "Another Beehive is too close",
+  "prompt_hive_kinds": [
+    {
+      "declarations": [
+        "input n",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
+      "match": {
+        "nPlural=one": "{n} kind of plant",
+        "nPlural=other": "{n} kinds of plants"
+      }
+    }
+  ],
+  "prompt_hive_honey": "Honey every {s}s",
   "prompt_cannot_afford": "Cannot afford",
   "prompt_cannot_demolish": "Cannot demolish here",
   "prompt_cannot_demolish_stores": "Cannot demolish here (stores a vehicle)",

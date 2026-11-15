@@ -140,6 +140,7 @@ const PRIZE_NAME: { readonly [K in PrizeKind]: () => string } = {
   tool: m.almanac_caption_tool,
   'skill-points': m.hud_station_point_name,
   freezer: m.names_sku_buy_freezer_large,
+  beehive: m.names_sku_buy_beehive,
   'expansion-slot': m.hud_expansion,
   fertilizer: m.hud_debug_cb_fertilizer,
   ceo: m.market_prize_ceo,

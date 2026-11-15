@@ -34,6 +34,7 @@ import {
   WAREHOUSE_BASE,
   Postbox,
   Barrel,
+  Beehive,
   chunkKey,
   chunkRect,
   type ChunkId,
@@ -101,6 +102,7 @@ function worldFromSave(save: Save, sink: LogSink): World {
   const live = stampChunks(save.chunks)
   const h: Hydrate = {
     rules: save.rules,
+    flags: save.flags,
     rng: new Rng(save.rng.seed, { fruit: save.rng.fruit }),
     sink,
     house: live.house,
@@ -164,6 +166,7 @@ function worldFromSave(save: Save, sink: LogSink): World {
     purchases: save.purchases,
     prizeSlots: save.prizeSlots,
     prizeFreezers: save.prizeFreezers,
+    prizeHives: save.prizeHives,
     sinceRare: save.sinceRare,
     points: save.points,
     clearance: save.clearance,
@@ -495,6 +498,12 @@ function makeLive(cell: Exclude<SaveCell, { kind: 'occ' }>): Cell {
       barrel.age = cell.age
       barrel.n = cell.n
       return barrel
+    }
+    case 'beehive': {
+      const hive = new Beehive(cell.base)
+      hive.honey = cell.honey
+      hive.swarm = cell.swarm
+      return hive
     }
     case 'freezer': {
       const freezer = new Freezer(cell.base, cell.slots.length)

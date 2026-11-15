@@ -86,7 +86,7 @@ The research station studies fruit. Each fruit studied raises the crop's familia
 
 ## Screen
 
-- Recipe panel (`recipe.tsx`): for a machine, `recipesOf(machine)`; for an item, `recipesUsing(item)` across all machines. Rows of one crop that make the same product are shown as one row with several fruit faces. Furnace recipe amounts a person reads use two significant digits (`FURNACE_NEED / FURNACE_VALUE.fruit` as 6.7, `/ spirit` as 0.77); other machines keep `Math.visualRound`.
+- Recipe panel (`recipe.tsx`): for a machine, `recipesOf(machine)`; for a Build card, `skuRecipes(id)`, which also gives the Beehive's `HIVE_RECIPES` ([[features/bees]]); for an item, `recipesUsing(item)` across all machines. Rows of one crop that make the same product are shown as one row with several fruit faces. Furnace recipe amounts a person reads use two significant digits (`FURNACE_NEED / FURNACE_VALUE.fruit` as 6.7, `/ spirit` as 0.77); other machines keep `Math.visualRound`.
 - Hover line per machine (`look.ts`): its state and contents.
 - Prompts with a matching item in hand (`prompt.ts`): **Crush into {name}**, **Crush into flakes**, **Make jam** / **Make {jar name}**, **Fill sugar**, **Distill**, **Fill barrel**, **Collect {name}**, **Grind**, **Compost**, **Burn**, **Bake**, **Infuse**, **Fill**, **Study**; see each machine's page.
 

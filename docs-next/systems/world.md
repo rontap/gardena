@@ -54,6 +54,8 @@ Changes that are not player actions (growth, water, machines, vehicles on routes
 
 `new World(seed)` creates a new game: the house, the Produce Warehouse, the postbox, the Seed silo, the Additive store and the starter pump in chunk (0, 0); one solo seat. The weather table for every day is computed from the seed.
 
+`new World(seed, sink, rules, flags)` also takes the game's `Rules` (difficulty and speed, [[menu]]) and its feature flags. `World.flags` is the set of `FeatureFlag` values on for this game; it is empty unless the game is made with flags or `featureFlag(id)` adds one. Code for DLC content reads `flags.has(id)`. `DLC_BnB` is the Birds&Bees DLC ([[features/bees]]); the New Game checkbox and `?start=unlock` turn it on, `?start=now` and the tests leave it off ([[menu]]). The flags are saved, so a loaded game and a multiplayer guest's game have the same flags as the game that was saved.
+
 `World.hydrate(h)` creates a game from loaded save data, then runs `rebase()`, `indexAll()` and the weather setup.
 
 `rebase()` clears state that starts fresh on every load: each seat's job list, work timer, Build tool, driving input and walking input; `bigAcc`; `pumpLiters`; the cheats; the cached water networks. It also sorts pumps, wells, taps, stills and water-system sensors by position. Two `World` instances loaded from the same save are equal after `rebase()`.
@@ -82,6 +84,7 @@ Whether an end-of-day summary is unread is stored in `recapUnseen`.
 |---|---|---|
 | `world.dest` | a job on a multi-tile building walks to its origin; the inventory job walks to the door; Drop off walks to that Produce Warehouse's first loading spot (`warehousePads`) | `world.test.ts` |
 | `world.queue` | a seat's job list holds at most `QUEUE_CAP` jobs; one more shows the list-full message | `queue.test.ts` |
+| `world.flags` | a game has no feature flag on unless it was made with it or `featureFlag` turned it on; the flags load back as saved | `world.test.ts` |
 
 ## When you change this
 

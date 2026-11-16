@@ -1,3 +1,7 @@
+import { GEN } from './gen.ts'
+
+GEN.noPond = true
+
 const store = new Map<string, string>()
 
 Object.defineProperty(globalThis, 'localStorage', {

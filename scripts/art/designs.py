@@ -451,6 +451,365 @@ def ground_coffee():
     return Canvas().blob(5, 4, COFFEE_BAG)
 
 
+# ---------------------------------------------------------------- shapes from lines and curves
+
+def raster(f):
+    """24 rows from f(x, y) -> letter, sampled at pixel centres; the border is left for the outline."""
+    return [''.join(f(x + 0.5, y + 0.5) if 0 < x < 23 and 0 < y < 23 else '.' for x in range(24)) for y in range(24)]
+
+
+def along(px, py, ax, ay, bx, by):
+    """How far along a -> b (0 at a, 1 at b, not clamped) and the signed distance across it."""
+    vx, vy = bx - ax, by - ay
+    n = math.hypot(vx, vy)
+    return ((px - ax) * vx + (py - ay) * vy) / (n * n), ((px - ax) * vy - (py - ay) * vx) / n
+
+
+def lit_side(s, ax, ay, bx, by):
+    """True on the side of a -> b that faces up; the left side of a vertical line."""
+    vx, vy = bx - ax, by - ay
+    return s * (vx if vx else -vy) > 0
+
+
+def stick(ax, ay, bx, by, r, c):
+    def f(x, y):
+        t = max(0.0, min(1.0, along(x, y, ax, ay, bx, by)[0]))
+        return c if math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)) <= r else '.'
+    return raster(f)
+
+
+def bezier(p0, p1, p2, n=120):
+    def at(t):
+        u = 1 - t
+        return (u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1])
+    return [at(i / n) for i in range(n + 1)]
+
+
+def on_curve(pts, x, y):
+    """Index of the nearest sample, the distance to it, and the signed distance across the curve."""
+    n = len(pts) - 1
+    i = min(range(n + 1), key=lambda k: (x - pts[k][0]) ** 2 + (y - pts[k][1]) ** 2)
+    cx, cy = pts[i]
+    tx, ty = pts[min(i + 1, n)][0] - pts[max(i - 1, 0)][0], pts[min(i + 1, n)][1] - pts[max(i - 1, 0)][1]
+    return i, math.hypot(x - cx, y - cy), ((x - cx) * ty - (y - cy) * tx) / math.hypot(tx, ty)
+
+
+def ribbon(p0, p1, p2, w0, w1, top='L', under='g'):
+    """A stroke along a curve, half width w0 at p0 tapering to w1 at p2; the side facing up takes top."""
+    pts = bezier(p0, p1, p2)
+    n = len(pts) - 1
+
+    def f(x, y):
+        i, d, s = on_curve(pts, x, y)
+        if d > w0 + (w1 - w0) * i / n or (i in (0, n) and d > 0.6):
+            return '.'
+        tx = pts[min(i + 1, n)][0] - pts[max(i - 1, 0)][0]
+        return top if (s > 0) == (tx < 0) or abs(s) < 0.3 else under
+    return raster(f)
+
+
+# The dead chilli and raspberry: the stage drawn by hand before these crops were generated, kept as it was.
+BUSH_DEAD = [
+    ".......kkk......",
+    ".......DDD......",
+    "kkk....DDD......",
+    "DDD....DDD...kkk",
+    "DDD....DDD...ddd",
+    "DDD....DDD...ddd",
+    "DDD....DDD...ddd",
+    "DDkDDDDkDD...ddd",
+    "DDkDDDDkDDkdddkd",
+    "kkkkkkkkkkkdddkk",
+    "..........kkkkk.",
+]
+
+
+# ---------------------------------------------------------------- chilli
+
+# A bush that forks in two at each branch point, glossy pointed leaves; white flowers while it grows,
+# then long red pods hanging below the leaves.
+
+def leafy(ax, ay, bx, by, w):
+    """A pointed leaf from its base a to its tip b, widest a third of the way out; the half facing up is lit,
+    the other half has a dark rim."""
+    def f(x, y):
+        t, s = along(x, y, ax, ay, bx, by)
+        half = w * math.sin(math.pi * t ** 0.75) if 0 <= t <= 1 else -1
+        if abs(s) > half:
+            return '.'
+        if lit_side(s, ax, ay, bx, by) or abs(s) < 0.35:
+            return 'L'
+        return 'G' if abs(s) > half - 0.8 else 'g'
+    return raster(f)
+
+
+def chilli_sprout():
+    """Two long narrow seed leaves in a V, the first pair of true leaves opening between them."""
+    cv = Canvas()
+    cv.blob(0, 0, stick(12, 19, 12, 12, 0.9, 'G'))
+    cv.blob(0, 0, leafy(11.5, 14, 3.5, 11, 1.4))
+    cv.blob(0, 0, leafy(12.5, 14, 20.5, 11, 1.4))
+    cv.blob(0, 0, leafy(12, 12, 9.5, 6.5, 1.6))
+    cv.blob(0, 0, leafy(12, 12, 15, 7, 1.6))
+    return cv
+
+
+# Leaf base x, y, tip x, y, half width; drawn bottom first so the upper leaves sit in front.
+CHILLI_LEAVES = (
+    (12, 14, 5, 16, 2.0), (12, 13, 19, 16, 2.0),
+    (9, 9, 2, 10, 2.1), (16, 8, 22, 11, 2.1),
+    (9, 8, 5, 2, 2.0), (15, 7, 21, 3, 2.0),
+    (12, 8, 11, 1, 1.8),
+)
+BLOSSOM = [".h.", "hyh", ".h."]
+PEPPER = [
+    ".gL..",
+    "gLLG.",
+    "hrrR.",
+    "hrrR.",
+    "hrrR.",
+    "rrrR.",
+    ".rrRR",
+    ".rrR.",
+    "..rR.",
+    "..rR.",
+    "...R.",
+]
+
+
+def chilli_frame(cv):
+    cv.blob(0, 0, stick(12, 19, 12, 12, 0.9, 'G'))
+    cv.blob(0, 0, stick(12, 13, 8.5, 8.5, 0.8, 'G'))
+    cv.blob(0, 0, stick(12, 13, 15.5, 7.5, 0.8, 'G'))
+    for ax, ay, bx, by, w in CHILLI_LEAVES:
+        cv.blob(0, 0, leafy(ax, ay, bx, by, w))
+    return cv
+
+
+def chilli_grow():
+    return chilli_frame(Canvas()).blob(5, 12, BLOSSOM).blob(17, 12, BLOSSOM)
+
+
+def chilli_ripe():
+    cv = chilli_frame(Canvas())
+    for x, y in ((5, 9), (11, 11), (16, 8)):
+        cv.blob(x, y, PEPPER)
+    return cv
+
+
+def chilli_dead():
+    return Canvas().blob(4, 10, BUSH_DEAD, outline=False)
+
+
+def chilli_fruit():
+    """One pod: green cap and stalk at the top right, the pod falling from the cap and curving to the left,
+    tip at the bottom left; lit from the top left, a pale streak of gloss along the lit side."""
+    pts = bezier((17.0, 6.0), (15.0, 18.0), (4.0, 19.0), 200)
+
+    def f(x, y):
+        i, d, s = on_curve(pts, x, y)
+        t = i / 200
+        cx, cy = pts[i]
+        r = 3.7 * min(1.0, 0.62 + 4 * t) * (1 - t) ** 0.6
+        if d > r or (i in (0, 200) and d > 0.5):
+            return '.'
+        lit = (cx - x + cy - y) / (2 ** 0.5 * max(r, 0.5))
+        if t < 0.1 + 0.035 * math.cos(s * 2.4):
+            return 'L' if lit > -0.2 else 'g'
+        if 0.35 < lit < 0.75 and 0.15 < t < 0.6:
+            return 'h'
+        return 'R' if lit < -0.3 else 'r'
+
+    cv = Canvas()
+    cv.blob(0, 0, ribbon((17, 6), (17.5, 3), (20, 2), 1.0, 0.8, 'L', 'G'))
+    return cv.blob(0, 0, raster(f))
+
+
+# ---------------------------------------------------------------- raspberry
+
+# Reddish canes arching out from the root; dark toothed leaves of three leaflets; berries hanging under them.
+# Named is Black raspberry: the same berry in grape purple with black between the drupelets.
+
+def serrated(ax, ay, bx, by, w):
+    """A leaflet from base a to tip b with a toothed edge and a pale midrib, darker green than a chilli leaf."""
+    def f(x, y):
+        t, s = along(x, y, ax, ay, bx, by)
+        half = w * math.sin(math.pi * t ** 0.65) * (0.62 + 0.38 * (t * 3 % 1)) if 0 <= t <= 1 else -1
+        if abs(s) > half:
+            return '.'
+        if abs(s) < 0.45 and 0.1 < t < 0.75:
+            return 'L'
+        return 'g' if lit_side(s, ax, ay, bx, by) else 'G'
+    return raster(f)
+
+
+def compound(cv, x, y, dx, dy, size, spread):
+    """A raspberry leaf from its stalk end at x, y: the end leaflet toward (dx, dy), a side leaflet
+    turned spread radians to either side of it."""
+    n = math.hypot(dx, dy)
+    ux, uy = dx / n, dy / n
+    for a in (spread, -spread):
+        vx, vy = ux * math.cos(a) - uy * math.sin(a), ux * math.sin(a) + uy * math.cos(a)
+        cv.blob(0, 0, serrated(x, y, x + vx * 5 * size, y + vy * 5 * size, 2.0 * size))
+    cv.blob(0, 0, serrated(x, y, x + ux * 7 * size, y + uy * 7 * size, 2.5 * size))
+
+
+CANES = (((11, 19), (9, 11), (5, 9)), ((13, 19), (15, 11), (19, 8)), ((12, 19), (12, 13), (12, 9)))
+BERRY = [
+    ".br.",
+    "brbR",
+    "rbrR",
+    ".rR.",
+]
+BLACK_BERRY = [
+    ".bp.",
+    "bpkp",
+    "pkpk",
+    ".pk.",
+]
+
+
+def rasp_sprout():
+    cv = Canvas()
+    cv.blob(0, 0, ribbon((12, 19), (12, 15), (12, 11), 1.0, 0.8, 'R', 'D'))
+    cv.blob(0, 0, serrated(12, 16, 5, 14, 2.0))
+    compound(cv, 12, 11, 0, -1, 0.8, 0.95)
+    return cv
+
+
+def rasp_frame(cv):
+    for p0, p1, p2 in CANES:
+        cv.blob(0, 0, ribbon(p0, p1, p2, 1.0, 0.8, 'R', 'D'))
+    cv.blob(0, 0, serrated(11, 15, 3, 16, 2.1))
+    cv.blob(0, 0, serrated(13, 14, 21, 15, 2.1))
+    compound(cv, 5, 9, -1, -0.5, 0.7, 0.8)
+    compound(cv, 19, 8, 1, -0.6, 0.7, 0.8)
+    compound(cv, 12, 9, 0, -1, 0.8, 0.85)
+    return cv
+
+
+def rasp_grow():
+    return rasp_frame(Canvas())
+
+
+def rasp_ripe(berry):
+    cv = rasp_frame(Canvas())
+    for x, y in ((2, 11), (7, 12), (15, 11), (19, 11), (8, 17), (13, 17)):
+        cv.blob(x, y, berry)
+    return cv
+
+
+def rasp_dead():
+    return Canvas().blob(4, 10, BUSH_DEAD, outline=False)
+
+
+DRUPE = [".bb.", "brrr", "rrrR", ".rR."]
+SEPALS = ["...GG...", "g.LGGL.g", ".gLLLLg.", "gLg..gLg"]
+BLACK = {'r': 'p', 'b': 'b', 'R': 'k'}
+
+
+def rasp_fruit(colours):
+    """A raspberry from the side: drupelets in offset rows, each lit at its top left, the half away from the
+    light darker; the sepals on top. colours maps the red letters to another berry's."""
+    cells = {}
+    for j in range(12):
+        for i in range(-1, 7):
+            for b, row in enumerate(DRUPE):
+                for a, c in enumerate(row):
+                    if c != '.':
+                        cells.setdefault((1 + 5 * i + 2 * (j % 2) + a, 3 + 3 * j + b), c)
+
+    def f(x, y):
+        dy = y - 13.5
+        if (abs(x - 12) / (6.2 * (1 - 0.025 * dy))) ** 2 + (dy / 8.4) ** 2 > 1 or y < 5:
+            return '.'
+        c = cells.get((int(x), int(y)), 'R')
+        return {'b': 'r', 'r': 'R', 'R': 'R'}[c] if (x - 12) * 0.8 + dy * 0.6 > 4.0 else c
+
+    rows = [''.join(colours.get(c, c) for c in r) for r in raster(f)]
+    return Canvas().blob(0, 0, rows).blob(8, 2, SEPALS)
+
+
+# ---------------------------------------------------------------- sugar cane
+
+# Jointed stalks with a ring at every node; long leaves rising from the top and bending over.
+# The tall middle stalk's leaves arch over the two shorter ones. Ripe stalks are gold.
+
+SUGAR_DEAD = [
+    "............kddddk",
+    "kDDDDDk.....kddddk",
+    "kDDDDDk.....kkkkkk",
+    "kkkkkkkDDDDk......",
+    "...kkkkDDDDk......",
+    "...kkkkkkDDD......",
+    "...kkk...DDD......",
+]
+
+
+def stalk(h, ripe=False, every=4, phase=0):
+    lit, mid, dark, node = ('y', 'y', 'd', 'D') if ripe else ('L', 'g', 'G', 'G')
+    return [(node * 3 if (i + phase) % every == every - 1 else lit + mid + dark) for i in range(h)]
+
+
+def cane_leaf(x, y, side, ln):
+    """A leaf rising steeply from x, y and bending over to the side, its tip just below its peak."""
+    return ribbon((x, y), (x + side * 3 * ln, y - 10 * ln), (x + side * 9 * ln, y - ln), 1.2, 0.4)
+
+
+def sugar_sprout():
+    cv = Canvas()
+    cv.blob(10, 15, stalk(4, every=3))
+    cv.blob(0, 0, cane_leaf(11.5, 15, -1, 0.8))
+    cv.blob(0, 0, cane_leaf(11.5, 14, 1, 0.9))
+    cv.blob(0, 0, ribbon((11.5, 15), (10.5, 10), (12.5, 6), 1.3, 0.4))
+    return cv
+
+
+def sugar_frame(ripe):
+    cv = Canvas()
+    for x, top in ((3, 11), (17, 12), (10, 6)):
+        cv.blob(x, top, stalk(19 - top, ripe, phase=top % 4))
+    cv.blob(0, 0, ribbon((4.5, 11.5), (2.5, 6.5), (1, 12.5), 1.1, 0.4))
+    cv.blob(0, 0, ribbon((18.5, 12.5), (20.5, 7.5), (22, 13.5), 1.1, 0.4))
+    cv.blob(0, 0, ribbon((4.5, 11.5), (5, 8.5), (6, 6.5), 1.0, 0.4))
+    cv.blob(0, 0, ribbon((18.5, 12.5), (18, 9.5), (17, 7.5), 1.0, 0.4))
+    x, y = 11.5, 7.5
+    for side in (-1, 1):
+        cv.blob(0, 0, ribbon((x, y), (x + side * 3, y - 8), (x + side * 9.5, y + 1), 1.2, 0.4))
+    cv.blob(0, 0, ribbon((x, y - 1), (x - 2, y - 5), (x - 5, y - 6), 1.1, 0.4))
+    cv.blob(0, 0, ribbon((x, y - 1), (x + 2, y - 5), (x + 5, y - 5.5), 1.1, 0.4))
+    cv.blob(0, 0, ribbon((x, y - 1), (x - 0.5, y - 4), (x + 0.5, y - 7), 1.1, 0.4))
+    return cv
+
+
+def sugar_dead():
+    return Canvas().blob(3, 14, SUGAR_DEAD, outline=False)
+
+
+def sugar_fruit():
+    """Three cut gold stalks fanning out from the bottom left, a dark ring at every node, the pale cut face
+    at the top end."""
+    def piece(ax, ay, bx, by, phase):
+        n = math.hypot(bx - ax, by - ay)
+
+        def f(x, y):
+            t, s = along(x, y, ax, ay, bx, by)
+            if abs(s) > 2.0 or not 0 <= t <= 1:
+                return '.'
+            u = t * n
+            if u > n - 1.4:
+                return 'h' if abs(s) < 1.3 else 'y'
+            if (u + phase) % 5.5 < 1.0:
+                return 'D'
+            return 'y' if lit_side(s, ax, ay, bx, by) or abs(s) < 0.7 else 'd'
+        return raster(f)
+
+    cv = Canvas()
+    cv.blob(0, 0, piece(4, 18, 11, 2.5, 1.0))
+    cv.blob(0, 0, piece(6, 20.5, 21, 13, 3.0))
+    return cv.blob(0, 0, piece(4.5, 20, 18.5, 5, 0.0))
+
+
 FILES = {
     'crop-soybean': {'groups': [('sprout', soy_sprout()), ('grow', soy_grow()), ('ripe', soy_ripe()), ('dead', soy_dead())]},
     'crop-saffron': {'groups': [('sprout', saffron_sprout()), ('grow', saffron_grow()), ('ripe', saffron_ripe()), ('dead', saffron_dead())]},
@@ -463,4 +822,10 @@ FILES = {
     'item-soy-sauce': {'groups': [(None, soy_sauce())]},
     'item-roasted-coffee': {'groups': [(None, roasted_coffee())]},
     'item-ground-coffee': {'groups': [(None, ground_coffee())]},
+    'crop-chilli': {'groups': [('sprout', chilli_sprout()), ('grow', chilli_grow()), ('ripe', chilli_ripe()), ('dead', chilli_dead())]},
+    'crop-raspberry': {'groups': [('sprout', rasp_sprout()), ('grow', rasp_grow()), ('ripe', rasp_ripe(BERRY)), ('ripe-named', rasp_ripe(BLACK_BERRY)), ('dead', rasp_dead())]},
+    'crop-sugar-cane': {'groups': [('sprout', sugar_sprout()), ('grow', sugar_frame(False)), ('ripe', sugar_frame(True)), ('dead', sugar_dead())]},
+    'fruit-chilli': {'groups': [('base', chilli_fruit())]},
+    'fruit-raspberry': {'groups': [('base', rasp_fruit({})), ('named', rasp_fruit(BLACK))]},
+    'fruit-sugar-cane': {'groups': [('base', sugar_fruit())]},
 }

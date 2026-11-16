@@ -29,8 +29,18 @@ export function goodness(rng: Rng, col: number, row: number): number {
   return v < 0 ? 0 : v > 1 ? 1 : v
 }
 
+export function wetness(rng: Rng, col: number, row: number): number {
+  const x = col + 0.5
+  const y = row + 0.5
+  return (2 / 3) * valueNoise(rng, 3, x / 6, y / 6) + (1 / 3) * valueNoise(rng, 4, x / 3, y / 3)
+}
+
 export function hardnessOf(g: number): number {
   return 1 - g
+}
+
+export function groundLook(hardness: number): number {
+  return Math.max(hardness, hardnessOf(HARD_MAX))
 }
 
 export function groundOf(g: number): 'soft' | 'hard' | 'very-hard' {

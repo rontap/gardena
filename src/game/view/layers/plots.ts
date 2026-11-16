@@ -99,7 +99,7 @@ export class PlotsLayer {
 
   private plot(world: World, col: number, row: number): void {
     const cell = world.cell({ col, row })
-    if (!isPlot(cell) || cell.kind === 'untilled' || cell.kind === 'infertile') return
+    if (!isPlot(cell) || cell.kind === 'untilled' || cell.kind === 'infertile' || cell.kind === 'pond') return
     const dirt = this.pool.take(atlasTex(tileVariant(col, row, 2) === 0 ? 'dirt-0' : 'dirt-1'))
     dirt.position.set(col * TILE, row * TILE)
     dirt.tint = wetTint(cell.soil.water)

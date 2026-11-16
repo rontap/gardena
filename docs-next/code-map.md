@@ -64,7 +64,7 @@ Developer pages: `debug-*.tsx`, `atlas-view.tsx`, `techtree.ts`.
 
 ## Map — `src/game/view/`
 
-Pixi. `world-view.ts` draws the world through `layers/` (ground, plots, props, pipes, actors, overlay, VFX). `atlas.ts` rasterizes SVG groups; `svgs.ts` serves SVGs to React. `map.tsx` is the canvas component and pointer input; `hit.ts` turns a pointer into a target; `camera.ts`, `cursor.ts`, `motion.ts`, `outline.ts`, `meter.ts` (the working bar on a machine).
+Pixi. `world-view.ts` draws the world through `layers/` (ground, plots, props, pipes, actors, overlay, VFX). `meadow.ts` paints the ground picture the ground layer draws. `atlas.ts` rasterizes SVG groups; `svgs.ts` serves SVGs to React. `map.tsx` is the canvas component and pointer input; `hit.ts` turns a pointer into a target; `camera.ts`, `cursor.ts`, `motion.ts`, `outline.ts`, `meter.ts` (the working bar on a machine).
 
 Picture effects stay here: `vfx.ts`, `layers/vfx.ts`. Sound is `sim/feature-sound/`.
 

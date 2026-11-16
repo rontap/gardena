@@ -1,62 +1,14 @@
-import { Container, Rectangle } from 'pixi.js'
+import { Container, Rectangle, type Texture } from 'pixi.js'
 import { FADE, chunkKey, chunkOf } from '../../sim/building.ts'
-import { goodness, HARD_MAX, VERY_HARD_MAX } from '../../sim/noise.ts'
-import type { Cell } from '../../sim/plot.ts'
+import { isPond } from '../../sim/gen.ts'
+import { goodness, groundLook, hardnessOf } from '../../sim/noise.ts'
 import type { World } from '../../sim/world.ts'
-import { TILE, tileVariant } from '../camera.ts'
-import { atlasTex, type AtlasKey } from '../atlas.ts'
+import { TILE } from '../camera.ts'
+import { atlasTex } from '../atlas.ts'
 import { SpritePool } from '../app.ts'
+import { paintMeadow, RING, UNITS, type MeadowTile } from '../meadow.ts'
 
 const GROUND_CHUNK = 16
-const VH_BAND = VERY_HARD_MAX / 3
-const HARD_BAND = (HARD_MAX - VERY_HARD_MAX) / 3
-
-function band3(n: number): 0 | 1 | 2 {
-  if (n <= 0) return 0
-  if (n === 1) return 1
-  return 2
-}
-
-function vhBand(g: number): 0 | 1 | 2 {
-  return band3(Math.min(2, Math.floor(g / VH_BAND)))
-}
-
-function hBand(g: number): 0 | 1 | 2 {
-  return band3(Math.min(2, Math.floor((g - VERY_HARD_MAX) / HARD_BAND)))
-}
-
-const GRASS: readonly AtlasKey[] = ['grass-0', 'grass-1', 'grass-2', 'grass-3', 'grass-4', 'grass-5', 'grass-6', 'grass-7']
-
-function grassKey(col: number, row: number): AtlasKey {
-  const i = tileVariant(col, row, 2) * 4 + tileVariant(col, row, 4, 1)
-  const k = GRASS[i]
-  if (k === undefined) throw new Error('grass')
-  return k
-}
-
-function fadeKey(col: number, row: number, g: number): AtlasKey {
-  if (g < VERY_HARD_MAX) return `vh-${vhBand(g)}`
-  if (g < HARD_MAX) return `hard-${hBand(g)}`
-  return grassKey(col, row)
-}
-
-function groundKey(col: number, row: number, cell: Cell, g: number): AtlasKey {
-  // A rock stands on the ground the noise generated. Falling through to grass
-  // cut a green square out of a hard field wherever a rock landed.
-  if (cell.kind === 'rock') return fadeKey(col, row, g)
-  if (cell.kind === 'infertile') return 'infertile'
-  if (cell.kind === 'untilled' && cell.ground === 'hard') return `hard-${hBand(g)}`
-  if (cell.kind === 'untilled' && cell.ground === 'very-hard') return `vh-${vhBand(g)}`
-  return grassKey(col, row)
-}
-
-function token(col: number, row: number, cell: Cell, g: number): string {
-  if (cell.kind === 'rock') return `k${fadeKey(col, row, g)}`
-  if (cell.kind === 'infertile') return 'i'
-  if (cell.kind === 'untilled' && cell.ground === 'hard') return `h${hBand(g)}`
-  if (cell.kind === 'untilled' && cell.ground === 'very-hard') return `v${vhBand(g)}`
-  return `g${tileVariant(col, row, 2) * 4 + tileVariant(col, row, 4, 1)}`
-}
 
 const SIDES: readonly { dc: number; dr: number; rot: number }[] = [
   { dc: 0, dr: -1, rot: 180 },
@@ -65,129 +17,154 @@ const SIDES: readonly { dc: number; dr: number; rot: number }[] = [
   { dc: -1, dr: 0, rot: 90 },
 ]
 
-type Chunk = { sig: string; root: Container; pool: SpritePool }
+type Chunk = { sig: string; root: Container; pool: SpritePool; meadow: Texture }
 
 export class GroundLayer {
   readonly root = new Container({ eventMode: 'none', isRenderGroup: true })
   private readonly chunks = new Map<string, Chunk>()
+  private readonly good = new Map<string, number>()
+  private readonly ponds = new Map<string, boolean>()
   private world: World | undefined
+  pending = false
 
-  rebuild(world: World): void {
+  rebuild(world: World, repaints: number): void {
+    let left = repaints
+    this.pending = false
     if (this.world !== world) {
-      this.chunks.forEach(c => c.root.destroy({ children: true }))
+      this.chunks.forEach(c => this.drop(c))
       this.chunks.clear()
+      this.good.clear()
+      this.ponds.clear()
       this.world = world
     }
     const b = world.bounds()
     const keys = new Set(world.owned.map(chunkKey))
     const live = new Set<string>()
     const cyEnd = Math.floor((b.row1 + FADE - 1) / GROUND_CHUNK)
-    const cxBnd = Math.floor((b.col1 + FADE - 1) / GROUND_CHUNK)
+    const cxEnd = Math.floor((b.col1 + FADE - 1) / GROUND_CHUNK)
     for (let cy = Math.floor((b.row0 - FADE) / GROUND_CHUNK); cy <= cyEnd; cy++) {
-      for (let cx = Math.floor((b.col0 - FADE) / GROUND_CHUNK); cx <= cxBnd; cx++) {
+      for (let cx = Math.floor((b.col0 - FADE) / GROUND_CHUNK); cx <= cxEnd; cx++) {
         const key = `${cx},${cy}`
         live.add(key)
-        const sig = this.sig(world, cx, cy, keys, b)
-        let ch = this.chunks.get(key)
-        if (ch !== undefined && ch.sig === sig) continue
-        if (ch === undefined) {
-          const root = new Container({ eventMode: 'none' })
-          root.cullable = true
-          root.cullArea = new Rectangle(cx * GROUND_CHUNK * TILE, cy * GROUND_CHUNK * TILE, GROUND_CHUNK * TILE, GROUND_CHUNK * TILE)
-          this.root.addChild(root)
-          ch = { sig: '', root, pool: new SpritePool(root) }
-          this.chunks.set(key, ch)
+        const tiles = this.tiles(world, cx, cy, keys, b)
+        const sig = this.sig(world, cx, cy, keys, tiles)
+        const was = this.chunks.get(key)
+        if (was !== undefined && was.sig === sig) continue
+        if (was !== undefined && left <= 0) {
+          this.pending = true
+          continue
         }
-        ch.sig = sig
-        this.paint(ch, world, cx, cy, keys, b)
+        if (was !== undefined) left -= 1
+        const meadow = paintMeadow(world.rng.stream('meadow'), cx * GROUND_CHUNK, cy * GROUND_CHUNK, GROUND_CHUNK, tiles)
+        if (was !== undefined) was.meadow.destroy(true)
+        const ch = was === undefined ? this.make(cx, cy, sig, meadow) : { ...was, sig, meadow }
+        this.chunks.set(key, ch)
+        this.paint(ch, world, cx, cy, keys)
       }
     }
     this.chunks.forEach((ch, key) => {
       if (live.has(key)) return
-      this.root.removeChild(ch.root)
-      ch.root.destroy({ children: true })
+      this.drop(ch)
       this.chunks.delete(key)
     })
   }
 
-  private sig(
-    world: World,
-    cx: number,
-    cy: number,
-    keys: Set<string>,
-    b: ReturnType<World['bounds']>,
-  ): string {
-    const c0 = cx * GROUND_CHUNK
-    const r0 = cy * GROUND_CHUNK
-    let sig = ''
-    for (let row = r0; row < r0 + GROUND_CHUNK; row++) {
-      for (let col = c0; col < c0 + GROUND_CHUNK; col++) {
-        if (!keys.has(chunkKey(chunkOf({ col, row })))) {
-          const d = Math.max(b.col0 - col, col - (b.col1 - 1), b.row0 - row, row - (b.row1 - 1), 0)
-          if (d > FADE) continue
-          sig += `${fadeKey(col, row, goodness(world.rng, col, row))}:${d <= 1 ? 0.65 : 0.35};`
-          continue
-        }
-        sig += `${token(col, row, world.cell({ col, row }), goodness(world.rng, col, row))}`
-        sig += `|${world.pavingAt({ col, row })}`
+  private make(cx: number, cy: number, sig: string, meadow: Texture): Chunk {
+    const root = new Container({ eventMode: 'none' })
+    root.cullable = true
+    root.cullArea = new Rectangle(cx * GROUND_CHUNK * TILE, cy * GROUND_CHUNK * TILE, GROUND_CHUNK * TILE, GROUND_CHUNK * TILE)
+    this.root.addChild(root)
+    return { sig, root, pool: new SpritePool(root), meadow }
+  }
+
+  private drop(ch: Chunk): void {
+    this.root.removeChild(ch.root)
+    ch.root.destroy({ children: true })
+    ch.meadow.destroy(true)
+  }
+
+  private goodAt(world: World, col: number, row: number): number {
+    const key = `${col},${row}`
+    const known = this.good.get(key)
+    if (known !== undefined) return known
+    const g = goodness(world.rng, col, row)
+    this.good.set(key, g)
+    return g
+  }
+
+  private pondAt(world: World, col: number, row: number): boolean {
+    const key = `${col},${row}`
+    const known = this.ponds.get(key)
+    if (known !== undefined) return known
+    const p = isPond(world.rng, { col, row })
+    this.ponds.set(key, p)
+    return p
+  }
+
+  private tiles(world: World, cx: number, cy: number, keys: Set<string>, b: ReturnType<World['bounds']>): MeadowTile[] {
+    const span = GROUND_CHUNK + 2 * RING
+    const c0 = cx * GROUND_CHUNK - RING
+    const r0 = cy * GROUND_CHUNK - RING
+    return Array.from({ length: span * span }, (_, i) => {
+      const col = c0 + (i % span)
+      const row = r0 + Math.floor(i / span)
+      const soil = groundLook(hardnessOf(this.goodAt(world, col, row)))
+      if (keys.has(chunkKey(chunkOf({ col, row })))) {
+        const cell = world.cell({ col, row })
+        const paved = world.pavingAt({ col, row }) !== 'none'
+        if (cell.kind === 'untilled') return { hard: groundLook(cell.hardness), pond: false, paved, alpha: 1 }
+        return { hard: soil, pond: cell.kind === 'pond', paved, alpha: 1 }
+      }
+      const d = Math.max(b.col0 - col, col - (b.col1 - 1), b.row0 - row, row - (b.row1 - 1), 0)
+      const alpha = d > FADE ? 0 : d <= 1 ? 0.65 : 0.35
+      return { hard: soil, pond: this.pondAt(world, col, row), paved: false, alpha }
+    })
+  }
+
+  private sig(world: World, cx: number, cy: number, keys: Set<string>, tiles: readonly MeadowTile[]): string {
+    let sig = tiles.map(t => `${t.hard}:${t.pond ? 1 : 0}${t.paved ? 1 : 0}:${t.alpha}`).join(';')
+    for (let row = cy * GROUND_CHUNK; row < (cy + 1) * GROUND_CHUNK; row++) {
+      for (let col = cx * GROUND_CHUNK; col < (cx + 1) * GROUND_CHUNK; col++) {
+        if (!keys.has(chunkKey(chunkOf({ col, row })))) continue
+        sig += `|${world.cell({ col, row }).kind === 'infertile' ? 'i' : ''}${world.pavingAt({ col, row })}`
         sig += SIDES.map(d => world.pavingAt({ col: col + d.dc, row: row + d.dr })).join(',')
-        sig += ';'
       }
     }
     return sig
   }
 
-  private paint(
-    ch: Chunk,
-    world: World,
-    cx: number,
-    cy: number,
-    keys: Set<string>,
-    b: ReturnType<World['bounds']>,
-  ): void {
+  private paint(ch: Chunk, world: World, cx: number, cy: number, keys: Set<string>): void {
     ch.pool.begin()
     const c0 = cx * GROUND_CHUNK
     const r0 = cy * GROUND_CHUNK
+    const meadow = ch.pool.take(ch.meadow)
+    meadow.position.set(c0 * TILE, r0 * TILE)
+    meadow.scale.set(TILE / UNITS)
+    const owned: { col: number; row: number }[] = []
     for (let row = r0; row < r0 + GROUND_CHUNK; row++) {
       for (let col = c0; col < c0 + GROUND_CHUNK; col++) {
-        const at = { col, row }
-        const g = goodness(world.rng, col, row)
-        const owned = keys.has(chunkKey(chunkOf(at)))
-        if (!owned) {
-          const d = Math.max(b.col0 - col, col - (b.col1 - 1), b.row0 - row, row - (b.row1 - 1), 0)
-          if (d > FADE) continue
-          const s = ch.pool.take(atlasTex(fadeKey(col, row, g)))
-          s.position.set(col * TILE, row * TILE)
-          s.alpha = d <= 1 ? 0.65 : 0.35
-          continue
-        }
-        const s = ch.pool.take(atlasTex(groundKey(col, row, world.cell(at), g)))
-        s.position.set(col * TILE, row * TILE)
+        if (keys.has(chunkKey(chunkOf({ col, row })))) owned.push({ col, row })
       }
     }
-    for (let row = r0; row < r0 + GROUND_CHUNK; row++) {
-      for (let col = c0; col < c0 + GROUND_CHUNK; col++) {
-        if (!keys.has(chunkKey(chunkOf({ col, row })))) continue
-        const tile = world.pavingAt({ col, row })
-        if (tile === 'none') continue
-        const s = ch.pool.take(atlasTex(`tile-${tile}`))
-        s.position.set(col * TILE, row * TILE)
-      }
-    }
-    for (let row = r0; row < r0 + GROUND_CHUNK; row++) {
-      for (let col = c0; col < c0 + GROUND_CHUNK; col++) {
-        if (!keys.has(chunkKey(chunkOf({ col, row })))) continue
-        const tile = world.pavingAt({ col, row })
-        if (tile === 'none') continue
-        SIDES.forEach(d => {
-          if (world.pavingAt({ col: col + d.dc, row: row + d.dr }) === tile) return
-          const sprite = ch.pool.take(atlasTex('tile-kerb'))
-          sprite.anchor.set(0.5)
-          sprite.position.set(col * TILE + TILE / 2, row * TILE + TILE / 2)
-          sprite.rotation = (d.rot * Math.PI) / 180
-        })
-      }
-    }
+    owned
+      .filter(at => world.cell(at).kind === 'infertile')
+      .forEach(at => ch.pool.take(atlasTex('infertile')).position.set(at.col * TILE, at.row * TILE))
+    owned.forEach(at => {
+      const tile = world.pavingAt(at)
+      if (tile === 'none') return
+      ch.pool.take(atlasTex(`tile-${tile}`)).position.set(at.col * TILE, at.row * TILE)
+    })
+    owned.forEach(at => {
+      const tile = world.pavingAt(at)
+      if (tile === 'none') return
+      SIDES.forEach(d => {
+        if (world.pavingAt({ col: at.col + d.dc, row: at.row + d.dr }) === tile) return
+        const sprite = ch.pool.take(atlasTex('tile-kerb'))
+        sprite.anchor.set(0.5)
+        sprite.position.set(at.col * TILE + TILE / 2, at.row * TILE + TILE / 2)
+        sprite.rotation = (d.rot * Math.PI) / 180
+      })
+    })
     ch.pool.end()
   }
 }

@@ -25,7 +25,7 @@ Three fields carry a rule that most crops leave at its neutral value. Each is ba
 
 A plot's `Soil` holds `water` (0 to `SOIL_WATER_MAX` litres), `fertilizer` (0 to `FERT_PLOT_MAX`) and `weedChance`. Tilling sets water to `SOIL_TILL_WATER` and fertilizer to the ground quality at that tile (`goodness`). The same `Soil` stays on the plot through planting, growth, harvest, death and rot, so a harvest leaves the next crop the water and fertilizer that were left.
 
-Mining Very hard soil with a pickaxe leaves Infertile soil (`kind: 'infertile'`): no `Soil`, a shovel cannot till it, and seeds have no prompt. **Pour extract** with Extract or Infused Extract uses `EXTRACT_SOIL_LITERS` L and replaces the tile with untilled soft ground, hardness 0, bare cover. A bag with less than `EXTRACT_SOIL_LITERS` L, or any other item, is refused. Infused Extract has no extra effect here: the tile has no `Soil`. The tile is drawn with `tile-infertile`, not the very-hard bands.
+Mining Very hard soil with a pickaxe leaves Infertile soil (`kind: 'infertile'`): no `Soil`, a shovel cannot till it, and seeds have no prompt. **Pour extract** with Extract or Infused Extract uses `EXTRACT_SOIL_LITERS` L and replaces the tile with untilled soft ground, hardness 0, bare cover. A bag with less than `EXTRACT_SOIL_LITERS` L, or any other item, is refused. Infused Extract has no extra effect here: the tile has no `Soil`. The tile is drawn with `tile-infertile` over the meadow ([[art/variants]]).
 
 ### Water and fertilizer ranges
 

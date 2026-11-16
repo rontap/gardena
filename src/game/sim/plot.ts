@@ -49,6 +49,7 @@ export type Plot =
   | { kind: 'untilled'; ground: Ground; hardness: number; cover: Cover }
   | { kind: 'empty'; soil: Soil }
   | { kind: 'infertile' }
+  | { kind: 'pond' }
   | { kind: 'weed'; soil: Soil; weed: Weed }
   | { kind: 'turf'; soil: Soil; turf: Turf }
   | { kind: 'growing'; soil: Soil; plant: Plant }
@@ -101,6 +102,7 @@ export function isPlot(c: Cell): c is Plot {
     c.kind === 'untilled' ||
     c.kind === 'empty' ||
     c.kind === 'infertile' ||
+    c.kind === 'pond' ||
     c.kind === 'weed' ||
     c.kind === 'turf' ||
     c.kind === 'growing' ||

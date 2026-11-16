@@ -44,6 +44,8 @@
   "prompt_warehouse_no_produce": "I don't have produce in my hand I can sell here",
   "prompt_fill_need_bucket": "I need a bucket to use {name} to fill water",
   "prompt_paving_very_hard": "Cannot place on Very hard soil",
+  "prompt_pond_place": "Cannot place on a Pond",
+  "prompt_pond_dig": "Cannot dig a Pond",
   "prompt_tile_run": "{n} {name} · {cost}",
   "prompt_named_empty": "{name} empty",
   "prompt_place": "Place {name}",

@@ -308,6 +308,8 @@ function makeLive(cell: Exclude<SaveCell, { kind: 'occ' }>): Cell {
       return { kind: 'empty', soil: makeSoil(cell.soil) }
     case 'infertile':
       return { kind: 'infertile' }
+    case 'pond':
+      return { kind: 'pond' }
     case 'weed': {
       const weed = new Weed(cell.weed.variant)
       weed.maturity = cell.weed.maturity

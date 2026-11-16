@@ -1,11 +1,11 @@
 # Expansion
 
-Code: `faces` and `expandBody` in `feature-place/place.ts`, `expandPrice`, `expandSlots`, `expandLeft` and `tax` on `World`, `gen.ts` (new land), `noise.ts` (ground quality), chunk helpers in `building.ts`; see [[code-map]].
+Code: `faces` and `expandBody` in `feature-place/place.ts`, `expandPrice`, `expandSlots`, `expandLeft` and `tax` on `World`, `gen.ts` (new land, `isPond`), `noise.ts` (ground quality, `wetness`), chunk helpers in `building.ts`; see [[code-map]].
 Unlocked: `unlock-expand` ([[features/research]]).
 
 ## Purpose
 
-The farm starts on one chunk of land. Expanding buys a neighbouring chunk: more ground to plant and build on, with its own soil, rocks and burrows. Each chunk makes the daily land tax higher, and each expansion needs a permit as well as money, so land is gained a few chunks at a time through research, a skill, contract prizes and Rare burrows, not bought with money alone.
+The farm starts on one chunk of land. Expanding buys a neighbouring chunk: more ground to plant and build on, with its own soil, rocks, ponds and burrows. Each chunk makes the daily land tax higher, and each expansion needs a permit as well as money, so land is gained a few chunks at a time through research, a skill, contract prizes and Rare burrows, not bought with money alone.
 
 ## Rules
 
@@ -54,15 +54,22 @@ At every day change the farm pays `tax()`: 2 + 6 × (owned chunks − 1), at lea
 `generateChunk` fills a chunk from the game's seed. Every value is read from the `gen` stream at the tile's position ([[systems/rng]]), so a chunk's content depends on the seed and its position, not on when or in what order it was bought.
 
 1. **Ground quality.** `goodness(col, row)` is layered noise from 0 to 1, raised near the house door. Below `VERY_HARD_MAX` the ground is very hard, below `HARD_MAX` hard, above that soft; hardness is 1 − goodness. Goodness is also the fertilizer a plot gets when tilled there ([[features/plants]]).
-2. **Rocks.** Each tile becomes a rock with chance `ROCK_BASE` + `ROCK_EDGE` × (distance from the middle of chunk (0, 0) ÷ 32) + `ROCK_HARD` × hardness, so rocks are more common farther from the farm and on hard ground. A rock is one tile, or with a second roll two tiles wide or two tall where the neighbour is free.
-3. **Around the door** (chunk (0, 0) only, within `CLEAR` tiles of the house door): no rocks, and all ground soft.
-4. **Chunk (0, 0) only:** the starting buildings, one wild apple tree on the first pair of soft tiles one above the other, and `BURROW_START_N` burrows ([[features/burrow]]).
+2. **Ponds.** A tile is wet where `wetness(col, row)`, a second layered noise from 0 to 1, is above `POND_WET` and goodness is above `POND_GOOD`. Reserved tiles and tiles within `CLEAR` of the house door are never wet. A wet tile is a pond (`isPond`) when it and the wet tiles joined to it side by side number at least `POND_MIN`. `isPond` reads only the seed and the position, so a pond that crosses a chunk border is the same pond in both chunks.
+3. **Rocks.** Each tile that is not a pond becomes a rock with chance `ROCK_BASE` + `ROCK_EDGE` × (distance from the middle of chunk (0, 0) ÷ 32) + `ROCK_HARD` × hardness, so rocks are more common farther from the farm and on hard ground. A rock is one tile, or with a second roll two tiles wide or two tall where the neighbour is free and not a pond.
+4. **Around the door** (chunk (0, 0) only, within `CLEAR` tiles of the house door): no rocks, no ponds, and all ground soft.
+5. **Chunk (0, 0) only:** the starting buildings, one wild apple tree on the first pair of soft tiles one above the other, and `BURROW_START_N` burrows ([[features/burrow]]).
 
-Reserved tiles (`isReserved`): the tiles of the starting buildings, the house door, the tiles west of the door (`YARD`) and the Produce Warehouse drop-off tiles. Generation and burrows leave them empty, so no rock or burrow is ever placed on the door, the yard or the drop-off tiles.
+Reserved tiles (`isReserved`): the tiles of the starting buildings, the house door, the tiles west of the door (`YARD`) and the Produce Warehouse drop-off tiles. Generation and burrows leave them empty, so no rock, pond or burrow is ever placed on the door, the yard or the drop-off tiles.
+
+Unit tests generate land without ponds: `test-setup.ts` sets `GEN.noPond`, which makes no tile wet, so a test that places a building on a fixed tile does not depend on the seed. `pond.test.ts` clears it.
+
+### Ponds
+
+A pond tile holds `{ kind: 'pond' }` and stays a pond. Nothing is planted, built or paved on it: a shovel cannot dig it, seeds cannot be sown, and `placeSolidOk`, `isPavingSite` and `isFenceSite` are false for it, so every building, paving and fence piece is refused. Everything else treats it as a plot (`isPlot`): the gardener walks onto it and items can be dropped on it. A pond is not a water source.
 
 ### Land around the farm
 
-Unowned tiles up to `FADE` tiles outside the owned land are drawn faded, from the same ground quality ([[art/variants]]). Clicking there says the land is not owned. Nothing is drawn farther out.
+Unowned tiles up to `FADE` tiles outside the owned land are drawn faded, from the same ground quality and the same ponds (`isPond`) ([[art/variants]]). Clicking there says the land is not owned. Nothing is drawn farther out.
 
 ## Screen
 
@@ -70,6 +77,7 @@ Unowned tiles up to `FADE` tiles outside the owned land are drawn faded, from th
 - Command Center: **{n} farm expansion opportunity** / **opportunities** while permits are left; clicking it turns the Expansion lens on, and does not open the Lens dock.
 - End-of-day summary: the land tax line.
 - The **Land quality** view (after `unlock-expand`) colours ground by goodness ([[shell]]).
+- Hovering a pond: **Pond**. With a shovel, a pickaxe or seeds in hand: **Cannot dig a Pond**. Placing a building, paving or a fence on it: **Cannot place on a Pond**.
 
 ## Guest
 
@@ -86,6 +94,8 @@ Saved: `owned`, `purchases`, `prizeSlots`, and every tile of every owned chunk. 
 | `expansion.price` | the price starts at 40 and rises 15 per purchase; tax is 2 + 6 × (chunks − 1); money may go negative at the day change | `world.test.ts` |
 | `expansion.refuse` | no purchase before `unlock-expand`, without the money, for an owned chunk or a chunk that shares no side | `world.test.ts` |
 | `mp.guest` | a guest's `expand` is dropped | `mp.test.ts` |
+| `pond.gen` | ponds are groups of at least `POND_MIN` tiles on soft ground, at least `CLEAR` from the door; generated land holds a pond exactly where `isPond` says | `pond.test.ts` |
+| `pond.block` | a pond refuses digging, sowing, buildings, paving and fences with the pond prompts, and is saved | `pond.test.ts` |
 
 ## When you change this
 
@@ -93,6 +103,7 @@ Saved: `owned`, `purchases`, `prizeSlots`, and every tile of every owned chunk. 
 - What new land contains: `gen.ts`; burrows on later days are minted by [[features/burrow]], wild grass by [[features/weeds]].
 - Chunk size: `CHUNK` also sizes the grass limit ([[features/weeds]]) and the chunk key used by indexes ([[systems/world]]).
 - Ground quality: `goodness` drives soil fertilizer in [[features/plants]], dig time in [[items/other/shovel]], and ground art in [[art/variants]].
+- Ponds: `isPond` is read by generation and by the ground layer for the faded land ([[art/variants]]); a new tool or placement that should refuse a pond checks the `pond` cell kind.
 
 ## Decisions
 

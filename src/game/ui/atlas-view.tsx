@@ -127,7 +127,7 @@ const PAIRS: readonly Pair[] = [
   { look: { kind: 'file', file: 'tile-dirt-0' }, vfx: 'dig', dx: 0, dy: 0 },
   { look: { kind: 'file', file: 'tile-dirt-0' }, vfx: 'pour', dx: 0, dy: 0 },
   { look: { kind: 'file', file: 'tile-dirt-0' }, vfx: 'pour-green', dx: 0, dy: 0 },
-  { look: { kind: 'file', file: 'tile-grass-0' }, vfx: 'tend', dx: 0, dy: 0 },
+  { look: { kind: 'file', file: 'tile-dirt-0' }, vfx: 'tend', dx: 0, dy: 0 },
   { look: { kind: 'file', file: 'prop-burrow' }, vfx: 'burrow-pop', dx: 0, dy: 0 },
   { look: { kind: 'group', file: 'prop-apple-tree', id: 'unripe' }, vfx: 'graft', dx: 0, dy: 1 },
   { look: { kind: 'file', file: 'prop-grinder' }, vfx: 'grind', dx: 0, dy: 0 },

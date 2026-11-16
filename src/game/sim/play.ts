@@ -216,6 +216,7 @@ function isBuilding(c: Cell): boolean {
     c.kind !== 'untilled' &&
     c.kind !== 'empty' &&
     c.kind !== 'infertile' &&
+    c.kind !== 'pond' &&
     c.kind !== 'weed' &&
     c.kind !== 'turf' &&
     c.kind !== 'growing' &&

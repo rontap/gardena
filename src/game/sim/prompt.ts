@@ -600,11 +600,12 @@ export function readPrompt(w: World, at: Coord): Prompt {
       if (site.kind === 'untilled' && site.ground === 'very-hard') {
         return { kind: 'blocked', text: m.prompt_paving_very_hard() }
       }
-      if (!isPavingSite(site)) return { kind: 'blocked', text: m.prompt_cannot_place() }
+      if (!isPavingSite(site)) return cannotPlace(w, at)
       return { kind: 'place', text: m.prompt_place({ name: placeLabel(w.act.place.id) }) }
     }
     if (w.act.place.id === 'buy-fence') {
       if (!inWorld(at, w.owned)) return { kind: 'blocked', text: NOT_OWNED }
+      if (w.cell(at).kind === 'pond') return cannotPlace(w, at)
       if (!isFenceSite(w.cell(at))) return { kind: 'blocked', text: m.prompt_fences_need_untilled() }
       if (w.hasFence(at)) return { kind: 'blocked', text: m.prompt_already_fenced() }
       return { kind: 'place', text: m.prompt_place({ name: placeLabel(w.act.place.id) }) }
@@ -614,27 +615,27 @@ export function readPrompt(w: World, at: Coord): Prompt {
       w.act.place.id === 'buy-still' ||
       w.act.place.id === 'buy-research-station'
     ) {
-      if (!wideSiteOk(w, at)) return { kind: 'blocked', text: m.prompt_cannot_place() }
+      if (!wideSiteOk(w, at)) return cannotPlace(w, at)
       return { kind: 'place', text: m.prompt_place({ name: placeLabel(w.act.place.id) }) }
     }
     if (w.act.place.id === 'buy-furnace') {
-      if (!tallSiteOk(w, at)) return { kind: 'blocked', text: m.prompt_cannot_place() }
+      if (!tallSiteOk(w, at)) return cannotPlace(w, at)
       return { kind: 'place', text: m.prompt_place({ name: placeLabel(w.act.place.id) }) }
     }
     if (w.act.place.id === 'buy-mill' || w.act.place.id === 'buy-infuser') {
-      if (!squareSiteOk(w, at)) return { kind: 'blocked', text: m.prompt_cannot_place() }
+      if (!squareSiteOk(w, at)) return cannotPlace(w, at)
       return { kind: 'place', text: m.prompt_place({ name: placeLabel(w.act.place.id) }) }
     }
     if (w.act.place.id === 'buy-warehouse') {
-      if (!warehouseSiteOk(w, at)) return { kind: 'blocked', text: m.prompt_cannot_place() }
+      if (!warehouseSiteOk(w, at)) return cannotPlace(w, at)
       return { kind: 'place', text: m.prompt_place({ name: placeLabel(w.act.place.id) }) }
     }
     if (w.act.place.id === 'buy-sorter') {
-      if (!sorterSiteOk(w, at, w.act.place.facing)) return { kind: 'blocked', text: m.prompt_cannot_place() }
+      if (!sorterSiteOk(w, at, w.act.place.facing)) return cannotPlace(w, at)
       return { kind: 'place', text: m.prompt_place({ name: placeLabel(w.act.place.id) }) }
     }
     if (w.act.place.id === 'buy-beehive') {
-      if (!placeSolidOk(w, at)) return { kind: 'blocked', text: m.prompt_cannot_place() }
+      if (!placeSolidOk(w, at)) return cannotPlace(w, at)
       if (!hiveRoom(w, at)) return { kind: 'blocked', text: m.prompt_hive_too_close() }
       return { kind: 'place', text: m.prompt_place({ name: placeLabel(w.act.place.id) }) }
     }
@@ -655,7 +656,7 @@ export function readPrompt(w: World, at: Coord): Prompt {
       (SENSOR_CELL_SKUS as readonly string[]).includes(w.act.place.id)
     ) {
       if (w.act.place.id === 'buy-hangar') {
-        if (!hangarSiteOk(w, at)) return { kind: 'blocked', text: m.prompt_cannot_place() }
+        if (!hangarSiteOk(w, at)) return cannotPlace(w, at)
         return { kind: 'place', text: m.prompt_place({ name: placeLabel(w.act.place.id) }) }
       }
       if (
@@ -663,10 +664,10 @@ export function readPrompt(w: World, at: Coord): Prompt {
         w.act.place.id === 'buy-silo-spray' ||
         w.act.place.id === 'buy-silo-produce'
       ) {
-        if (!siloSiteOk(w, at)) return { kind: 'blocked', text: m.prompt_cannot_place() }
+        if (!siloSiteOk(w, at)) return cannotPlace(w, at)
         return { kind: 'place', text: m.prompt_place({ name: placeLabel(w.act.place.id) }) }
       }
-      if (!placeSolidOk(w, at)) return { kind: 'blocked', text: m.prompt_cannot_place() }
+      if (!placeSolidOk(w, at)) return cannotPlace(w, at)
       const kind = skuKind(w.act.place.id)
       if (
         kind !== undefined &&
@@ -1167,7 +1168,13 @@ export function compostLine(units: number, progress: number): string {
 
 function needSeeds(cell: { kind: string }): Prompt {
   if (cell.kind === 'infertile') return { kind: 'blocked', text: m.prompt_need_extract({ n: EXTRACT_SOIL_LITERS }) }
+  if (cell.kind === 'pond') return { kind: 'blocked', text: m.prompt_pond_dig() }
   return { kind: 'blocked', text: m.prompt_need_seeds() }
+}
+
+function cannotPlace(w: World, at: Coord): Prompt {
+  if (inWorld(at, w.owned) && w.cell(at).kind === 'pond') return { kind: 'blocked', text: m.prompt_pond_place() }
+  return { kind: 'blocked', text: m.prompt_cannot_place() }
 }
 
 function intent(text: string, i: Intent): Prompt {

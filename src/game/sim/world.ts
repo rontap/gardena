@@ -117,6 +117,7 @@ import {
   type PromptHit
 } from './prompt.ts'
 import { Act, type Cmd, type LogSink, MemorySink } from './log.ts'
+import { goodness, groundLook, hardnessOf } from './noise.ts'
 import { Rng } from './rng.ts'
 import {
   compactSlots,
@@ -203,10 +204,9 @@ export * from './player.ts'
 export { defaultSeatName, joinKit } from './seat.ts'
 
 function groundSig(c: Cell): string {
-  if (c.kind === 'untilled' && c.ground === 'hard') return 'h'
-  if ((c.kind === 'untilled' && c.ground === 'very-hard') || c.kind === 'infertile') return 'vh'
-  if (c.kind === 'rock') return 'r'
-  return 'g'
+  if (c.kind === 'untilled') return `${groundLook(c.hardness)}`
+  if (c.kind === 'infertile' || c.kind === 'pond') return c.kind
+  return ''
 }
 
 const LOG_CAP = 500
@@ -279,6 +279,7 @@ export class World {
   modGen = 0
   private statsCacheGen = -1
   private readonly statsCache = new Map<string, Stats>()
+  private readonly dirtEdgeCache = new Map<string, string>()
   readonly done = new Set<ResearchId>()
   money = 50
   job: Job = { kind: 'idle' }
@@ -323,7 +324,6 @@ export class World {
   private readonly weatherPins = new Map<number, WeatherKind>()
   readonly tufts = new Map<string, Coord>()
   readonly rocks = new Map<string, Coord>()
-  private readonly dirtEdgeCache = new Map<string, string>()
   readonly vfx = new Map<string, boolean>()
   readonly bursts: Burst[] = []
   readonly cues: SoundCue[] = []
@@ -660,13 +660,18 @@ export class World {
     return this.gridOf(chunkOf(at))[loc.row][loc.col]
   }
 
+  private groundOf(at: Coord, c: Cell): string {
+    const sig = groundSig(c)
+    return sig === '' ? `${groundLook(hardnessOf(goodness(this.rng, at.col, at.row)))}` : sig
+  }
+
   setCell(at: Coord, cell: Cell): void {
     const loc = local(at)
     const grid = this.gridOf(chunkOf(at))
     const prev = grid[loc.row][loc.col]
     const prevTilled = isTilled(prev)
     grid[loc.row][loc.col] = cell
-    if (groundSig(prev) !== groundSig(cell)) this.groundRev += 1
+    if (groundSig(prev) !== groundSig(cell) && this.groundOf(at, prev) !== this.groundOf(at, cell)) this.groundRev += 1
     this.track(at, cell)
     if (prev.kind !== cell.kind) this.dropTargetCachesAt(at)
     if (prevTilled !== isTilled(cell)) this.invalidateDirtEdges(at)

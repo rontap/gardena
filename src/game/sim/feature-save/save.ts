@@ -236,6 +236,8 @@ function dumpCell(c: Cell, at: Coord, owned: readonly ChunkId[]): SaveCell {
       return { kind: 'empty', soil: dumpSoil(c.soil) }
     case 'infertile':
       return { kind: 'infertile' }
+    case 'pond':
+      return { kind: 'pond' }
     case 'weed':
       return {
         kind: 'weed',

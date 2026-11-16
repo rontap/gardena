@@ -29,6 +29,7 @@ export type SpatialId =
   | 'mushroom'
   | 'variety'
   | 'market-demand'
+  | 'meadow'
 export type SeqId = 'fruit'
 export type StreamId = SpatialId | SeqId
 export type Stream = Spatial | Seq

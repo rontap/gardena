@@ -1,0 +1,75 @@
+import { describe, expect, test } from 'vitest'
+import { m } from '../../paraglide/messages.js'
+import { DOOR, isReserved, type Coord } from './building.ts'
+import { canShovel } from './feature-field/field.helpers.ts'
+import { dump, parse } from './feature-save/save.ts'
+import { CLEAR, GEN, isPond } from './gen.ts'
+import { makeShovel } from './item.ts'
+import { goodness, HARD_MAX } from './noise.ts'
+import { isFenceSite, isPavingSite } from './plot.ts'
+import { placeSolidOk, readPrompt } from './prompt.ts'
+import { World } from './world.ts'
+
+GEN.noPond = false
+
+const AT = { col: 16, row: 22 }
+const key = (at: Coord): string => `${at.col},${at.row}`
+
+describe('pond.gen', () => {
+  test('Ponds come in groups of at least four tiles, on soft ground, clear of the door, and the starting land holds exactly those tiles.', () => {
+    const w = new World(3)
+    const found: Coord[] = []
+    for (let row = -40; row < 72; row++) for (let col = -40; col < 72; col++) if (isPond(w.rng, { col, row })) found.push({ col, row })
+    expect(found.length).toBeGreaterThan(0)
+    found.forEach(at => {
+      expect(goodness(w.rng, at.col, at.row)).toBeGreaterThan(HARD_MAX)
+      expect(Math.hypot(at.col - DOOR.col, at.row - DOOR.row)).toBeGreaterThanOrEqual(CLEAR)
+      const group = [at]
+      const seen = new Set([key(at)])
+      for (const p of group) {
+        ;[
+          { col: p.col + 1, row: p.row },
+          { col: p.col - 1, row: p.row },
+          { col: p.col, row: p.row + 1 },
+          { col: p.col, row: p.row - 1 },
+        ]
+          .filter(n => !seen.has(key(n)) && isPond(w.rng, n))
+          .forEach(n => {
+            seen.add(key(n))
+            group.push(n)
+          })
+      }
+      expect(group.length).toBeGreaterThanOrEqual(4)
+    })
+    for (let row = 0; row < 32; row++) {
+      for (let col = 0; col < 32; col++) {
+        if (isReserved({ col, row })) continue
+        expect(w.cell({ col, row }).kind === 'pond').toBe(isPond(w.rng, { col, row }))
+      }
+    }
+  })
+})
+
+describe('pond.block', () => {
+  test('A pond refuses planting, building, paving and fencing, says so in the prompt, and is saved.', () => {
+    const w = new World(3)
+    w.setCell(AT, { kind: 'pond' })
+    const c = w.cell(AT)
+    expect(placeSolidOk(w, AT)).toBe(false)
+    expect(isPavingSite(c)).toBe(false)
+    expect(isFenceSite(c)).toBe(false)
+    w.act = w.seats[0]
+    w.seats[0].hand = { kind: 'hold', item: makeShovel('shovel') }
+    expect(canShovel(w, AT)).toBe(false)
+    expect(readPrompt(w, AT)).toEqual({ kind: 'blocked', text: m.prompt_pond_dig() })
+    w.seats[0].hand = { kind: 'hold', item: { kind: 'seeds', crop: 'carrot', named: false, quality: 0, count: 5 } }
+    expect(readPrompt(w, AT)).toEqual({ kind: 'blocked', text: m.prompt_pond_dig() })
+    w.money = 100000
+    w.act.place = { kind: 'sku', id: 'buy-chest' }
+    expect(readPrompt(w, AT)).toEqual({ kind: 'blocked', text: m.prompt_pond_place() })
+    const round = parse(JSON.stringify(dump(w)))
+    expect(round.ok).toBe(true)
+    if (!round.ok) return
+    expect(round.world.cell(AT).kind).toBe('pond')
+  })
+})

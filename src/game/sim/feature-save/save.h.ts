@@ -79,6 +79,7 @@ export type SaveCell =
   | { kind: 'untilled'; ground: Ground; hardness: number; cover: Cover }
   | { kind: 'empty'; soil: SaveSoil }
   | { kind: 'infertile' }
+  | { kind: 'pond' }
   | { kind: 'weed'; soil: SaveSoil; weed: SaveWeed }
   | { kind: 'turf'; soil: SaveSoil; turf: SaveTurf }
   | { kind: 'growing'; soil: SaveSoil; plant: SavePlant }

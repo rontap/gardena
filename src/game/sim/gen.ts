@@ -19,7 +19,7 @@ import {
 } from './building.ts'
 import { mintStart } from './feature-burrow/burrow.ts'
 import { TREE_HAPPY_START } from '../defs/trees.ts'
-import { goodness, groundOf, hardnessOf } from './noise.ts'
+import { goodness, groundOf, hardnessOf, wetness } from './noise.ts'
 import { bare, type Cell } from './plot.ts'
 import type { Rng } from './rng.ts'
 import { makeTreeSoil, TREE_FERT_MAX, TREE_WATER_MID } from './soil.ts'
@@ -27,6 +27,39 @@ import { makeTreeSoil, TREE_FERT_MAX, TREE_WATER_MID } from './soil.ts'
 const ROCK_BASE = 0.002
 const ROCK_EDGE = 0.004
 const ROCK_HARD = 0.03
+const POND_WET = 0.66
+const POND_GOOD = 0.45
+const POND_MIN = 4
+
+export const GEN = { noPond: false }
+
+function wet(rng: Rng, at: Coord): boolean {
+  return (
+    !GEN.noPond &&
+    !isReserved(at) &&
+    !nearBase(at.col, at.row) &&
+    wetness(rng, at.col, at.row) > POND_WET &&
+    goodness(rng, at.col, at.row) > POND_GOOD
+  )
+}
+
+export function isPond(rng: Rng, at: Coord): boolean {
+  if (!wet(rng, at)) return false
+  const seen = new Set([`${at.col},${at.row}`])
+  const found = [at]
+  for (const p of found) {
+    if (found.length >= POND_MIN) break
+    const next = [
+      { col: p.col + 1, row: p.row },
+      { col: p.col - 1, row: p.row },
+      { col: p.col, row: p.row + 1 },
+      { col: p.col, row: p.row - 1 },
+    ].filter(n => !seen.has(`${n.col},${n.row}`) && wet(rng, n))
+    next.forEach(n => seen.add(`${n.col},${n.row}`))
+    found.push(...next)
+  }
+  return found.length >= POND_MIN
+}
 
 export function generateChunk(
   rng: Rng,
@@ -53,6 +86,10 @@ export function generateChunk(
       const at = { col, row }
       if (isReserved(at)) continue
       if (atCell(cells, at).kind === 'rock') continue
+      if (isPond(rng, at)) {
+        put(cells, at, { kind: 'pond' })
+        continue
+      }
       const r = Math.hypot(col + 0.5 - 16, row + 0.5 - 16)
       const g = goodness(rng, col, row)
       const pRock = ROCK_BASE + ROCK_EDGE * (r / 32) + ROCK_HARD * hardnessOf(g)
@@ -103,7 +140,7 @@ function placeRock(cells: Cell[][], rng: Rng, id: ChunkId, at: Coord): void {
   const shape = rng.stream('gen').at(1, at.col, at.row)
   if (shape < 0.12) {
     const east = { col: at.col + 1, row: at.row }
-    if (freeRock(cells, id, east)) {
+    if (freeRock(cells, rng, id, east)) {
       const rock = new Rock({ shape: 'rect', col: at.col, row: at.row, w: 2, h: 1 })
       put(cells, at, rock)
       put(cells, east, rock)
@@ -111,7 +148,7 @@ function placeRock(cells: Cell[][], rng: Rng, id: ChunkId, at: Coord): void {
     }
   } else if (shape < 0.2) {
     const south = { col: at.col, row: at.row + 1 }
-    if (freeRock(cells, id, south)) {
+    if (freeRock(cells, rng, id, south)) {
       const rock = new Rock({ shape: 'rect', col: at.col, row: at.row, w: 1, h: 2 })
       put(cells, at, rock)
       put(cells, south, rock)
@@ -121,7 +158,7 @@ function placeRock(cells: Cell[][], rng: Rng, id: ChunkId, at: Coord): void {
   put(cells, at, new Rock({ shape: 'rect', col: at.col, row: at.row, w: 1, h: 1 }))
 }
 
-const CLEAR = 8
+export const CLEAR = 8
 
 function nearBase(col: number, row: number): boolean {
   return Math.hypot(col + 0.5 - (DOOR.col + 0.5), row + 0.5 - (DOOR.row + 0.5)) < CLEAR
@@ -145,9 +182,10 @@ function clearBase(cells: Cell[][], id: ChunkId): void {
   }
 }
 
-function freeRock(cells: Cell[][], id: ChunkId, at: Coord): boolean {
+function freeRock(cells: Cell[][], rng: Rng, id: ChunkId, at: Coord): boolean {
   if (!inWorld(at, [id])) return false
   if (isReserved(at)) return false
+  if (isPond(rng, at)) return false
   return atCell(cells, at).kind !== 'rock'
 }
 

@@ -2,7 +2,7 @@
 
 Code: `src/index.css` (`@theme`, the colours panels use), the SVG files in `src/assets/`, colour constants in `view/layers/overlay.ts` and `ui/status.tsx`; see [[code-map]].
 
-The game has one cottage palette. An asset or a panel uses only colours from the tables on this page, by name. A colour listed as "SVG only" is not in `@theme`, so panels cannot use it.
+The game has one cottage palette. An asset or a panel uses only colours from the tables on this page, by name. A colour listed as "SVG only" is not in `@theme`, so panels cannot use it. The one exception is the meadow, the ground picture painted in code: its greens, dry and bare steps, stones, water and bank colours are its own and listed in `meadow.ts` ([[art/variants]]).
 
 ## Cottage
 

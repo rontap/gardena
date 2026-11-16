@@ -35,7 +35,7 @@ Every random outcome in the simulation comes from the game's seed, so the same s
 
 | stream | kind | decides | integers |
 |---|---|---|---|
-| `gen` | spatial | rock (0), rock shape (1), ground quality boost (2), turf look (3), ground noise lattice (4), Market crate position (5) | the number in brackets, then tile or lattice position or good index |
+| `gen` | spatial | rock (0), rock shape (1), ground quality boost (2), turf look (3), ground noise lattice (4; octaves 0 to 2 are ground quality, 3 and 4 are pond `wetness`), Market crate position (5) | the number in brackets, then octave and lattice position, or tile position, or good index |
 | `weed` | spatial | weed sprouts; weed look | col, row, big tick; + 1 for the look |
 | `grass` | spatial | whether wild grass appears this big tick; which tile (up to 24 tries); the look of grass left by a weed | big tick; big tick, try, 0; col, row, day |
 | `tree` | spatial | a tree's season on or off | tree origin col, row, day |
@@ -47,6 +47,7 @@ Every random outcome in the simulation comes from the game's seed, so the same s
 | `contract` | spatial | the daily contract board | day, position, value index |
 | `market-demand` | spatial | the two goods whose demand moves today | day, 0 or 1 |
 | `weather` | spatial | the weather table, from a new `Rng(seed)` | day, 0 or 1 |
+| `meadow` | spatial | one seed per layer of the meadow picture; the layer hashes art-unit positions with it in `meadow.ts` ([[art/variants]]) | the layer number |
 
 A draw that is attempted and fails consumes nothing: a fruit drop with no free tile does not call `fruit.next()`.
 

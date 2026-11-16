@@ -1,6 +1,6 @@
 # View
 
-Code: `src/game/view/` — `world-view.ts` (`WorldView`), `layers/` (ground, plots, pipes, props, actors, overlay, VFX), `atlas.ts`, `svgs.ts`, `map.tsx`, `hit.ts`, `camera.ts`, `cursor.ts`, `motion.ts`, `outline.ts`, `meter.ts`, `vfx.ts`; see [[code-map]].
+Code: `src/game/view/` — `world-view.ts` (`WorldView`), `layers/` (ground, plots, pipes, props, actors, overlay, VFX), `meadow.ts`, `atlas.ts`, `svgs.ts`, `map.tsx`, `hit.ts`, `camera.ts`, `cursor.ts`, `motion.ts`, `outline.ts`, `meter.ts`, `vfx.ts`; see [[code-map]].
 
 ## Job
 
@@ -20,7 +20,7 @@ The view draws the farm on a Pixi canvas and turns the pointer into a target on 
 
 `WorldView` stacks one container per layer, bottom to top:
 
-1. `ground` — owned terrain and the fade around it, in chunk containers.
+1. `ground` — owned terrain and the fade around it, in chunk containers: one meadow picture per 16 × 16 tile block (`paintMeadow` in `meadow.ts`, [[art/variants]]), then Infertile soil, paving and kerbs.
 2. `plots` — tilled plots, plants, weeds, grass, rocks, trees, tufts, burrow covers. A thing larger than one tile is drawn once, from its origin tile.
 3. `vfx.ground` — the dig patch: the tilled texture growing under a gardener who is digging, above the plots and below everything standing on them.
 4. `pipes` — pipe joints, valves, sprinklers, fences, and the pipe or fence run being dragged.

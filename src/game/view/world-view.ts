@@ -163,6 +163,7 @@ export class WorldView {
 
   private tick(): void {
     const world = this.world
+    if (this.ground.pending) this.ground.rebuild(world, 1)
     this.actors.tick(world)
     this.props.tick(world, performance.now())
     this.vfx.tick(world, performance.now())
@@ -198,14 +199,14 @@ export class WorldView {
     const world = this.world
     const place = world.seats[world.local].place
     if (kind === 'all') {
-      this.ground.rebuild(world)
+      this.ground.rebuild(world, Infinity)
       this.groundRev = world.groundRev
       this.ownedN = world.owned.length
       this.actors.snap()
     }
     if (kind === 'all' || kind === 'field') {
       if (world.groundRev !== this.groundRev || world.owned.length !== this.ownedN) {
-        this.ground.rebuild(world)
+        this.ground.rebuild(world, 1)
         this.groundRev = world.groundRev
         this.ownedN = world.owned.length
       }

@@ -144,6 +144,7 @@ export function lookText(world: World, hit: PromptHit | undefined, plantStats: b
     else if (cell.ground === 'hard') lines.push(m.names_ground_hard())
     else lines.push(m.names_ground_very_hard())
   } else if (cell.kind === 'infertile') lines.push(m.names_ground_infertile())
+  else if (cell.kind === 'pond') lines.push(m.names_ground_pond())
   else if (cell.kind === 'empty') lines.push(m.names_ground_tilled())
   else if (cell.kind === 'weed') lines.push(m.names_ground_weed())
   else if (cell.kind === 'turf') {

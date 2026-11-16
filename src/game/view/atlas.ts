@@ -23,24 +23,10 @@ import type { MushroomId } from '../defs/mushroom.ts'
 import { namedOptions } from '../defs/varieties.ts'
 import { counterDial } from '../sim/sensor.ts'
 
-import grass0 from '../../assets/tiles/tile-grass-0.svg?raw'
-import grass1 from '../../assets/tiles/tile-grass-1.svg?raw'
-import grass2 from '../../assets/tiles/tile-grass-2.svg?raw'
-import grass3 from '../../assets/tiles/tile-grass-3.svg?raw'
-import grass4 from '../../assets/tiles/tile-grass-4.svg?raw'
-import grass5 from '../../assets/tiles/tile-grass-5.svg?raw'
-import grass6 from '../../assets/tiles/tile-grass-6.svg?raw'
-import grass7 from '../../assets/tiles/tile-grass-7.svg?raw'
 import dirt0 from '../../assets/tiles/tile-dirt-0.svg?raw'
 import dirt1 from '../../assets/tiles/tile-dirt-1.svg?raw'
 import dirtEdge from '../../assets/tiles/tile-dirt-edge.svg?raw'
 import dirtInset from '../../assets/tiles/tile-dirt-inset.svg?raw'
-import hard0 from '../../assets/tiles/tile-hard-0.svg?raw'
-import hard1 from '../../assets/tiles/tile-hard-1.svg?raw'
-import hard2 from '../../assets/tiles/tile-hard-2.svg?raw'
-import veryHard0 from '../../assets/tiles/tile-very-hard-0.svg?raw'
-import veryHard1 from '../../assets/tiles/tile-very-hard-1.svg?raw'
-import veryHard2 from '../../assets/tiles/tile-very-hard-2.svg?raw'
 import infertile from '../../assets/tiles/tile-infertile.svg?raw'
 import tilePaved from '../../assets/tiles/tile-paved.svg?raw'
 import tileAsphalt from '../../assets/tiles/tile-asphalt.svg?raw'
@@ -256,14 +242,11 @@ export type CropStage = 'sprout' | 'grow' | 'ripe' | 'ripe-named' | 'dead'
 export type TreeAtlasStage = 'trunk' | 'grow' | 'unripe' | 'ripe' | 'ripe-named'
 
 export type AtlasKey =
-  | `grass-${0 | 1 | 2 | 3 | 4 | 5 | 6 | 7}`
   | 'dirt-0'
   | 'dirt-1'
   | 'dirt-edge'
   | 'dirt-inset'
   | 'tile-kerb'
-  | `hard-${0 | 1 | 2}`
-  | `vh-${0 | 1 | 2}`
   | 'infertile'
   | `tile-${TileId}`
   | 'rotten'
@@ -590,26 +573,10 @@ async function load(): Promise<void> {
   const put = (key: AtlasKey, raw: string, group?: string, mutate?: (s: string) => string) => {
     jobs.push(() => add(key, raw, group, mutate))
   }
-  ;([
-    ['grass-0', grass0],
-    ['grass-1', grass1],
-    ['grass-2', grass2],
-    ['grass-3', grass3],
-    ['grass-4', grass4],
-    ['grass-5', grass5],
-    ['grass-6', grass6],
-    ['grass-7', grass7],
-  ] as const).forEach(([k, r]) => put(k, r))
   put('dirt-0', dirt0)
   put('dirt-1', dirt1)
   put('dirt-edge', dirtEdge)
   put('dirt-inset', dirtInset)
-  put('hard-0', hard0)
-  put('hard-1', hard1)
-  put('hard-2', hard2)
-  put('vh-0', veryHard0)
-  put('vh-1', veryHard1)
-  put('vh-2', veryHard2)
   put('infertile', infertile)
   put('tile-paved', tilePaved)
   put('tile-asphalt', tileAsphalt)

@@ -239,7 +239,7 @@ export function canShovel(w: World, at: Coord): boolean {
   const c = w.cell(at)
   if (c.kind === 'tree') return true
   if (!isPlot(c)) return false
-  if (c.kind === 'infertile') return false
+  if (c.kind === 'infertile' || c.kind === 'pond') return false
   if (c.kind === 'untilled' && c.cover.kind === 'burrow') return true
   if (c.kind === 'untilled' && c.cover.kind === 'mushroom') return false
   if (c.kind === 'untilled' && c.ground === 'very-hard') return false

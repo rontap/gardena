@@ -228,14 +228,6 @@ import appleTree from '../../assets/props/prop-apple-tree.svg?raw'
 import apricotTree from '../../assets/props/prop-apricot-tree.svg?raw'
 import oliveTree from '../../assets/props/prop-olive-tree.svg?raw'
 import cherryTree from '../../assets/props/prop-cherry-tree.svg?raw'
-import grass0 from '../../assets/tiles/tile-grass-0.svg?raw'
-import grass1 from '../../assets/tiles/tile-grass-1.svg?raw'
-import grass2 from '../../assets/tiles/tile-grass-2.svg?raw'
-import grass3 from '../../assets/tiles/tile-grass-3.svg?raw'
-import grass4 from '../../assets/tiles/tile-grass-4.svg?raw'
-import grass5 from '../../assets/tiles/tile-grass-5.svg?raw'
-import grass6 from '../../assets/tiles/tile-grass-6.svg?raw'
-import grass7 from '../../assets/tiles/tile-grass-7.svg?raw'
 import cropRotten from '../../assets/crops/crop-rotten.svg?raw'
 import weed0 from '../../assets/crops/crop-weed-0.svg?raw'
 import weed1 from '../../assets/crops/crop-weed-1.svg?raw'
@@ -246,12 +238,6 @@ import dirt0 from '../../assets/tiles/tile-dirt-0.svg?raw'
 import dirt1 from '../../assets/tiles/tile-dirt-1.svg?raw'
 import dirtEdge from '../../assets/tiles/tile-dirt-edge.svg?raw'
 import dirtInset from '../../assets/tiles/tile-dirt-inset.svg?raw'
-import hard0 from '../../assets/tiles/tile-hard-0.svg?raw'
-import hard1 from '../../assets/tiles/tile-hard-1.svg?raw'
-import hard2 from '../../assets/tiles/tile-hard-2.svg?raw'
-import veryHard0 from '../../assets/tiles/tile-very-hard-0.svg?raw'
-import veryHard1 from '../../assets/tiles/tile-very-hard-1.svg?raw'
-import veryHard2 from '../../assets/tiles/tile-very-hard-2.svg?raw'
 import tilePaved from '../../assets/tiles/tile-paved.svg?raw'
 import tileAsphalt from '../../assets/tiles/tile-asphalt.svg?raw'
 import tileBrick from '../../assets/tiles/tile-brick.svg?raw'
@@ -933,21 +919,9 @@ export function rottenInner(cls: CropClass): string {
 export function deadInner(cls: CropClass): string {
   return stageOnly(itemDead, cls)
 }
-export const GRASS = [
-  svgInner(grass0),
-  svgInner(grass1),
-  svgInner(grass2),
-  svgInner(grass3),
-  svgInner(grass4),
-  svgInner(grass5),
-  svgInner(grass6),
-  svgInner(grass7),
-] as const
 export const DIRT = [svgInner(dirt0), svgInner(dirt1)] as const
 export const DIRT_EDGE = svgInner(dirtEdge)
 export const DIRT_INSET = svgInner(dirtInset)
-export const HARD = [svgInner(hard0), svgInner(hard1), svgInner(hard2)] as const
-export const VERY_HARD = [svgInner(veryHard0), svgInner(veryHard1), svgInner(veryHard2)] as const
 export const UI_BTN_IDLE = groupInner(uiBtn, 'idle')
 export const UI_BTN_HOVER = groupInner(uiBtn, 'hover')
 export const UI_BTN_DISABLED = groupInner(uiBtn, 'disabled')
@@ -1147,12 +1121,9 @@ const TREE_STAGES = ['trunk', 'grow'] as const
 const GRASS_STAGES = ['sprout', 'grow'] as const
 
 ;[
-  ...GRASS,
   ...DIRT,
   DIRT_EDGE,
   DIRT_INSET,
-  ...HARD,
-  ...VERY_HARD,
   ...Object.values(BUILDING_TILES),
   FENCE_POST,
   FENCE_STUB,

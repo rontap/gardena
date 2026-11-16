@@ -1,6 +1,6 @@
 import { namedOptions } from '../../defs/varieties.ts'
 import type { FeatureFlag } from '../../defs/rules.ts'
-import { CROP_OF_CASK, CROP_OF_SPIRIT } from '../ids.ts'
+import { ANNUAL_IDS, CROP_OF_CASK, CROP_OF_SPIRIT, TREE_IDS } from '../ids.ts'
 import type { AnnualId, CaskId, CropId, GrownCrop, JamCrop, JamId, SpiritKind } from '../ids.ts'
 import type { Item } from '../item.ts'
 
@@ -17,6 +17,9 @@ export type PickGood =
   | 'extract'
   | 'bread'
   | 'honey'
+  | 'roasted-coffee'
+  | 'ground-coffee'
+  | 'soy-sauce'
   | 'wood'
   | 'ash'
   | 'weed'
@@ -54,29 +57,14 @@ export const PICK_TYPES: readonly PickType[] = [
   'other',
 ]
 
-const CROPS_ALL: readonly CropId[] = [
-  'carrot',
-  'potato',
-  'wheat',
-  'tomato',
-  'raspberry',
-  'grape',
-  'vanilla',
-  'chilli',
-  'sugar-cane',
-  'grass',
-  'apple',
-  'apricot',
-  'olive',
-  'cherry',
-]
+const CROPS_ALL: readonly CropId[] = [...ANNUAL_IDS, ...TREE_IDS]
 
 const JAM_CROPS: readonly JamCrop[] = ['apricot', 'grape', 'raspberry', 'cherry', 'tomato']
 
 const GOODS: { readonly [K in PickType]: readonly PickGood[] } = {
   seed: CROPS_ALL,
   fruit: CROPS_ALL.filter((c): c is GrownCrop => c !== 'grass'),
-  produce: [...JAM_CROPS.map((c): JamId => `jam-${c}`), 'sugar', 'oil', 'flour', 'bread', 'honey'],
+  produce: [...JAM_CROPS.map((c): JamId => `jam-${c}`), 'sugar', 'oil', 'flour', 'bread', 'honey', 'roasted-coffee', 'ground-coffee', 'soy-sauce'],
   alcohol: ['vodka', 'beer', 'brandy', 'mixed', 'wine', 'cider'],
   compostable: ['wood', 'ash', 'weed', 'grass', 'dead', 'rotten', 'fly-agaric', 'truffle'],
   tool: ['shovel', 'pickaxe', 'axe', 'container'],
@@ -87,7 +75,17 @@ export function typeOf(item: Item): PickType {
   const k = item.kind
   if (k === 'seeds' || k === 'tree-seed' || k === 'graft') return 'seed'
   if (k === 'fruit') return 'fruit'
-  if (k === 'jam' || k === 'oil' || k === 'flour' || k === 'bread' || k === 'sugar' || k === 'honey') {
+  if (
+    k === 'jam' ||
+    k === 'oil' ||
+    k === 'flour' ||
+    k === 'bread' ||
+    k === 'sugar' ||
+    k === 'honey' ||
+    k === 'roasted-coffee' ||
+    k === 'ground-coffee' ||
+    k === 'soy-sauce'
+  ) {
     return 'produce'
   }
   if (k === 'spirit' || k === 'cask') return 'alcohol'
@@ -135,8 +133,10 @@ export function goodsOf(type: PickType): readonly PickGood[] {
   return GOODS[type]
 }
 
+const BNB_PICKS: readonly PickGood[] = ['honey', 'soybean', 'coffee', 'roasted-coffee', 'ground-coffee', 'soy-sauce']
+
 export function pickShown(good: PickGood, flags: ReadonlySet<FeatureFlag>): boolean {
-  return good !== 'honey' || flags.has('DLC_BnB')
+  return !BNB_PICKS.includes(good) || flags.has('DLC_BnB')
 }
 
 export type PickSlot = { type: PickType; good: PickGood }
@@ -228,6 +228,9 @@ const FLAT = {
   extract: { kind: 'extract', liters: 1, capacityLiters: 1, infused: false },
   bread: { kind: 'bread', quality: 0.5, count: 1, unitSale: 1 },
   honey: { kind: 'honey', count: 1 },
+  'roasted-coffee': { kind: 'roasted-coffee', quality: 0.5, count: 1 },
+  'ground-coffee': { kind: 'ground-coffee', quality: 0.5, count: 1, unitSale: 1 },
+  'soy-sauce': { kind: 'soy-sauce', quality: 0.5, count: 1, unitSale: 1 },
   wood: { kind: 'wood', count: 1 },
   ash: { kind: 'ash', count: 1 },
   weed: { kind: 'weed', count: 1 },

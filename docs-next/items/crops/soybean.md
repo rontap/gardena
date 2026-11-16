@@ -39,4 +39,4 @@ Fruit at the Market for `CROPS.soybean.sale` × `freshMul(freshness)` × `qualit
 
 ## Art
 
-`crop-soybean.svg`, `fruit-soybean.svg`. `item-soy-sauce.svg` is drawn and used by no item yet.
+`crop-soybean.svg`, `fruit-soybean.svg`.

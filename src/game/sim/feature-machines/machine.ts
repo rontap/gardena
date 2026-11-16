@@ -1,15 +1,24 @@
 import {
   BARREL_AGE,
   BARREL_MATURE,
+  BARREL_SOY_IN,
+  BARREL_SOY_SECONDS,
   BREAD,
   COMPOST_NEED,
   FLOUR,
+  FURNACE_ASH,
   FURNACE_BREAD_IN,
   FURNACE_NEED,
   FURNACE_REACH,
   FURNACE_HASTE,
+  FURNACE_ROAST_SECONDS,
+  FURNACE_SECONDS,
   FURNACE_VALUE,
   FUEL_WORTH,
+  GROUND_COFFEE,
+  MILL_COFFEE_IN,
+  MILL_COFFEE_WORK,
+  SOY_SAUCE,
   INFUSE_IN,
   INFUSE_REAGENT,
   INFUSE_REAGENTS,
@@ -45,7 +54,7 @@ import {
 } from '../../defs/items.ts'
 import { byNamed, familiarityMax, purposeMul, qualityMul } from '../../defs/varieties.ts'
 import { FAMILIARITY_GAIN } from '../../defs/items.ts'
-import type { BarrelCrop, CaskId, GrownCrop, Infusable, JamCrop, MillRecipe, Reagent, SkuId, SpiritKind, StillCrop } from '../ids.ts'
+import type { BarrelCrop, BarrelFill, CaskId, FurnaceRecipe, GrownCrop, Infusable, JamCrop, MillRecipe, Reagent, SkuId, SpiritKind, StillCrop } from '../ids.ts'
 import { CASK_OF, CROP_OF_CASK, CROP_OF_SPIRIT, isAnnualId, SPIRIT_OF } from '../ids.ts'
 import type {
   Barrel,
@@ -65,7 +74,8 @@ import type {
   StillLoad,
 } from '../building.ts'
 import { Alcohol, is, Oil, SugarCane } from '../../defs/contracts.ts'
-import { furnaceValue, makeExtract, type Item } from '../item.ts'
+import { countable, furnaceValue, makeExtract, roastable, stackable, type Hand, type Item } from '../item.ts'
+import type { FeatureFlag } from '../../defs/rules.ts'
 
 export type IoCell = Mill | JamMachine | PotStill | CompostBox | Grinder | Furnace | ResearchStation | Infuser | Necronomicon | Refuel
 
@@ -112,6 +122,7 @@ export function millNeed(recipe: MillRecipe): number {
   if (recipe === 'vanilla') return MILL_VANILLA_IN
   if (recipe === 'chilli') return MILL_CHILLI_IN
   if (recipe === 'truffle') return MILL_TRUFFLE_IN
+  if (recipe === 'roasted-coffee') return MILL_COFFEE_IN
   return MILL_IN
 }
 
@@ -119,6 +130,7 @@ export function millWork(recipe: MillRecipe): number {
   if (recipe === 'olive') return MILL_OLIVE_WORK
   if (recipe === 'wheat') return MILL_WHEAT_WORK
   if (recipe === 'grass') return MILL_GRASS_WORK
+  if (recipe === 'roasted-coffee') return MILL_COFFEE_WORK
   return MILL_WORK
 }
 
@@ -127,12 +139,14 @@ export function infuseSeconds(kind: Infusable['kind']): number {
   return INFUSE_SECONDS
 }
 
-export function barrelNeed(crop: BarrelCrop): number {
+export function barrelNeed(crop: BarrelFill): number {
+  if (crop === 'soybean') return BARREL_SOY_IN
   return crop === 'apple' ? 4 : 5
 }
 
 export function millProduct(recipe: MillRecipe, named: boolean, quality: number): Item {
-  const mul = (recipe === 'truffle' ? 1 : purposeMul(recipe, named, 'processed')) * qualityMul(quality)
+  const mul = (recipe === 'truffle' || recipe === 'roasted-coffee' ? 1 : purposeMul(recipe, named, 'processed')) * qualityMul(quality)
+  if (recipe === 'roasted-coffee') return { kind: 'ground-coffee', quality, count: 1, unitSale: GROUND_COFFEE * mul }
   if (recipe === 'sugar-cane') {
     return { kind: 'sugar', liters: SUGAR_BAG, capacityLiters: SUGAR_BAG, unitSale: SUGAR_MILL * mul, quality }
   }
@@ -167,6 +181,7 @@ export function fruitQuality(item: Item): number {
 export function millRecipeOf(item: Item): MillRecipe | undefined {
   if (item.kind === 'grass') return 'grass'
   if (item.kind === 'truffle') return 'truffle'
+  if (item.kind === 'roasted-coffee') return 'roasted-coffee'
   const crop = fruitCrop(item)
   if (crop === 'sugar-cane' || crop === 'olive' || crop === 'wheat' || crop === 'vanilla' || crop === 'chilli') return crop
   return undefined
@@ -175,6 +190,7 @@ export function millRecipeOf(item: Item): MillRecipe | undefined {
 export function millDumpUnits(item: Item, recipe: MillRecipe): number {
   if (recipe === 'grass') return item.kind === 'grass' ? item.count : 0
   if (recipe === 'truffle') return item.kind === 'truffle' ? item.count : 0
+  if (recipe === 'roasted-coffee') return item.kind === 'roasted-coffee' ? item.count : 0
   const crop = fruitCrop(item)
   if (crop === undefined) return 0
   if (recipe === 'sugar-cane' && crop === 'sugar-cane') return fruitCount(item)
@@ -248,9 +264,19 @@ export function stillCropOf(item: Item): StillCrop | undefined {
   return undefined
 }
 
-export function barrelCropOf(item: Item): BarrelCrop | undefined {
+export function barrelCropOf(item: Item): BarrelFill | undefined {
   const crop = fruitCrop(item)
-  return crop === 'grape' || crop === 'apple' ? crop : undefined
+  return crop === 'grape' || crop === 'apple' || crop === 'soybean' ? crop : undefined
+}
+
+export function barrelFills(flags: ReadonlySet<FeatureFlag>): readonly BarrelFill[] {
+  return flags.has('DLC_BnB') ? ['grape', 'apple', 'soybean'] : ['grape', 'apple']
+}
+
+export function barrelCollectOk(barrel: Barrel, hand: Hand): boolean {
+  if (barrel.crop === 'none' || feedUnits(barrel.feed) !== barrelNeed(barrel.crop) || barrel.age < barrelMature(barrel.crop)) return false
+  if (hand.kind === 'empty') return true
+  return countable(hand.item) && stackable(hand.item, barrelProduct(barrel.crop, barrel.feed, barrel.age))
 }
 
 export function jamCropOf(item: Item): JamCrop | undefined {
@@ -296,7 +322,7 @@ export function addBarrelFeed(
   feed.push({ named, quality, count: n })
 }
 
-export type BarrelTake = { crop: BarrelCrop; named: boolean; quality: number; n: number }
+export type BarrelTake = { crop: BarrelFill; named: boolean; quality: number; n: number }
 
 export function barrelAccept(barrel: Barrel, item: Item): BarrelTake | undefined {
   const crop = barrelCropOf(item)
@@ -352,8 +378,23 @@ export function bakeCaskSale(cask: CaskId, named: boolean, quality: number, age:
   return CASK_SALE[cask] * purposeMul(CROP_OF_CASK[cask], named, 'alcohol') * qualityMul(quality) * caskAgeMul(age, quality)
 }
 
-export function barrelTop(brewer: boolean): number {
+export function barrelMature(crop: BarrelFill): number {
+  return crop === 'soybean' ? BARREL_SOY_SECONDS : BARREL_MATURE
+}
+
+export function barrelTop(crop: BarrelFill, brewer: boolean): number {
+  if (crop === 'soybean') return BARREL_SOY_SECONDS
   return brewer ? BARREL_MATURE + BARREL_AGE : BARREL_MATURE
+}
+
+export function barrelProduct(
+  crop: BarrelFill,
+  feed: readonly { named: boolean; quality: number; count: number }[],
+  age: number,
+): Extract<Item, { kind: 'cask' | 'soy-sauce' }> {
+  if (crop !== 'soybean') return barrelCask(crop, feed, age)
+  const quality = meanQuality(feed)
+  return { kind: 'soy-sauce', quality, count: 1, unitSale: SOY_SAUCE * qualityMul(quality) }
 }
 
 export function barrelCask(
@@ -421,11 +462,31 @@ export function furnaceAccept(furnace: Furnace, item: Item): number {
   return furnace.accept(item)
 }
 
+export function furnaceRecipeOf(item: Item): Exclude<FurnaceRecipe, 'none'> | undefined {
+  if (item.kind === 'flour') return 'bread'
+  if (roastable(item)) return 'roast'
+  return furnaceUnit(item) > 0 ? 'ash' : undefined
+}
+
+export function furnaceNeed(recipe: Exclude<FurnaceRecipe, 'none'>): number {
+  if (recipe === 'bread') return FURNACE_BREAD_IN
+  if (recipe === 'roast') return 1
+  return FURNACE_NEED
+}
+
+export function furnaceSeconds(recipe: Exclude<FurnaceRecipe, 'none'>): number {
+  return recipe === 'roast' ? FURNACE_ROAST_SECONDS : FURNACE_SECONDS
+}
+
+export function furnaceProduct(recipe: Exclude<FurnaceRecipe, 'none'>, quality: number): Item {
+  if (recipe === 'bread') return { kind: 'bread', quality, count: 1, unitSale: bakeBreadSale(quality) }
+  if (recipe === 'roast') return { kind: 'roasted-coffee', quality, count: 1 }
+  return { kind: 'ash', count: FURNACE_ASH }
+}
+
 export function furnaceWorking(c: Furnace): boolean {
-  if (c.inn !== 0 || c.progress >= 1) return false
-  if (c.recipe === 'bread') return c.units >= FURNACE_BREAD_IN
-  if (c.recipe === 'ash') return c.units >= FURNACE_NEED
-  return false
+  if (c.inn !== 0 || c.progress >= 1 || c.recipe === 'none') return false
+  return c.units >= furnaceNeed(c.recipe)
 }
 
 export function bakeBreadSale(quality: number): number {
@@ -653,5 +714,6 @@ export function stillWorking(c: PotStill): boolean {
 }
 
 export function barrelWorking(c: Barrel): boolean {
-  return c.crop !== 'none' && feedUnits(c.feed) === barrelNeed(c.crop) && c.age < BARREL_AGE
+  if (c.crop === 'none' || feedUnits(c.feed) !== barrelNeed(c.crop)) return false
+  return c.age < (c.crop === 'soybean' ? BARREL_SOY_SECONDS : BARREL_AGE)
 }

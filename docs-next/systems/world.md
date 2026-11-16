@@ -54,7 +54,7 @@ Changes that are not player actions (growth, water, machines, vehicles on routes
 
 `new World(seed)` creates a new game: the house, the Produce Warehouse, the postbox, the Seed silo, the Additive store and the starter pump in chunk (0, 0); one solo seat. The weather table for every day is computed from the seed.
 
-`new World(seed, sink, rules, flags)` also takes the game's `Rules` (difficulty and speed, [[menu]]) and its feature flags. `World.flags` is the set of `FeatureFlag` values on for this game; it is empty unless the game is made with flags or `featureFlag(id)` adds one. Code for DLC content reads `flags.has(id)`. `DLC_BnB` is the Birds&Bees DLC ([[features/bees]]); the New Game checkbox and `?start=unlock` turn it on, `?start=now` and the tests leave it off ([[menu]]). The flags are saved, so a loaded game and a multiplayer guest's game have the same flags as the game that was saved.
+`new World(seed, sink, rules, flags)` also takes the game's `Rules` (difficulty and speed, [[menu]]) and its feature flags. `World.flags` is the set of `FeatureFlag` values on for this game; it is empty unless the game is made with flags or `featureFlag(id)` adds one. Code for DLC content reads `flags.has(id)`; a machine recipe row for DLC content carries its flag (`Recipe.flag`) and is listed only with it ([[features/machines]]). `DLC_BnB` is the Birds&Bees DLC ([[features/bees]]); the New Game checkbox and `?start=unlock` turn it on, `?start=now` and the tests leave it off ([[menu]]). The flags are saved, so a loaded game and a multiplayer guest's game have the same flags as the game that was saved.
 
 `World.hydrate(h)` creates a game from loaded save data, then runs `rebase()`, `indexAll()` and the weather setup.
 

@@ -43,6 +43,15 @@ Every major concept, one row. The **term** is the word `docs-next/`, commits and
 | tree | {Name} tree | a two-tile fruit tree with seasons | `Tree` | [[features/trees]] |
 | graft | {Crop} ({Variety}) graft | an item that changes a young plant's or tree's variety | `graft` item | [[features/trees]] |
 
+## Animals
+
+| term | player word | definition | code | owner |
+|---|---|---|---|---|
+| animal | Chicken | a creature of one kind that lives in a pen, walks, eats, drinks and lays its product, and dies of age or without water or food | `Animal`, `ANIMALS` | [[features/animals]] |
+| animal building | Chicken coop | the building of one animal kind; holds its animals, their feed and water; placed inside a fenced area | `AnimalHouse` | [[features/animals]] |
+| pen | — | a fenced area that holds exactly one animal building | `Enclosure.house` | [[features/animals]] |
+| feed | Feed | food stored in an animal building, from fruit, seeds, tree seeds and Cut grass | `FEED_VALUE` | [[features/animals]] |
+
 ## Water
 
 | term | player word | definition | code | owner |

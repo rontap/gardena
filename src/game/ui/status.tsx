@@ -305,7 +305,7 @@ function StoreContents({ world, hover }: { world: World; hover: PromptHit }) {
 function BarrelAge({ world, hover }: { world: World; hover: PromptHit }) {
   if (hover.kind !== 'cell' || !world.inWorld(hover.at)) return null
   const cell = world.cell(hover.at)
-  if (cell.kind !== 'barrel' || cell.crop === 'none' || cell.age < BARREL_MATURE) return null
+  if (cell.kind !== 'barrel' || cell.crop === 'none' || cell.crop === 'soybean' || cell.age < BARREL_MATURE) return null
   const mul = caskAgeMul(cell.age, meanQuality(cell.feed))
   return (
     <Rows>

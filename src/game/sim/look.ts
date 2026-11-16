@@ -21,11 +21,11 @@ import {
 } from './prompt.ts'
 import { onCell } from './drop.ts'
 import { cropVariety } from '../defs/crops.ts'
-import { caskName, heldText, MUSHROOM_NAME, skuLabel, type Gauge, type Hand } from './item.ts'
+import { caskName, heldText, MUSHROOM_NAME, skuLabel, toolName, type Gauge, type Hand } from './item.ts'
 import { corners, incident } from './pipe.ts'
 import type { Cell } from './plot.ts'
-import { barrelNeed, caskAgeMul, caskAgeTop, feedNamed, feedUnits, meanQuality } from './feature-machines/machine.ts'
-import { BARREL_AGE, BARREL_MATURE, FURNACE_HASTE } from '../defs/items.ts'
+import { barrelMature, barrelNeed, barrelProduct, caskAgeMul, caskAgeTop, feedNamed, feedUnits, meanQuality } from './feature-machines/machine.ts'
+import { BARREL_AGE, FURNACE_HASTE } from '../defs/items.ts'
 import { DAY_SECONDS } from './clock.ts'
 import { isSensor } from './sensor.ts'
 import { hiveLook } from './feature-bees/bees.ts'
@@ -233,8 +233,11 @@ function barrelLine(c: Barrel, brewer: boolean): string {
   if (n < need) {
     return labeled(name, m.prompt_n_cap_crop({ n, cap: need, crop: cropVariety(c.crop, feedNamed(c.feed)) }))
   }
-  if (c.age < BARREL_MATURE) return labeled(name, m.prompt_maturing_pct({ n: Math.floor((c.age / BARREL_MATURE) * 100) }))
-  if (!brewer) return labeled(name, m.prompt_collect({ name: caskName(CASK_OF[c.crop], feedNamed(c.feed)).toLowerCase() }))
+  const mature = barrelMature(c.crop)
+  if (c.age < mature) return labeled(name, m.prompt_maturing_pct({ n: Math.floor((c.age / mature) * 100) }))
+  if (c.crop === 'soybean' || !brewer) {
+    return labeled(name, m.prompt_collect({ name: toolName({ kind: 'hold', item: barrelProduct(c.crop, c.feed, c.age) }).toLowerCase() }))
+  }
   const quality = meanQuality(c.feed)
   const mul = caskAgeMul(c.age, quality)
   const line = labeled(name, m.prompt_aging_sells({ n: Math.floor(c.age / DAY_SECONDS), mul: Math.visualRound(mul) }))

@@ -23,7 +23,7 @@ Eight tabs (`TABS`): **Fruits**, **Tools & Utility**, **Water**, **Machines**, *
 
 `AlmanacLink` moves to a tab and row. Overview and concept pages link a few named concepts or one example, never a roster of the tab.
 
-The list shows a row only when `rowShown` allows it: the Beehive row on the Machines tab, and the Soybean and Coffee rows on the Fruits tab, need the `DLC_BnB` flag (`BNB_ROWS`; [[features/bees]], [[items/crops/soybean]], [[items/crops/coffee]]).
+The list shows a row only when `rowShown` allows it: the Beehive row on the Machines tab, and the Soybean and Coffee rows on the Fruits tab, need the `DLC_BnB` flag (`BNB_ROWS`; [[features/bees]], [[items/crops/soybean]], [[items/crops/coffee]]). A machine page lists its recipe rows through `recipesShown`, so the Furnace, Mill and Barrel pages show the roast, Ground coffee and Soy sauce rows only with the flag ([[features/machines]]). The Coffee and Soybean pages show Roasted coffee beans and Soy sauce as product cards (`recipesUsing`).
 
 Links follow Wikipedia style: the first mention of a term that has its own page is a link, later mentions on the same page are plain text, and a page does not link itself. A description or paragraph string marks a link inline as `[label](tab:id)`; `Rich` draws it as an `AlmanacLink`. The Water overview (`WATER_OVERVIEW`), the Water pages and the bag pages use this; older overview and concept pages build links from split strings (`_a`, `_b`, …).
 

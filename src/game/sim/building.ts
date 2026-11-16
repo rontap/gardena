@@ -1,7 +1,6 @@
 import {
   ADDITIVE_CAP_LITERS,
   BARREL_AGE,
-  BARREL_MATURE,
   CHEST_SLOTS,
   COMPOST_LITERS,
   COMPOST_NEED,
@@ -9,15 +8,11 @@ import {
   FERT_BAG_LITERS,
   FREEZER_LARGE_SLOTS,
   FREEZER_SLOTS,
-  FURNACE_ASH,
-  FURNACE_BREAD_IN,
   FURNACE_CAP,
   FUEL_BATCH,
   FUEL_SECONDS,
   FAMILIARITY_GAIN,
   stationSeconds,
-  FURNACE_NEED,
-  FURNACE_SECONDS,
   INFUSE_IN,
   INFUSE_REAGENT,
   GRIND_MAX,
@@ -52,20 +47,22 @@ import {
 } from '../defs/items.ts'
 import { NECRO_H, NECRO_W } from '../defs/necronomicon.ts'
 import { byNamed } from '../defs/varieties.ts'
-import { JAM_CROPS, SENSOR_CELL_SKUS, SPIRIT_KINDS, STILL_CROPS, type AnnualId, type BarrelCrop, type FurnaceRecipe, type GrownCrop, type Infusable, type JamCrop, type MillRecipe, type PageId, type Reagent, type Signal, type SupperId, type SkuId, type StillCrop, type TreeId } from './ids.ts'
-import { compostValue, giveSlots, isReagent, makeCompost, mergeUnitSale, organic, slotsCouldTake, type Item, type Slot } from './item.ts'
+import { JAM_CROPS, SENSOR_CELL_SKUS, SPIRIT_KINDS, STILL_CROPS, type AnnualId, type BarrelFill, type FurnaceRecipe, type GrownCrop, type Infusable, type JamCrop, type MillRecipe, type PageId, type Reagent, type Signal, type SupperId, type SkuId, type StillCrop, type TreeId } from './ids.ts'
+import { compostValue, giveSlots, isReagent, makeCompost, mergeUnitSale, organic, roastable, slotsCouldTake, type Item, type Slot } from './item.ts'
 import { allSlots, slots, type PadGoods } from './feature-vehicles/pick.ts'
 
 const JAM_GOODS = JAM_CROPS.map(c => `jam-${c}` as const)
-const MILL_IN = slots('fruit', ['sugar-cane', 'olive', 'wheat', 'vanilla', 'chilli']).concat(slots('compostable', ['grass', 'truffle']))
-const MILL_OUT = slots('produce', ['sugar', 'oil', 'flour']).concat(slots('other', ['extract', 'vanilla-extract', 'flakes', 'truffle-extract']))
+const MILL_IN = slots('fruit', ['sugar-cane', 'olive', 'wheat', 'vanilla', 'chilli'])
+  .concat(slots('compostable', ['grass', 'truffle']))
+  .concat(slots('produce', ['roasted-coffee']))
+const MILL_OUT = slots('produce', ['sugar', 'oil', 'flour', 'ground-coffee']).concat(slots('other', ['extract', 'vanilla-extract', 'flakes', 'truffle-extract']))
 const INFUSE_GOODS = slots('produce', [...JAM_GOODS, 'oil']).concat(allSlots('alcohol'), slots('other', ['extract']))
 const INFUSE_REAGENTS_IN = slots('other', ['vanilla-extract', 'flakes', 'truffle-extract']).concat(slots('compostable', ['fly-agaric']))
 import {
   addStillFeed,
-  bakeBreadSale,
-  barrelCask,
+  barrelMature,
   barrelNeed,
+  barrelProduct,
   barrelTop,
   feedUnits,
   feedNamed,
@@ -74,6 +71,9 @@ import {
   fruitNamed,
   fruitQuality,
   furnaceMul,
+  furnaceNeed,
+  furnaceProduct,
+  furnaceSeconds,
   furnaceUnit,
   fuelUnit,
   grindProduct,
@@ -679,7 +679,7 @@ export class Mill extends Machine {
   override apply(item: Item, n: number): void {
     const recipe = millRecipeOf(item)
     if (recipe === undefined || n <= 0) return
-    const q = item.kind === 'fruit' ? item.quality : 0
+    const q = item.kind === 'fruit' || item.kind === 'roasted-coffee' ? item.quality : 0
     if (this.recipe === 'none') {
       this.recipe = recipe
       this.named = fruitNamed(item)
@@ -882,7 +882,7 @@ export class Furnace extends Machine {
     super({ shape: 'rect', col: base.col, row: base.row, w: 1, h: 2 })
   }
   override padGoods(role: 'in' | 'out'): PadGoods {
-    if (role === 'out') return [...slots('compostable', ['ash']), ...slots('produce', ['bread'])]
+    if (role === 'out') return [...slots('compostable', ['ash']), ...slots('produce', ['bread', 'roasted-coffee'])]
     return [
       ...allSlots('seed'),
       ...allSlots('fruit'),
@@ -892,15 +892,15 @@ export class Furnace extends Machine {
     ]
   }
   override accept(item: Item): number {
-    if (item.kind === 'flour') {
-      if (this.recipe === 'ash') return 0
+    if (item.kind === 'flour' || (item.kind === 'fruit' && roastable(item))) {
+      if (this.recipe !== 'none' && this.recipe !== (item.kind === 'flour' ? 'bread' : 'roast')) return 0
       const room = FURNACE_CAP - this.units
       if (room <= 0 || item.count <= 0) return 0
       return item.count < room ? item.count : room
     }
     const unit = furnaceUnit(item)
     if (unit <= 0) return 0
-    if (this.recipe === 'bread') return 0
+    if (this.recipe !== 'none' && this.recipe !== 'ash') return 0
     const room = FURNACE_CAP - this.units
     if (room <= 0) return 0
     if (item.kind === 'tree-seed') return unit <= room ? 1 : 0
@@ -917,9 +917,9 @@ export class Furnace extends Machine {
   }
   override apply(item: Item, n: number): void {
     if (n <= 0) return
-    if (item.kind === 'flour') {
+    if (item.kind === 'flour' || (item.kind === 'fruit' && roastable(item))) {
       if (this.recipe === 'none') {
-        this.recipe = 'bread'
+        this.recipe = item.kind === 'flour' ? 'bread' : 'roast'
         this.quality = item.quality
         this.units = n
         return
@@ -934,15 +934,11 @@ export class Furnace extends Machine {
   override tick(w: World, at: Coord, dt: number): boolean {
     if (this.inn === 1) return false
     if (this.recipe === 'none') return false
-    const need = this.recipe === 'bread' ? FURNACE_BREAD_IN : FURNACE_NEED
+    const need = furnaceNeed(this.recipe)
     if (this.units < need) return false
-    if (this.progress < 1) this.progress += (dt * furnaceMul(w.furnaceSnap, this.base)) / FURNACE_SECONDS
+    if (this.progress < 1) this.progress += (dt * furnaceMul(w.furnaceSnap, this.base)) / furnaceSeconds(this.recipe)
     if (this.progress < 1) return false
-    const out: Item =
-      this.recipe === 'bread'
-        ? { kind: 'bread', quality: this.quality, count: 1, unitSale: bakeBreadSale(this.quality) }
-        : { kind: 'ash', count: FURNACE_ASH }
-    if (!emitProduct(w, this.base, out)) return false
+    if (!emitProduct(w, this.base, furnaceProduct(this.recipe, this.quality))) return false
     this.progress = 0
     w.cue({ kind: 'machine', machine: 'furnace' })
     this.units -= need
@@ -1158,7 +1154,7 @@ export class Necronomicon extends BaseBuilding {
 export class Barrel extends BaseBuilding {
   readonly kind = 'barrel' as const
   override readonly ticks = true
-  crop: BarrelCrop | 'none' = 'none'
+  crop: BarrelFill | 'none' = 'none'
   feed: { named: boolean; quality: number; count: number }[] = []
   age = 0
   n = 0
@@ -1169,13 +1165,14 @@ export class Barrel extends BaseBuilding {
     if (this.crop === 'none' || feedUnits(this.feed) !== barrelNeed(this.crop)) return false
     const was = this.age
     this.age += dt
-    if (was < BARREL_MATURE && this.age >= BARREL_MATURE) {
+    const mature = barrelMature(this.crop)
+    if (was < mature && this.age >= mature) {
       this.feed = [{ named: feedNamed(this.feed), quality: meanQuality(this.feed), count: barrelNeed(this.crop) }]
       this.n += 1
       w.cue({ kind: 'machine', machine: 'barrel' })
     }
-    const top = barrelTop(w.hasSkill('expert-brewer'))
-    if (this.age >= top && emitProduct(w, this.base, barrelCask(this.crop, this.feed, top))) {
+    const top = barrelTop(this.crop, w.hasSkill('expert-brewer'))
+    if (this.age >= top && emitProduct(w, this.base, barrelProduct(this.crop, this.feed, top))) {
       this.empty()
       w.track(at, this)
       return true

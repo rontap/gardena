@@ -79,6 +79,9 @@ import itemVanillaExtract from '../../assets/items/item-vanilla-extract.svg?raw'
 import itemFlakes from '../../assets/items/item-chilli-flakes.svg?raw'
 import itemBread from '../../assets/items/item-bread.svg?raw'
 import itemHoney from '../../assets/items/item-honey.svg?raw'
+import itemRoastedCoffee from '../../assets/items/item-roasted-coffee.svg?raw'
+import itemGroundCoffee from '../../assets/items/item-ground-coffee.svg?raw'
+import itemSoySauce from '../../assets/items/item-soy-sauce.svg?raw'
 import itemBeehive from '../../assets/items/item-beehive.svg?raw'
 import propMill from '../../assets/props/prop-mill.svg?raw'
 import propStill from '../../assets/props/prop-still.svg?raw'
@@ -514,6 +517,9 @@ export function itemInner(item: Face): string {
   if (item.kind === 'flour') return svgInner(itemFlour)
   if (item.kind === 'bread') return svgInner(itemBread)
   if (item.kind === 'honey') return svgInner(itemHoney)
+  if (item.kind === 'roasted-coffee') return svgInner(itemRoastedCoffee)
+  if (item.kind === 'ground-coffee') return svgInner(itemGroundCoffee)
+  if (item.kind === 'soy-sauce') return svgInner(itemSoySauce)
   if (item.kind === 'extract') return withInfused(item, svgInner(itemExtract))
   if (item.kind === 'flakes') return svgInner(itemFlakes)
   if (item.kind === 'vanilla-extract') return svgInner(itemVanillaExtract)

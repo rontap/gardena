@@ -77,7 +77,7 @@ export type Demand =
   | { kind: 'group'; group: 'jam'; amount: number; need: Need }
   | { kind: 'group'; group: 'spirit'; amount: number; need: Need }
 
-export type Delivered = Extract<Item, { kind: 'fruit' | 'sugar' | 'spirit' | 'cask' | 'jam' | 'oil' | 'flour' | 'bread' | 'honey' }>
+export type Delivered = Extract<Item, { kind: 'fruit' | 'sugar' | 'spirit' | 'cask' | 'jam' | 'oil' | 'flour' | 'bread' | 'honey' | 'ground-coffee' | 'soy-sauce' }>
 
 export type Lines = readonly [Demand] | readonly [Demand, Demand]
 

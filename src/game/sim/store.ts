@@ -212,7 +212,9 @@ export function consignUnits(world: World, item: Item): number {
     item.kind === 'oil' ||
     item.kind === 'flour' ||
     item.kind === 'bread' ||
-    item.kind === 'honey'
+    item.kind === 'honey' ||
+    item.kind === 'ground-coffee' ||
+    item.kind === 'soy-sauce'
   ) {
     return item.count
   }
@@ -270,7 +272,7 @@ function toStall(world: World, item: Item): Sale {
     }, item.infused, item)
     return { name: stallGoodName('oil', false), n: rest }
   }
-  if (item.kind === 'flour' || item.kind === 'bread') {
+  if (item.kind === 'flour' || item.kind === 'bread' || item.kind === 'ground-coffee' || item.kind === 'soy-sauce') {
     const good = item.kind
     const rest = splitConsign(world, good, item.count, false, n => {
       world.stall[good].takeBaked(n, item.unitSale)

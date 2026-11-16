@@ -1,6 +1,7 @@
 import type { MillRecipe } from '../ids.ts'
 import type { Barrel, CompostBox, Furnace, Grinder, Infuser, JamMachine, Mill, PotStill, Refuel } from '../building.ts'
 import type { Face } from '../item.ts'
+import type { FeatureFlag } from '../../defs/rules.ts'
 
 export type MachineId = 'mill' | 'jam' | 'still' | 'barrel' | 'grinder' | 'compost-box' | 'furnace' | 'infuser' | 'refuel'
 
@@ -24,6 +25,7 @@ export type Recipe<M extends string = MachineId> = {
   inputs: readonly Ingredient[]
   out: Yield
   duration: Duration
+  flag?: FeatureFlag
 }
 
 export type Craft =

@@ -24,16 +24,17 @@ An item page says what the thing is, how the player gets it, how it sells, and w
 - Water: [[items/buildings/pump]], [[items/buildings/well]], [[items/buildings/tap]], [[items/buildings/pipe]], [[items/buildings/sprinkler]]
 - Sensors: [[items/buildings/sensors-logic]], [[items/buildings/sensors-crop]], [[items/buildings/sensors-environment]]
 - Land: [[items/buildings/fence]], [[items/buildings/paving]]
+- Animals: [[items/buildings/chicken-coop]]
 - Story: [[items/buildings/necronomicon]]
 
 ## Produce
 
-[[items/produce/jam]], [[items/produce/sugar]], [[items/produce/oil]], [[items/produce/flour]], [[items/produce/bread]], [[items/produce/honey]], [[items/produce/extract]], [[items/produce/spirit]], [[items/produce/cask]], [[items/produce/rotten-produce]], [[items/produce/flakes]], [[items/produce/vanilla-extract]], [[items/produce/truffle-extract]]
+[[items/produce/jam]], [[items/produce/sugar]], [[items/produce/oil]], [[items/produce/flour]], [[items/produce/bread]], [[items/produce/honey]], [[items/produce/egg]], [[items/produce/roasted-coffee]], [[items/produce/ground-coffee]], [[items/produce/soy-sauce]], [[items/produce/extract]], [[items/produce/spirit]], [[items/produce/cask]], [[items/produce/rotten-produce]], [[items/produce/flakes]], [[items/produce/vanilla-extract]], [[items/produce/truffle-extract]]
 
 ## Other
 
 - Tools: [[items/other/shovel]], [[items/other/pickaxe]], [[items/other/axe]], [[items/other/bucket]]
 - Bags: [[items/other/fertilizer]], [[items/other/compost]], [[items/other/weed-spray]]
-- Picked up and dropped: [[items/other/cut-grass]], [[items/other/pulled-weed]], [[items/other/dead-plant]], [[items/other/wood]], [[items/other/ash]], [[items/other/fly-agaric]], [[items/other/truffle]], [[items/other/treasure]]
+- Picked up and dropped: [[items/other/cut-grass]], [[items/other/pulled-weed]], [[items/other/dead-plant]], [[items/other/wood]], [[items/other/ash]], [[items/other/bones]], [[items/other/fly-agaric]], [[items/other/truffle]], [[items/other/treasure]]
 - Planting: [[items/other/tree-seed]], [[items/other/graft]]
 - Vehicles: [[items/other/vehicles]], [[items/other/trailers]]

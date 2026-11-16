@@ -8,7 +8,7 @@ import {RESEARCH, SKUS} from '../defs/research.ts'
 import {SKILL_IDS, SKILLS} from '../defs/skills.ts'
 import {type AnnualId, type ResearchId, type SkuId} from './ids.ts'
 import {Chest, DOOR, Grinder, HOUSE_BASE, PAD, PUMP_BASE, ADDITIVE_BASE, SILO_BASE, WAREHOUSE_BASE, occupiedCells} from './building.ts'
-import {SUGAR_BAG, SUGAR_SHOP} from '../defs/items.ts'
+import {SPEECH_S, SUGAR_BAG, SUGAR_SHOP} from '../defs/items.ts'
 import {dump, parse} from './feature-save/save.ts'
 import {fruitMoney, itemLine, makePickaxe, makeShovel, skuLabel, type Hand} from './item.ts'
 import {Plant} from './plant.ts'
@@ -987,13 +987,13 @@ describe('beta-4 invariants', () => {
     test('warehouse empty hand speaks no produce', () => {
         const w = new World()
         w.click(WAREHOUSE_BASE)
-        expect(w.speech?.text).toBe(m.prompt_warehouse_no_produce())
+        expect(w.speech).toEqual({kind: 'say', text: m.prompt_warehouse_no_produce(), left: SPEECH_S})
     })
 
     test('pump empty hand speaks need a bucket', () => {
         const w = new World()
         w.click(PUMP_WEST)
-        expect(w.speech?.text).toBe(m.prompt_fill_need_bucket({name: m.names_building_pump()}))
+        expect(w.speech).toEqual({kind: 'say', text: m.prompt_fill_need_bucket({name: m.names_building_pump()}), left: SPEECH_S})
     })
 
     test('seeds on untilled need Dig', () => {

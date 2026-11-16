@@ -5,7 +5,7 @@ Unlocked: `buy-fence` is shown from the start and bought after `unlock-landscapi
 
 ## Purpose
 
-A Wooden fence marks a boundary on the farm; the gardener still walks through it. A closed ring of fences makes a fenced area, and a crop sensor or Pressure plate placed on that ring watches every tile inside it instead of the tiles around it. The player fences a field to have one sensor watch the whole field.
+A Wooden fence marks a boundary on the farm; the gardener still walks through it. A closed ring of fences makes a fenced area, and a crop sensor or Pressure plate placed on that ring watches every tile inside it instead of the tiles around it. The player fences a field to have one sensor watch the whole field. An animal building placed inside a fenced area makes it a pen and keeps its animals inside it ([[features/animals]]).
 
 ## Rules
 
@@ -19,11 +19,12 @@ A fenceable sensor can be placed on a fence tile and a fence on a sensor tile; e
 
 ### Fenced areas
 
-`rebuild(w)` runs after every fence placed or removed, and when the world is indexed (`indexAll`). It never runs on a tick, and reading a sensor or hovering never runs it.
+`rebuild(w)` runs after every fence placed or removed, every animal building placed or demolished ([[features/animals]]), and when the world is indexed (`indexAll`). It never runs on a tick, and reading a sensor or hovering never runs it.
 
 1. Every tile outside the owned land, and every owned tile without a fence that is 8-connected to it, is outside.
 2. Each 8-connected group of the remaining owned tiles without a fence is one fenced area (`Enclosure.interior`).
 3. The area's fences are every fence tile within one tile (Chebyshev distance) of the interior, corners included (`Enclosure.fences`).
+4. The area's animal building (`Enclosure.house`) is the one animal building with a tile in the interior; with none, or with more than one, the area has none.
 
 The map edge and land the farm does not own count as outside, not as a wall. Outside spreads diagonally, so a ring with a diagonal gap is open.
 
@@ -86,7 +87,8 @@ Fence pieces are chosen by `fenceFit` from the four arms and drawn in the pipes 
 | `enclosure.leak` | one gap in a ring, straight or diagonal, makes no fenced area | `enclosure.test.ts` |
 | `enclosure.grid` | the middle fence of a 2 × 2 grid of rooms borders four fenced areas | `enclosure.test.ts` |
 | `enclosure.nest` | a fence of the inner ring borders the outer area and the inner one; a fence of the outer ring borders the outer area only | `enclosure.test.ts` |
-| `enclosure.static` | fenced areas are rebuilt only when a fence is placed or removed and when the world is indexed; reading sensors and hovering never rebuild them | `enclosure.test.ts` |
+| `enclosure.static` | fenced areas are rebuilt only when a fence or an animal building is placed or removed and when the world is indexed; reading sensors and hovering never rebuild them | `enclosure.test.ts` |
+| `enclosure.house` | a fenced area records the one animal building inside it; with two inside it records none | `enclosure.test.ts` |
 
 ## When you change this
 

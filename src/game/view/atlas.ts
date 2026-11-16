@@ -210,6 +210,9 @@ import itemVanillaExtract from '../../assets/items/item-vanilla-extract.svg?raw'
 import itemFlakes from '../../assets/items/item-chilli-flakes.svg?raw'
 import itemBread from '../../assets/items/item-bread.svg?raw'
 import itemHoney from '../../assets/items/item-honey.svg?raw'
+import itemRoastedCoffee from '../../assets/items/item-roasted-coffee.svg?raw'
+import itemGroundCoffee from '../../assets/items/item-ground-coffee.svg?raw'
+import itemSoySauce from '../../assets/items/item-soy-sauce.svg?raw'
 import itemAxe from '../../assets/items/item-axe.svg?raw'
 import itemChainsaw from '../../assets/items/item-chainsaw.svg?raw'
 import itemElectricChainsaw from '../../assets/items/item-electric-chainsaw.svg?raw'
@@ -412,6 +415,9 @@ export type AtlasKey =
   | 'truffle-extract'
   | 'bread'
   | 'honey'
+  | 'roasted-coffee'
+  | 'ground-coffee'
+  | 'soy-sauce'
   | `vfx-${VfxId}:f${VfxFrame}`
 
 type PipeFitKey = 'pipe-stub' | 'pipe-i' | 'pipe-l' | 'pipe-t' | 'pipe-x'
@@ -803,6 +809,9 @@ async function load(): Promise<void> {
   put('truffle-extract', itemTruffleExtract)
   put('bread', itemBread)
   put('honey', itemHoney)
+  put('roasted-coffee', itemRoastedCoffee)
+  put('ground-coffee', itemGroundCoffee)
+  put('soy-sauce', itemSoySauce)
   put('axe', itemAxe)
   put('chainsaw', itemChainsaw)
   put('electric-chainsaw', itemElectricChainsaw)
@@ -980,6 +989,7 @@ export function faceKey(item: Item): AtlasKey {
   if (item.kind === 'flour') return 'flour'
   if (item.kind === 'bread') return 'bread'
   if (item.kind === 'honey') return 'honey'
+  if (item.kind === 'roasted-coffee' || item.kind === 'ground-coffee' || item.kind === 'soy-sauce') return item.kind
   if (item.kind === 'extract') return 'extract'
   if (item.kind === 'flakes') return 'flakes'
   if (item.kind === 'vanilla-extract') return 'vanilla-extract'

@@ -79,6 +79,10 @@ function badge(item: Item): string | undefined {
     item.kind === 'vanilla-extract' ||
     item.kind === 'truffle-extract' ||
     item.kind === 'bread' ||
+    item.kind === 'honey' ||
+    item.kind === 'roasted-coffee' ||
+    item.kind === 'ground-coffee' ||
+    item.kind === 'soy-sauce' ||
     item.kind === 'rotten' ||
     item.kind === 'dead' ||
     item.kind === 'weed' ||

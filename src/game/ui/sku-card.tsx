@@ -8,7 +8,7 @@ import type { Coord } from '../sim/building.ts'
 import { additiveStoreAt, seedStoreAt } from '../sim/store.ts'
 import type { BuyFail, World } from '../sim/world.ts'
 import { skuInner } from '../view/svgs.ts'
-import { skuRecipes } from '../sim/feature-machines/recipe.ts'
+import { recipesShown, skuRecipes } from '../sim/feature-machines/recipe.ts'
 import { CalloutHover } from './callout-hover.tsx'
 import { Recipes } from './recipe.tsx'
 import { Coin } from './frame.tsx'
@@ -98,7 +98,7 @@ export function SkuCallout({ world, id }: { world: World; id: SkuId }) {
   const crumb = crumbOf(id)
   const bulkFail = world.buyPacksFail(id, world.houseCell())
   const bulk = bulkFail === 'Locked' ? undefined : world.packsPrice(id)
-  const recipes = skuRecipes(id)
+  const recipes = recipesShown(skuRecipes(id), world.flags)
   const made = skuItem(id)
   return (
     <CalloutHover

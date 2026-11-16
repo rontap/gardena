@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as Tabs from '@radix-ui/react-tabs'
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { m } from '../../../paraglide/messages.js'
-import type { CropId, JamCrop, RouteId, TrailerKind } from '../../sim/ids.ts'
+import type { CaskId, CropId, JamCrop, JamId, RouteId, SpiritKind, TrailerKind } from '../../sim/ids.ts'
 import { isStopHit, padStop, type PadStop, type Route, type RouteDeploy, type RouteStop, type Vehicle } from '../../sim/feature-vehicles/vehicle.ts'
 import {
   ANY,
@@ -52,13 +52,16 @@ const ANY_TYPE_NAME: { readonly [K in PickType]: () => string } = {
   other: () => m.vehicles_any_other(),
 }
 
-const GOOD_NAME: { readonly [K in 'sugar' | 'oil' | 'flour' | 'extract' | 'bread' | 'honey' | 'wood' | 'ash' | 'weed' | 'grass' | 'dead' | 'rotten' | 'fly-agaric' | 'shovel' | 'pickaxe' | 'axe' | 'container' | 'vanilla-extract' | 'flakes' | 'treasure' | 'fertilizer' | 'compost' | 'weed-spray']: () => string } = {
+const GOOD_NAME: { readonly [K in Exclude<PickGood, CropId | JamId | CaskId | SpiritKind> | 'grass']: () => string } = {
   sugar: () => m.names_item_sugar(),
   oil: () => m.names_item_oil(),
   flour: () => m.names_item_flour(),
   extract: () => m.names_item_extract(),
   bread: () => m.names_item_bread(),
   honey: () => m.names_item_honey(),
+  'roasted-coffee': () => m.names_item_roasted_coffee(),
+  'ground-coffee': () => m.names_item_ground_coffee(),
+  'soy-sauce': () => m.names_item_soy_sauce(),
   wood: () => m.names_item_wood(),
   ash: () => m.names_item_ash(),
   weed: () => m.names_item_weed(),
@@ -66,6 +69,8 @@ const GOOD_NAME: { readonly [K in 'sugar' | 'oil' | 'flour' | 'extract' | 'bread
   dead: () => m.vehicles_good_dead(),
   rotten: () => m.vehicles_good_rotten(),
   'fly-agaric': () => m.names_item_fly_agaric(),
+  truffle: () => m.names_item_truffle(),
+  'truffle-extract': () => m.names_item_truffle_extract(),
   shovel: () => m.vehicles_good_shovel(),
   pickaxe: () => m.vehicles_good_pickaxe(),
   axe: () => m.names_item_axe(),

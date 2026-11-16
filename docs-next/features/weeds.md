@@ -56,7 +56,7 @@ Each leaves an empty plot with the same soil. Spray works on any tilled plot, we
 
 ### Grass
 
-Wild grass appears on bare untilled ground, at most one tuft per big tick for the whole farm, never on Very hard soil, never on Asphalt, Cobblestone, Brickwork or Paving slab, and never under a dropped item, and stops at `CHUNK` tufts per owned chunk. It uses the same weather multiplier and ramp as weeds, with `GRASS_CHANCE`. **Pick up** gives Cut grass and leaves bare ground. Placing paving on grass cover removes the grass ([[items/buildings/paving]]).
+Wild grass appears on bare untilled ground, at most one tuft per big tick for the whole farm, never on Very hard soil, never on Asphalt, Cobblestone, Brickwork or Paving slab, and never under a dropped item, and stops at `CHUNK` tufts per owned chunk. At that limit grass still grows on bare tiles inside a fenced area that holds an animal building ([[features/animals]]). It uses the same weather multiplier and ramp as weeds, with `GRASS_CHANCE`. **Pick up** gives Cut grass and leaves bare ground. Placing paving on grass cover removes the grass ([[items/buildings/paving]]).
 
 Sown grass (turf) grows on a tilled plot from Grass seeds, uses `GRASS_WATER_PER_SEC`, and after `GRASS_GROW` becomes untilled grass. It has no happiness and uses no fertilizer.
 

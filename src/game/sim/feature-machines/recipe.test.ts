@@ -59,6 +59,7 @@ function millRecipeOf(r: Recipe): MillRecipe | undefined {
   const face = input.kind === 'one' ? input.face : input.faces[0]
   if (face.kind === 'grass') return 'grass'
   if (face.kind === 'truffle') return 'truffle'
+  if (face.kind === 'roasted-coffee') return 'roasted-coffee'
   return face.kind === 'fruit' ? (face.crop as MillRecipe) : undefined
 }
 
@@ -71,10 +72,10 @@ describe('recipes.table', () => {
     expect(recipesOf('mill').length).toBe(MILL_RECIPES.length)
     expect(recipesOf('jam').length).toBe(7)
     expect(recipesOf('still').length).toBe(STILL_CROPS.length + 3)
-    expect(recipesOf('barrel').length).toBe(BARREL_CROPS.length * 2)
+    expect(recipesOf('barrel').length).toBe(BARREL_CROPS.length * 2 + 1)
     expect(recipesOf('grinder').length).toBe(2)
     expect(recipesOf('compost-box').length).toBe(9)
-    expect(recipesOf('furnace').length).toBe(7)
+    expect(recipesOf('furnace').length).toBe(8)
     expect(recipesOf('infuser').length).toBe(5)
     expect(recipesOf('refuel').length).toBe(4)
   })
@@ -246,6 +247,7 @@ describe('recipes.table', () => {
       barrelNeed('grape'),
       barrelNeed('apple'),
       barrelNeed('apple'),
+      barrelNeed('soybean'),
     ])
     expect(barrelNeed('apple')).toBe(4)
     expect(barrelNeed('grape')).toBe(5)

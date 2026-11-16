@@ -525,6 +525,7 @@ export function confirmPlace(w: World, at: Coord): void {
     made.kind === 'silo-seed' ||
     made.kind === 'silo-spray' ||
     made.kind === 'silo-produce' ||
+    made.kind === 'warehouse' ||
     made.kind === 'sugar' ||
     made.kind === 'lever' ||
     made.kind === 'button' ||

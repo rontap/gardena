@@ -1,17 +1,13 @@
-import { BARREL_MATURE } from '../../defs/items.ts'
 import type { Coord } from '../building.ts'
-import { CASK_OF } from '../ids.ts'
-import { mergeInto } from '../item.ts'
+import { countable, mergeInto } from '../item.ts'
 import { HAND_FULL } from '../prompt.ts'
 import type { World } from '../world.ts'
 import {
   addBarrelFeed,
   barrelAccept,
-  barrelCask,
-  barrelNeed,
+  barrelCollectOk,
+  barrelProduct,
   barrelTop,
-  feedNamed,
-  feedUnits,
   grindAccept,
   grindApply,
   millAccept,
@@ -123,11 +119,7 @@ export function doStation(w: World, at: Coord): void {
 export function canBarrelCollect(w: World, at: Coord): boolean {
   const c = w.cell(at)
   if (c.kind !== 'barrel') return false
-  if (c.crop === 'none' || feedUnits(c.feed) !== barrelNeed(c.crop) || c.age < BARREL_MATURE) return false
-  if (w.act.hand.kind === 'empty') return true
-  if (w.act.hand.item.kind !== 'cask') return false
-  if (w.act.hand.item.cask !== CASK_OF[c.crop]) return false
-  return w.act.hand.item.named === feedNamed(c.feed)
+  return barrelCollectOk(c, w.act.hand)
 }
 
 export function canBarrel(w: World, at: Coord): boolean {
@@ -143,15 +135,15 @@ export function doBarrel(w: World, at: Coord): void {
     const barrel = w.cell(at)
     if (barrel.kind !== 'barrel') return
     if (barrel.crop === 'none') return
-    const cask = barrelCask(barrel.crop, barrel.feed, Math.min(barrel.age, barrelTop(w.hasSkill('expert-brewer'))))
-    if (w.act.hand.kind === 'empty') w.act.hand = { kind: 'hold', item: cask }
-    else if (w.act.hand.item.kind === 'cask') {
+    const made = barrelProduct(barrel.crop, barrel.feed, Math.min(barrel.age, barrelTop(barrel.crop, w.hasSkill('expert-brewer'))))
+    if (w.act.hand.kind === 'empty') w.act.hand = { kind: 'hold', item: made }
+    else if (countable(w.act.hand.item)) {
       const it = w.act.hand.item
       if (it.count >= w.stackMax(it)) {
         w.say(HAND_FULL)
         return
       }
-      mergeInto(it, cask, 1)
+      mergeInto(it, made, 1)
     }
     barrel.empty()
     w.track(at, barrel)

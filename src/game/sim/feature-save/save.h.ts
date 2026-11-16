@@ -15,7 +15,7 @@ import type { WeedAge } from '../plant.ts'
 import type { Cover, Ground } from '../plot.ts'
 import type {
   PlantCrop,
-  BarrelCrop,
+  BarrelFill,
   GrownCrop,
   Grandma,
   Ceo,
@@ -104,7 +104,7 @@ export type SaveCell =
   | { kind: 'weather-station'; base: RectBase }
   | { kind: 'station'; base: RectBase; crop: GrownCrop | 'none'; named: boolean; quality: number; units: number; progress: number; inn: 0 | 1 }
   | { kind: 'sorter'; base: RectBase; facing: Facing; held: Slot; progress: number }
-  | { kind: 'barrel'; base: RectBase; crop: BarrelCrop | 'none'; feed: { named: boolean; quality: number; count: number }[]; age: number; n: number }
+  | { kind: 'barrel'; base: RectBase; crop: BarrelFill | 'none'; feed: { named: boolean; quality: number; count: number }[]; age: number; n: number }
   | { kind: 'beehive'; base: RectBase; honey: number; swarm: number }
   | { kind: 'freezer'; base: RectBase; slots: Slot[]; out: 0 | 1; hold: number }
   | { kind: 'hangar'; base: RectBase }

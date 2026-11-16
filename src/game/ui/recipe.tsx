@@ -1,7 +1,7 @@
 import { m } from '../../paraglide/messages.js'
 import '../defs/math.ts'
 import type { Amount, Craft, Ingredient, Recipe, Yield } from '../sim/feature-machines/recipe.ts'
-import { clockText, craftMachine, recipesOf } from '../sim/feature-machines/recipe.ts'
+import { clockText, craftMachine, recipesOf, recipesShown } from '../sim/feature-machines/recipe.ts'
 import type { Face } from '../sim/item.ts'
 import type { World } from '../sim/world.ts'
 import { faceName } from '../sim/item.ts'
@@ -163,7 +163,7 @@ function stateLine(craft: Craft): string {
 }
 
 function LiveRow({ craft, size, world }: { craft: Craft; size: Size; world: World }) {
-  const rows = recipesOf(craftMachine(craft))
+  const rows = recipesShown(recipesOf(craftMachine(craft)), world.flags)
   const cycled = useCycle(rows.length)
   const recipe = craft.kind === 'idle' ? rows[cycled] : craft.recipe
   const fill = craft.kind === 'working' ? craft.progress : craft.kind === 'ready' ? 1 : 0

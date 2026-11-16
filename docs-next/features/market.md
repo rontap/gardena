@@ -35,6 +35,7 @@ consignItem(item)
 | oil | `oil` | infused or not |
 | flour, bread | `flour`, `bread` | — |
 | honey ([[features/bees]]) | `honey` | — |
+| Ground coffee, Soy sauce (`DLC_BnB`) | `ground-coffee`, `soy-sauce` | — |
 | rotten produce | none; counted in `World.clearance` | — |
 
 `consignUnits` takes only the items in this table; rotten produce only after `unlock-fermentation`. The hand prompt offers **Drop off** for the same items (`canConsign`). A driver unloading a vehicle at the Produce Warehouse sells every item of the table in the cargo (`unloadBody`).
@@ -49,7 +50,7 @@ Each unit's value before the price drop (`unitClean`):
 |---|---|
 | fruit | `CROPS[crop].sale` × `freshMul(freshness)` × `qualityMul(quality)` × `purposeMul(crop, named, 'produce')` × `saleswoman` skill |
 | jam, vodka, beer, brandy, mixed, wine, cider | `unitSale` × `specialty` skill for a Named variety × `saleswoman` skill |
-| oil, sugar, flour, bread | `unitSale` × `saleswoman` skill |
+| oil, sugar, flour, bread, Ground coffee, Soy sauce | `unitSale` × `saleswoman` skill |
 | honey | `HONEY_SALE` × `saleswoman` skill |
 | rotten produce | 1 coin; nothing else applies |
 
@@ -75,7 +76,7 @@ Below 0 the cut is negative and the price is above the unit value; the cap limit
 |---|---|
 | fruit | `SAT_IMPACT_FRUIT` of the variety: Plain or Named |
 | jam, spirits, wine, cider | `SAT_IMPACT_CRAFT` of the variety |
-| oil, sugar, flour, bread, honey | `SAT_IMPACT_CRAFT.plain` |
+| oil, sugar, flour, bread, honey, Ground coffee, Soy sauce | `SAT_IMPACT_CRAFT.plain` |
 
 ### Sale
 

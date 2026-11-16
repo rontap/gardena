@@ -214,7 +214,7 @@ export const CROPS: { readonly [K in GrownCrop]: CropDef } = {
     fertTolerance: 0.6,
     fertUseMul: 1,
     weedDropPerDay: 0.2,
-    sale: 22,
+    sale: 8,
     seed: 6,
     rotSeconds: 400,
   },

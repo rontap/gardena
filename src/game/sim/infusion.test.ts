@@ -111,7 +111,7 @@ describe('infusion.extract', () => {
     expect(INFUSE_IN).toBe(1)
     expect(INFUSE_REAGENT).toBe(1)
     expect(INFUSE_SECONDS).toBe(70)
-    expect(MILL_RECIPES).toEqual(['sugar-cane', 'olive', 'wheat', 'grass', 'vanilla', 'chilli', 'truffle'])
+    expect(MILL_RECIPES).toEqual(['sugar-cane', 'olive', 'wheat', 'grass', 'vanilla', 'chilli', 'truffle', 'roasted-coffee'])
     expect(millNeed('vanilla')).toBe(MILL_VANILLA_IN)
     expect(millNeed('chilli')).toBe(MILL_CHILLI_IN)
     const vanilla = millProduct('vanilla', false, 0)

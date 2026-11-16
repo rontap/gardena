@@ -87,6 +87,8 @@ export type StillCrop = 'potato' | 'wheat' | 'apricot'
 
 export type BarrelCrop = 'grape' | 'apple'
 
+export type BarrelFill = BarrelCrop | 'soybean'
+
 export type CaskId = 'wine' | 'cider'
 
 export const BARREL_CROPS: readonly BarrelCrop[] = ['grape', 'apple']
@@ -109,9 +111,9 @@ export const CROP_OF_SPIRIT: { readonly [K in Exclude<SpiritKind, 'mixed'>]: Sti
   brandy: 'apricot',
 }
 
-export type MillRecipe = 'sugar-cane' | 'olive' | 'wheat' | 'grass' | 'vanilla' | 'chilli' | 'truffle'
+export type MillRecipe = 'sugar-cane' | 'olive' | 'wheat' | 'grass' | 'vanilla' | 'chilli' | 'truffle' | 'roasted-coffee'
 
-export type FurnaceRecipe = 'none' | 'ash' | 'bread'
+export type FurnaceRecipe = 'none' | 'ash' | 'bread' | 'roast'
 
 export type Infusable =
   | { kind: 'jam'; crop: JamCrop; named: boolean }
@@ -137,9 +139,9 @@ export const JAM_IDS: readonly JamId[] = JAM_CROPS.map(c => `jam-${c}` as JamId)
 
 export const STILL_CROPS: readonly StillCrop[] = ['potato', 'wheat', 'apricot']
 
-export const MILL_RECIPES: readonly MillRecipe[] = ['sugar-cane', 'olive', 'wheat', 'grass', 'vanilla', 'chilli', 'truffle']
+export const MILL_RECIPES: readonly MillRecipe[] = ['sugar-cane', 'olive', 'wheat', 'grass', 'vanilla', 'chilli', 'truffle', 'roasted-coffee']
 
-export type StallGoodId = GrownCrop | 'sugar' | SpiritKind | CaskId | JamId | 'oil' | 'flour' | 'bread' | 'honey'
+export type StallGoodId = GrownCrop | 'sugar' | SpiritKind | CaskId | JamId | 'oil' | 'flour' | 'bread' | 'honey' | 'ground-coffee' | 'soy-sauce'
 
 export type ShovelId = 'shovel' | 'better-shovel' | 'rotary-shovel'
 

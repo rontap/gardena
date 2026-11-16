@@ -2,6 +2,8 @@ import { m } from '../../../paraglide/messages.js'
 import '../../defs/math.ts'
 import {
   BARREL_MATURE,
+  BARREL_SOY_IN,
+  BARREL_SOY_SECONDS,
   COMPOST_LITERS,
   COMPOST_NEED,
   COMPOST_SECONDS,
@@ -10,6 +12,7 @@ import {
   FURNACE_ASH,
   FURNACE_BREAD_IN,
   FURNACE_NEED,
+  FURNACE_ROAST_SECONDS,
   FURNACE_SECONDS,
   FURNACE_VALUE,
   FUEL_BATCH,
@@ -31,9 +34,11 @@ import {
   STILL_SPRAY_SECONDS,
   STILL_SPRAY_WATER,
   STILL_WATER,
+  SOY_SAUCE,
   WEED_SPRAY_BAG,
 } from '../../defs/items.ts'
 import { HIVE_SECONDS, HONEY_SECONDS } from '../../defs/bees.ts'
+import type { FeatureFlag } from '../../defs/rules.ts'
 import type { CropClass } from '../../defs/crops.ts'
 import { namedOptions } from '../../defs/varieties.ts'
 import type { AnnualId, BarrelCrop, CropId, GrownCrop, Infusable, JamCrop, Reagent, SkuId, SpiritKind, StillCrop } from '../ids.ts'
@@ -52,15 +57,17 @@ import {
   TREE_IDS,
 } from '../ids.ts'
 import type { Barrel, CompostBox, Furnace, Grinder, Infuser, JamMachine, Mill, PotStill, Refuel, StillBatch } from '../building.ts'
-import { faceName, makeExtract, type Face, type InfusedItem, type Item, type ReagentItem } from '../item.ts'
+import { faceName, makeExtract, ROAST_CROP, type Face, type InfusedItem, type Item, type ReagentItem } from '../item.ts'
 import {
   bakeBreadSale,
   bakeCaskSale,
   bakeSpiritSale,
+  barrelMature,
   barrelNeed,
   barrelWorking,
   feedNamed,
   feedUnits,
+  furnaceNeed,
   grindProduct,
   infuserWorking,
   jamSale,
@@ -164,12 +171,15 @@ function water(l: number): Ingredient {
 const WATER = water(STILL_WATER)
 
 export const MILL_PINS: readonly MillPin[] = MILL_RECIPES.flatMap((recipe): MillPin[] =>
-  recipe === 'grass' || recipe === 'truffle' ? [{ recipe, named: false }] : namedOptions(recipe).map(named => ({ recipe, named })),
+  recipe === 'grass' || recipe === 'truffle' || recipe === 'roasted-coffee'
+    ? [{ recipe, named: false }]
+    : namedOptions(recipe).map(named => ({ recipe, named })),
 )
 
 function millFace(pin: MillPin): Face {
   if (pin.recipe === 'grass') return { kind: 'grass', count: 1 }
   if (pin.recipe === 'truffle') return { kind: 'truffle', count: 1 }
+  if (pin.recipe === 'roasted-coffee') return { kind: 'roasted-coffee', quality: 0, count: 1 }
   return fruitFace(pin.recipe, pin.named)
 }
 
@@ -181,6 +191,7 @@ function millRecipe(pin: MillPin): Recipe {
     inputs: [{ kind: 'one', face, amount: units(millNeed(pin.recipe)) }],
     out: { kind: 'exact', face: out, amount: amountOf(out) },
     duration: { kind: 'work', seconds: millWork(pin.recipe) },
+    ...(pin.recipe === 'roasted-coffee' ? { flag: 'DLC_BnB' as const } : {}),
   }
 }
 
@@ -406,7 +417,7 @@ const FURNACE_FRUIT: Recipe = {
   inputs: [
     {
       kind: 'any',
-      faces: [...PLANT_CROPS, ...TREE_IDS].map(baseFruit),
+      faces: [...PLANT_CROPS, ...TREE_IDS].filter(c => c !== ROAST_CROP).map(baseFruit),
       amount: units(FURNACE_NEED / FURNACE_VALUE.fruit),
     },
   ],
@@ -463,6 +474,14 @@ const FURNACE_BREAD: Recipe = {
     amount: units(1),
   },
   duration: { kind: 'fixed', seconds: FURNACE_SECONDS },
+}
+
+const FURNACE_ROAST: Recipe = {
+  machine: 'furnace',
+  inputs: [{ kind: 'one', face: baseFruit(ROAST_CROP), amount: units(1) }],
+  out: { kind: 'exact', face: { kind: 'roasted-coffee', quality: 0, count: 1 }, amount: units(1) },
+  duration: { kind: 'fixed', seconds: FURNACE_ROAST_SECONDS },
+  flag: 'DLC_BnB',
 }
 
 function reagentFace(r: Reagent): ReagentItem {
@@ -583,8 +602,24 @@ const STILL_SPRAY: Recipe = {
   duration: { kind: 'fixed', seconds: STILL_SPRAY_SECONDS },
 }
 const STILL_ROWS: readonly Recipe[] = [...STILL_PINS.map(stillRecipe), MIXED_STILL, STILL_SPRAY]
-const BARREL_ROWS: readonly Recipe[] = BARREL_PINS.map(barrelRecipe)
-const FURNACE_ROWS: readonly Recipe[] = [FURNACE_GREEN, FURNACE_FRUIT, FURNACE_SUGAR, FURNACE_OIL, FURNACE_SPIRIT, FURNACE_WOOD, FURNACE_BREAD]
+const BARREL_SOY: Recipe = {
+  machine: 'barrel',
+  inputs: [{ kind: 'one', face: baseFruit('soybean'), amount: units(BARREL_SOY_IN) }],
+  out: { kind: 'exact', face: { kind: 'soy-sauce', quality: 0, count: 1, unitSale: SOY_SAUCE }, amount: units(1) },
+  duration: { kind: 'age', seconds: BARREL_SOY_SECONDS },
+  flag: 'DLC_BnB',
+}
+const BARREL_ROWS: readonly Recipe[] = [...BARREL_PINS.map(barrelRecipe), BARREL_SOY]
+const FURNACE_ROWS: readonly Recipe[] = [
+  FURNACE_GREEN,
+  FURNACE_FRUIT,
+  FURNACE_SUGAR,
+  FURNACE_OIL,
+  FURNACE_SPIRIT,
+  FURNACE_WOOD,
+  FURNACE_BREAD,
+  FURNACE_ROAST,
+]
 
 const FUEL_OUT: Yield = {
   kind: 'exact',
@@ -768,6 +803,10 @@ function takes(input: Ingredient, face: Face): boolean {
   return oneCrop(input.faces) && input.faces.some(f => sameIdentity(f, face))
 }
 
+export function recipesShown<M extends string>(rows: readonly Recipe<M>[], flags: ReadonlySet<FeatureFlag>): readonly Recipe<M>[] {
+  return rows.filter(r => r.flag === undefined || flags.has(r.flag))
+}
+
 export function recipesUsing(face: Face): readonly Recipe[] {
   return MACHINE_IDS.flatMap(id => recipesOf(id).filter(r => r.inputs.some(input => takes(input, face))))
 }
@@ -827,12 +866,13 @@ function stillCraft(c: PotStill, mul: number, haste: number): Craft {
 function barrelCraft(c: Barrel): Craft {
   if (c.crop === 'none') return { kind: 'idle', machine: 'barrel' }
   const named = feedNamed(c.feed)
-  const recipe = BARREL_ROWS[BARREL_PINS.findIndex(p => p.crop === c.crop && p.named === named)]
+  const recipe = c.crop === 'soybean' ? BARREL_SOY : BARREL_ROWS[BARREL_PINS.findIndex(p => p.crop === c.crop && p.named === named)]
   const n = feedUnits(c.feed)
   const need = barrelNeed(c.crop)
+  const mature = barrelMature(c.crop)
   if (n < need) return { kind: 'filling', recipe, at: 0, have: n, need }
-  if (!barrelWorking(c) || c.age >= BARREL_MATURE) return { kind: 'ready', recipe }
-  return { kind: 'working', recipe, progress: c.age / BARREL_MATURE, left: BARREL_MATURE - c.age }
+  if (!barrelWorking(c) || c.age >= mature) return { kind: 'ready', recipe }
+  return { kind: 'working', recipe, progress: c.age / mature, left: mature - c.age }
 }
 
 function grinderCraft(c: Grinder, mul: number, haste: number): Craft {
@@ -859,11 +899,11 @@ function compostCraft(c: CompostBox, mul: number, haste: number): Craft {
 }
 
 function furnaceCraft(c: Furnace, mul: number, haste: number): Craft {
-  if (c.units === 0) return { kind: 'idle', machine: 'furnace' }
-  const recipe = c.recipe === 'bread' ? FURNACE_BREAD : FURNACE_ROWS[0]
+  if (c.units === 0 || c.recipe === 'none') return { kind: 'idle', machine: 'furnace' }
+  const recipe = c.recipe === 'bread' ? FURNACE_BREAD : c.recipe === 'roast' ? FURNACE_ROAST : FURNACE_ROWS[0]
   if (c.inn === 1) return { kind: 'paused', recipe }
   if (c.progress >= 1) return { kind: 'ready', recipe }
-  const need = c.recipe === 'bread' ? FURNACE_BREAD_IN : FURNACE_NEED
+  const need = furnaceNeed(c.recipe)
   if (c.units < need) return { kind: 'filling', recipe, at: 0, have: c.units, need }
   return stage(recipe, c.progress, mul, haste)
 }

@@ -5,14 +5,18 @@ import { CROPS } from '../../defs/crops.ts'
 import { SKUS } from '../../defs/research.ts'
 import { EXPERT_CROPS } from '../../defs/skills.ts'
 import {
+  BARREL_SOY_IN,
   BREAD,
   FERT_BAG_LITERS,
   FLOUR,
   FURNACE_BREAD_IN,
+  GROUND_COFFEE,
   JAM_IN,
   JAM_SALE,
+  MILL_COFFEE_IN,
   MILL_IN,
   OIL,
+  SOY_SAUCE,
   STILL_CAP,
   SUGAR_BAG,
   SUGAR_MILL,
@@ -114,6 +118,8 @@ export const SAT_RECOVER: { readonly [K in StallGoodId]: number } = {
   bread: 0.3,
   sugar: 0.3,
   honey: 0.3,
+  'ground-coffee': 0.3,
+  'soy-sauce': 0.3,
 }
 
 export const SAT_MIN = -0.8
@@ -327,7 +333,7 @@ export const GROUP_IDS: readonly GroupId[] = ['jam', 'spirit']
 
 export const GROUP_SHARES: { readonly [K in GroupId]: Range } = { jam: [0, 60], spirit: [0, 60] }
 
-export const CONTRACT_OFF: readonly StallGoodId[] = ['sugar', 'beer', 'flour']
+export const CONTRACT_OFF: readonly StallGoodId[] = ['sugar', 'beer', 'flour', 'ground-coffee', 'soy-sauce']
 
 export const BNB_GOODS: readonly StallGoodId[] = ['honey', 'soybean', 'coffee']
 
@@ -364,6 +370,8 @@ export const GOOD_SHARES: { readonly [K in StallGoodId]: Range } = {
   flour: [-10, 50],
   bread: [-5, 55],
   honey: [-15, 15],
+  'ground-coffee': [0, 0],
+  'soy-sauce': [0, 0],
 }
 
 const JAM_MIN = Math.min(...JAM_IDS.map(id => JAM_SALE[jamCrop(id)]))
@@ -381,7 +389,9 @@ const VARIETY_GROUPS = [NamedProduce, OfftypeNamedProduce, SpecialtyAlcohol, Spe
 
 export function lineItem(good: StallGoodId, named: boolean, count: number): Delivered {
   if (good === 'sugar') return { kind: 'sugar', liters: count, capacityLiters: count, unitSale: SUGAR_MILL, quality: 0 }
-  if (good === 'flour' || good === 'bread') return { kind: good, quality: 0, count, unitSale: unitOf(good) }
+  if (good === 'flour' || good === 'bread' || good === 'ground-coffee' || good === 'soy-sauce') {
+    return { kind: good, quality: 0, count, unitSale: unitOf(good) }
+  }
   if (good === 'honey') return { kind: 'honey', count }
   if (good === 'oil') return { kind: 'oil', quality: 0, count, unitSale: OIL, infused: false }
   if (isCaskClass(good)) return { kind: 'cask', cask: good, named, quality: 0, count, unitSale: CASK_SALE[good], infused: false }
@@ -459,6 +469,8 @@ export function fruitPer(r: Roll): number {
   if (r === 'honey') return (HONEY_SUGAR * MILL_IN) / SUGAR_BAG
   if (r === 'oil' || r === 'flour') return MILL_IN
   if (r === 'bread') return MILL_IN * FURNACE_BREAD_IN
+  if (r === 'ground-coffee') return MILL_COFFEE_IN
+  if (r === 'soy-sauce') return BARREL_SOY_IN
   if (isCropStall(r)) return 1
   if (isJamClass(r)) return JAM_IN
   if (isSpiritClass(r)) return STILL_CAP
@@ -486,6 +498,8 @@ export function unitOf(good: StallGoodId): number {
   if (good === 'flour') return FLOUR
   if (good === 'bread') return BREAD
   if (good === 'honey') return HONEY_SALE
+  if (good === 'ground-coffee') return GROUND_COFFEE
+  if (good === 'soy-sauce') return SOY_SAUCE
   if (isCaskClass(good)) return CASK_SALE[good]
   if (isSpiritClass(good)) return bakeSpiritSale(good, false, 0)
   return CROPS[good].sale

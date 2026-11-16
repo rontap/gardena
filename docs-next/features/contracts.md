@@ -152,7 +152,7 @@ share  = solo ÷ 2 when the offer carries `pair`, else solo
 
 #### Goods
 
-`contractGoods(t)` is every Market good whose `t.goods[good].on` is set; at `CONTRACT_TUNING`, every Market good except those in `CONTRACT_OFF` (sugar, beer and flour) and in `BNB_GOODS` (honey, soybean and coffee); at `BNB_TUNING`, those as well. Honey's `GOOD_SHARES` start below 0 and reach 0 at difficulty 30, so it is a candidate only above that, with shares that grow slowly with `D`; the coffee share starts below 0 in the same way. Bread is a contract good. Extract is not a Market good, so no contract asks for it. A line picks from these goods and the two Any groups (`GROUP_IDS`: **Any jam**, **Any spirit**). One of them is a candidate when:
+`contractGoods(t)` is every Market good whose `t.goods[good].on` is set; at `CONTRACT_TUNING`, every Market good except those in `CONTRACT_OFF` (sugar, beer, flour, Ground coffee and Soy sauce) and in `BNB_GOODS` (honey, soybean and coffee); at `BNB_TUNING`, the `BNB_GOODS` as well, and still none of `CONTRACT_OFF`. Honey's `GOOD_SHARES` start below 0 and reach 0 at difficulty 30, so it is a candidate only above that, with shares that grow slowly with `D`; the coffee share starts below 0 in the same way. Bread is a contract good. Extract is not a Market good, so no contract asks for it. A line picks from these goods and the two Any groups (`GROUP_IDS`: **Any jam**, **Any spirit**). One of them is a candidate when:
 
 - its shares at `D` are above 0;
 - `AMOUNT_MIN` units fit the line's fruit: `fruitPer × AMOUNT_MIN ≤ share`;

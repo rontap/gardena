@@ -115,6 +115,9 @@ export type Item =
   | { kind: 'truffle-extract'; count: number }
   | { kind: 'bread'; quality: number; count: number; unitSale: number }
   | { kind: 'honey'; count: number }
+  | { kind: 'roasted-coffee'; quality: number; count: number }
+  | { kind: 'ground-coffee'; quality: number; count: number; unitSale: number }
+  | { kind: 'soy-sauce'; quality: number; count: number; unitSale: number }
   | { kind: 'rotten'; cls: CropClass; count: number; createdAt: number }
   | { kind: 'dead'; cls: CropClass; count: number }
   | { kind: 'weed'; count: number }
@@ -222,7 +225,7 @@ export function furnaceValue(item: Item): number {
   }
   if (item.kind === 'tree-seed') return FURNACE_VALUE.green
   if (item.kind === 'graft') return FURNACE_VALUE.green * item.count
-  if (item.kind === 'fruit') return FURNACE_VALUE.fruit * item.count
+  if (item.kind === 'fruit') return roastable(item) ? 0 : FURNACE_VALUE.fruit * item.count
   if (item.kind === 'sugar') return FURNACE_VALUE.fruit * item.liters
   if (item.kind === 'oil') return FURNACE_VALUE.oil * item.count
   if (item.kind === 'spirit') return FURNACE_VALUE.spirit * item.count
@@ -230,6 +233,12 @@ export function furnaceValue(item: Item): number {
   if (item.kind === 'fly-agaric') return FURNACE_VALUE['fly-agaric'] * item.count
   if (item.kind === 'truffle') return FURNACE_VALUE.truffle * item.count
   return 0
+}
+
+export const ROAST_CROP: GrownCrop = 'coffee'
+
+export function roastable(item: Item): boolean {
+  return item.kind === 'fruit' && item.crop === ROAST_CROP
 }
 
 export function organic(item: Item): boolean {
@@ -356,6 +365,9 @@ export function toolName(hand: Hand): string {
   if (it.kind === 'flour') return m.names_item_flour()
   if (it.kind === 'bread') return m.names_item_bread()
   if (it.kind === 'honey') return m.names_item_honey()
+  if (it.kind === 'roasted-coffee') return m.names_item_roasted_coffee()
+  if (it.kind === 'ground-coffee') return m.names_item_ground_coffee()
+  if (it.kind === 'soy-sauce') return m.names_item_soy_sauce()
   if (it.kind === 'extract') return infusedName(m.names_item_extract(), it.infused)
   if (it.kind === 'flakes') return m.names_item_flakes()
   if (it.kind === 'vanilla-extract') return m.names_item_vanilla_extract()
@@ -425,6 +437,7 @@ const PLACE_NAME = {
   'silo-seed': () => m.names_building_silo_seed(),
   'silo-spray': () => m.names_building_silo_spray(),
   'silo-produce': () => m.names_building_silo_produce(),
+  warehouse: () => m.names_building_warehouse(),
   lever: () => m.names_sensor_lever(),
   button: () => m.names_sensor_button(),
   lamp: () => m.names_sensor_lamp(),
@@ -491,6 +504,7 @@ export function faceName(face: Face): string {
     case 'silo-seed':
     case 'silo-spray':
     case 'silo-produce':
+    case 'warehouse':
     case 'lever':
     case 'button':
     case 'lamp':
@@ -617,6 +631,9 @@ export function itemLine(item: Item, _mods: readonly Modifier[]): string {
     return `${m.hud_line_count({ name: m.names_item_bread(), count: item.count })} ${m.hud_quality_pct({ n: Math.floor(item.quality * 100) })}`
   }
   if (item.kind === 'honey') return m.hud_line_count({ name: m.names_item_honey(), count: item.count })
+  if (item.kind === 'roasted-coffee' || item.kind === 'ground-coffee' || item.kind === 'soy-sauce') {
+    return `${m.hud_line_count({ name: toolName({ kind: 'hold', item }), count: item.count })} ${m.hud_quality_pct({ n: Math.floor(item.quality * 100) })}`
+  }
   if (item.kind === 'extract') {
     return m.hud_line_liters({
       name: infusedName(m.names_item_extract(), item.infused),
@@ -1117,7 +1134,10 @@ export function crafted(item: Countable): boolean {
     item.kind === 'vanilla-extract' ||
     item.kind === 'truffle-extract' ||
     item.kind === 'bread' ||
-    item.kind === 'honey'
+    item.kind === 'honey' ||
+    item.kind === 'roasted-coffee' ||
+    item.kind === 'ground-coffee' ||
+    item.kind === 'soy-sauce'
   )
 }
 
@@ -1191,6 +1211,9 @@ function copyItem(item: Item): Item {
     case 'truffle-extract':
     case 'bread':
     case 'honey':
+    case 'roasted-coffee':
+    case 'ground-coffee':
+    case 'soy-sauce':
     case 'rotten':
     case 'dead':
     case 'weed':
@@ -1316,7 +1339,10 @@ export function compactSlots(slots: Slot[]): void {
       slot.item.kind === 'vanilla-extract' ||
       slot.item.kind === 'truffle-extract' ||
       slot.item.kind === 'bread' ||
-      slot.item.kind === 'honey'
+      slot.item.kind === 'honey' ||
+      slot.item.kind === 'roasted-coffee' ||
+      slot.item.kind === 'ground-coffee' ||
+      slot.item.kind === 'soy-sauce'
     ) {
       const it = slot.item
       const hit = kept.find(

@@ -5,7 +5,7 @@ import { COUNTER_MAX } from '../../defs/items.ts'
 import { TREE_IDS } from '../../sim/ids.ts'
 import type { World } from '../../sim/world.ts'
 import { faceName, type Face } from '../../sim/item.ts'
-import { HIVE_RECIPES, MACHINE_IDS, recipesMaking, recipesOf, type Recipe } from '../../sim/feature-machines/recipe.ts'
+import { HIVE_RECIPES, MACHINE_IDS, recipesMaking, recipesOf, recipesShown, type Recipe } from '../../sim/feature-machines/recipe.ts'
 import {
   buttonArt,
   counterArt,
@@ -71,10 +71,10 @@ export function FormCards({ title, entries }: { title: string; entries: CatalogE
   )
 }
 
-function pageRecipes(id: string): readonly Recipe<string>[] {
+function pageRecipes(id: string, world: World): readonly Recipe<string>[] {
   if (id === 'beehive') return HIVE_RECIPES
   const machine = MACHINE_IDS.find(x => x === id)
-  return machine === undefined ? [] : recipesOf(machine)
+  return machine === undefined ? [] : recipesShown(recipesOf(machine), world.flags)
 }
 
 function MachinePane({ entry, look, world }: { entry: CatalogEntry; look: MachineLook; world: World }) {
@@ -83,7 +83,7 @@ function MachinePane({ entry, look, world }: { entry: CatalogEntry; look: Machin
       <div className="mb-2 text-lg leading-relaxed text-ink">{entry.title}</div>
       <p className="mb-4 text-base leading-relaxed text-ink/75"><Rich text={entry.blurb} /></p>
       <MachineCard key={entry.id} look={look} />
-      <MachineRecipes recipes={pageRecipes(entry.id)} world={world} />
+      <MachineRecipes recipes={pageRecipes(entry.id, world)} world={world} />
     </>
   )
 }
@@ -251,7 +251,7 @@ export function Pane({
         <Plate entry={entry} />
       </div>
       <div className="text-base leading-relaxed text-ink"><Rich text={entry.blurb} /></div>
-      <MachineRecipes recipes={pageRecipes(entry.id)} world={world} />
+      <MachineRecipes recipes={pageRecipes(entry.id, world)} world={world} />
     </>
   )
 }

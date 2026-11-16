@@ -18,7 +18,7 @@ Each machine's page in `items/buildings/` holds that machine's recipes: inputs, 
 | Grinder | [[items/buildings/grinder]] | work | locked |
 | Pot still | [[items/buildings/still]] | fixed | mixed |
 | Compost box | [[items/buildings/compost-box]] | fixed | pooled |
-| Furnace | [[items/buildings/furnace]] | fixed | pooled; locked for bread |
+| Furnace | [[items/buildings/furnace]] | fixed | pooled; locked for bread and roast |
 | Infuser | [[items/buildings/infuser]] | fixed | locked |
 | Refueling station | [[items/buildings/refueling-station]] | fixed | pooled |
 | Barrel | [[items/buildings/barrel]] | age | locked, by hand only |
@@ -65,6 +65,10 @@ A machine's state (`Craft`, from `craftState`) is shown on its panel and hover l
 
 While `craftState` is `working`, the Mill, Jam machine, Grinder, Pot still, Compost box, Furnace and Infuser draw a bar along the bottom of the footprint. The fill is that craft's `progress`. Idle, filling, paused, thirsty and ready draw no bar. The list is `METERED` in `view/meter.ts`. The bar is redrawn each frame.
 
+### Recipes of a DLC
+
+A recipe whose input or product exists only with a feature flag carries that flag (`Recipe.flag`): the Furnace's roast row, the Mill's Roasted coffee beans row and the Barrel's soybean row carry `DLC_BnB`. The machine itself is in the base game. `recipesShown(rows, World.flags)` drops a flagged row in a game without its flag; the machine panel, the Build callout and the Almanac machine pages list rows through it ([[features/bees]]).
+
 ### Input and output
 
 Hand input, input from a chest on the left of the bottom row, output to a chest on the right or onto a free plot, and vehicle loading spots: [[systems/building-io]]. When the output has nowhere to go, the machine keeps the finished batch and waits.
@@ -86,9 +90,9 @@ The research station studies fruit. Each fruit studied raises the crop's familia
 
 ## Screen
 
-- Recipe panel (`recipe.tsx`): for a machine, `recipesOf(machine)`; for a Build card, `skuRecipes(id)`, which also gives the Beehive's `HIVE_RECIPES` ([[features/bees]]); for an item, `recipesUsing(item)` across all machines. Rows of one crop that make the same product are shown as one row with several fruit faces. Every amount in the panel, filling counts included, is rounded to one decimal place (`COMPOST_NEED / COMPOST_VALUE['fly-agaric']` as 3.3, `FURNACE_NEED / FURNACE_VALUE.fruit` as 6.7).
+- Recipe panel (`recipe.tsx`): for a machine, `recipesOf(machine)`; for a Build card, `skuRecipes(id)`, both through `recipesShown`, which also gives the Beehive's `HIVE_RECIPES` ([[features/bees]]); for an item, `recipesUsing(item)` across all machines. Rows of one crop that make the same product are shown as one row with several fruit faces. Every amount in the panel, filling counts included, is rounded to one decimal place (`COMPOST_NEED / COMPOST_VALUE['fly-agaric']` as 3.3, `FURNACE_NEED / FURNACE_VALUE.fruit` as 6.7).
 - Hover line per machine (`look.ts`): its state and contents.
-- Prompts with a matching item in hand (`prompt.ts`): **Crush into {name}**, **Crush into flakes**, **Make jam** / **Make {jar name}**, **Fill sugar**, **Distill**, **Fill barrel**, **Collect {name}**, **Grind**, **Compost**, **Burn**, **Bake**, **Infuse**, **Fill**, **Study**; see each machine's page.
+- Prompts with a matching item in hand (`prompt.ts`): **Crush into {name}**, **Crush into flakes**, **Make jam** / **Make {jar name}**, **Fill sugar**, **Distill**, **Fill barrel**, **Collect {name}**, **Grind**, **Compost**, **Burn**, **Bake**, **Infuse**, **Fill**, **Study**, **Roast**; see each machine's page.
 
 ## Guest
 
@@ -121,6 +125,7 @@ Putting an item into any machine plays one load sound: lid open, item in, lid sh
 | `machines.recipes-using` | `recipesUsing(item)` matches an input by kind and identity, skips inputs that take many crops (mixed Pot still, Grinder, Compost box), and is the Almanac's Ingredients list, per machine whose research is done | `recipe.test.ts` |
 | `recipes.haste` | `work` times divide by `machineMul`, `fixed` and `age` times do not; `furnaceMul` speeds every machine but the Barrel and the research station; the time label in the catalog stays the unhasted time | `recipe.test.ts` |
 | `recipes.state` | `craftState` reports idle, filling with what is short, working, paused while the signal input is on, and thirsty for a full Pot still without water, pinned to the recipe row the machine is running | `recipe.test.ts` |
+| `recipes.flag` | the roast, Ground coffee and Soy sauce rows carry `DLC_BnB`; `recipesShown` drops them without the flag and keeps every row with it; the Furnace's burn rows do not list coffee | `bnb-recipes.test.ts` |
 | `recipes.table` | every machine lists at least one recipe; row counts follow the products a player can tell apart, not the variety count; each row's input amounts are the amounts the machine takes | `recipe.test.ts` |
 | `infusion.item` | `infused` is part of the stack identity of jam, casks, spirits and oil, so an infused item never stacks with a plain one; machine output is plain, Infuser output is infused | `infusion.test.ts` |
 | `infusion.overlay` | an infused item's picture is the plain picture plus `overlay-infused.svg`; the Almanac has one Infusion page, under Game concepts | `infusion.test.ts` |

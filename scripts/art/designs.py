@@ -379,31 +379,76 @@ def coffee_dead():
     return cv
 
 
-def coffee_fruit():
-    """One roasted bean on the diagonal, flat face up, the S-shaped crease along it; lit from the top left."""
-    a, b = 10.0, 7.2  # half length, half width
+BEAN_A, BEAN_B = 10.0, 7.2  # half length, half width
+
+
+def bean(paint):
+    """One bean on the diagonal, flat face up, the S-shaped crease along it; lit from the top left.
+    paint(lit, u, crease, inner) gives the colour of a pixel inside the bean outline."""
     rows = []
     for y in range(24):
         row = ''
         for x in range(24):
             dx, dy = x + 0.5 - 12, y + 0.5 - 12
             u, v = (dx - dy) / 2 ** 0.5, (dx + dy) / 2 ** 0.5  # along the bean, across it (+ to the bottom right)
-            if (u / a) ** 2 + (v / b) ** 2 > 1:
+            if (u / BEAN_A) ** 2 + (v / BEAN_B) ** 2 > 1:
                 row += '.'
                 continue
-            vc = 1.4 * math.sin(math.pi * u / a)
-            inner = abs(u) < a - 2.5
-            lit = -v / b
+            vc = 1.4 * math.sin(math.pi * u / BEAN_A)
+            inner = abs(u) < BEAN_A - 2.5
             if inner and abs(v - vc) < 0.75:
                 row += 'k'
-            elif lit > 0.62 and -0.25 * a < u < 0.1 * a:
-                row += 'h'
-            elif lit > 0.45 or (inner and 0 < vc - v < 1.9):
-                row += 'd'
-            else:
-                row += 'D'
+                continue
+            row += paint(-v / BEAN_B, u, vc - v, inner)
         rows.append(row)
     return Canvas().blob(0, 0, rows)
+
+
+def coffee_fruit():
+    def paint(lit, u, crease, inner):
+        if lit > 0.62 and -0.25 * BEAN_A < u < 0.1 * BEAN_A:
+            return 'h'
+        if lit > 0.45 or (inner and 0 < crease < 1.9):
+            return 'd'
+        return 'D'
+    return bean(paint)
+
+
+def roasted_coffee():
+    """The coffee bean roasted darker: dark brown body, a thin lit rim and one small glint of oil."""
+    def paint(lit, u, crease, inner):
+        if lit > 0.72 and -0.12 * BEAN_A < u < 0.08 * BEAN_A:
+            return 'h'
+        if lit > 0.6:
+            return 'd'
+        return 'D'
+    return bean(paint)
+
+
+# A sealed bag of ground coffee: folded top seam, a pale label with a bean on it.
+COFFEE_BAG = [
+    ".DDDDDDDDDDDD.",
+    ".DDDDDDDDDDDD.",
+    "..RRRRRRRRRR..",
+    ".RRRRRRRRRRRR.",
+    "RRRRRRRRRRRRRR",
+    "RRhhhhhhhhhhRR",
+    "RRhhhhhhhhhhRR",
+    "RRhhhDDDDhhhRR",
+    "RRhhDDdDDDhhRR",
+    "RRhhDdDkDDhhRR",
+    "RRhhDDDDkDhhRR",
+    "RRhhhDDDDhhhRR",
+    "RRhhhhhhhhhhRR",
+    "RRRRRRRRRRRRRR",
+    "RRRRRRRRRRRRRR",
+    "RRRRRRRRRRRRRR",
+    ".RRRRRRRRRRRR.",
+]
+
+
+def ground_coffee():
+    return Canvas().blob(5, 4, COFFEE_BAG)
 
 
 FILES = {
@@ -416,4 +461,6 @@ FILES = {
     'fruit-lavender': {'groups': [('base', lavender_fruit())]},
     'fruit-coffee': {'groups': [('base', coffee_fruit())]},
     'item-soy-sauce': {'groups': [(None, soy_sauce())]},
+    'item-roasted-coffee': {'groups': [(None, roasted_coffee())]},
+    'item-ground-coffee': {'groups': [(None, ground_coffee())]},
 }

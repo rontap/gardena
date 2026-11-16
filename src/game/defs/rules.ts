@@ -33,7 +33,7 @@ export type Hardness = {
 
 export const HARDNESS: { readonly [K in Difficulty]: Hardness } = {
   peaceful: {
-    plantFertPerSec: 0.0008,
+    plantFertPerSec: 0.000775,
     freshFull: 0.7,
     rotMul: 1.1,
     happy: { wilt: 260, drown: 200, starve: 380, gain: 840 },
@@ -73,7 +73,7 @@ export const HARDNESS: { readonly [K in Difficulty]: Hardness } = {
     weedStart: -0.1,
   },
   hard: {
-    plantFertPerSec: 0.0009,
+    plantFertPerSec: 0.000975,
     freshFull: 0.8,
     rotMul: 0.9,
     happy: { wilt: 220, drown: 160, starve: 300, gain: 960 },

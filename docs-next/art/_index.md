@@ -1,6 +1,6 @@
 # Art
 
-How the game looks and sounds, and the rules that keep new art consistent with what is there. Every picture is a hand-written SVG in `src/assets/`; every song is a score in `sim/feature-sound/music/`. Where a file is drawn and how it reaches the screen is in [[systems/view]]; how sound is played is in [[systems/sound]]. The art for one building, crop or item is listed on its page in [[items/_index|items]].
+How the game looks and sounds, and the rules that keep new art consistent with what is there. Every picture is an SVG in `src/assets/`. Most are written by hand; the files named in `FILES` in `scripts/art/designs.py` are generated from pixel grids by `scripts/art/gen.py`, and a change to one of them is made in `designs.py`, not in the SVG ([[code-map]]). Every song is a score in `sim/feature-sound/music/`. Where a file is drawn and how it reaches the screen is in [[systems/view]]; how sound is played is in [[systems/sound]]. The art for one building, crop or item is listed on its page in [[items/_index|items]].
 
 | page | covers |
 |---|---|

@@ -36,16 +36,16 @@ test('prize names reuse names_*', () => {
   expect(prizeName({ kind: 'tool', tool: 'diamond-pickaxe' })).toBe(m.names_pickaxe_diamond_pickaxe())
   expect(prizeName({ kind: 'tool', tool: 'electric-chainsaw' })).toBe(m.names_item_electric_chainsaw())
   expect(prizeName({ kind: 'cash' })).toBe(m.market_cash())
-  expect(prizeName({ kind: 'tree-seed', tree: 'cherry', variety: 'base' })).toBe(
+  expect(prizeName({ kind: 'tree-seed', tree: 'cherry', named: false, count: 1 })).toBe(
     m.market_tree_seed({ tree: TREE_NAME.cherry() }),
   )
-  expect(prizeName({ kind: 'seeds', crop: 'vanilla', variety: 'base', count: 1 })).toBe(
+  expect(prizeName({ kind: 'seeds', crop: 'vanilla', named: false, count: 1 })).toBe(
     m.market_crop_seeds({ crop: cropName('vanilla') }),
   )
-  expect(prizeName({ kind: 'tree-seed', tree: 'apple', variety: 'pink-lady' })).toBe(
-    m.market_tree_seed({ tree: cropVariety('apple', 'pink-lady') }),
+  expect(prizeName({ kind: 'tree-seed', tree: 'apple', named: true, count: 1 })).toBe(
+    m.market_tree_seed({ tree: cropVariety('apple', true) }),
   )
-  expect(prizeName({ kind: 'seeds', crop: 'potato', variety: 'bintje', count: 2 })).toBe(
-    m.market_crop_seeds({ crop: cropVariety('potato', 'bintje') }),
+  expect(prizeName({ kind: 'seeds', crop: 'potato', named: true, count: 2 })).toBe(
+    m.market_crop_seeds({ crop: cropVariety('potato', true) }),
   )
 })

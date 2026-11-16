@@ -10,8 +10,8 @@ import {
   barrelCask,
   barrelNeed,
   barrelTop,
+  feedNamed,
   feedUnits,
-  feedVariety,
   grindAccept,
   grindApply,
   millAccept,
@@ -127,7 +127,7 @@ export function canBarrelCollect(w: World, at: Coord): boolean {
   if (w.act.hand.kind === 'empty') return true
   if (w.act.hand.item.kind !== 'cask') return false
   if (w.act.hand.item.cask !== CASK_OF[c.crop]) return false
-  return w.act.hand.item.variety === feedVariety(c.feed)
+  return w.act.hand.item.named === feedNamed(c.feed)
 }
 
 export function canBarrel(w: World, at: Coord): boolean {
@@ -163,7 +163,7 @@ export function doBarrel(w: World, at: Coord): void {
   const take = barrelAccept(barrel, w.act.hand.item)
   if (take === undefined) return
   barrel.crop = take.crop
-  addBarrelFeed(barrel.feed, take.variety, take.quality, take.n)
+  addBarrelFeed(barrel.feed, take.named, take.quality, take.n)
   takeHandCount(w, take.n)
   w.track(at, barrel)
 }

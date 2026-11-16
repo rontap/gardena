@@ -22,7 +22,7 @@ import { CROPS, tolerance } from '../../defs/crops.ts'
 import { fertBand, waterBand, SOIL_WATER_MID, type Band, type Soil } from '../../sim/soil.ts'
 import { goodness } from '../../sim/noise.ts'
 import { RANGE_SENSOR_SKUS, type GrownCrop, type SkuId } from '../../sim/ids.ts'
-import { VARIETY, type VarietyId, type VarietyTier } from '../../defs/varieties.ts'
+import { byNamed, type ByNamed } from '../../defs/varieties.ts'
 import type { Place, World } from '../../sim/world.ts'
 import { TILE } from '../camera.ts'
 import { atlasTex, tileKey, type AtlasKey } from '../atlas.ts'
@@ -61,21 +61,16 @@ const BAND_TINT: { readonly [K in Band]: number } = {
 
 const PORTS: readonly PortId[] = ['out', 'in', 'in-l', 'in-r']
 
-function plantBands(crop: GrownCrop, tier: VarietyTier, soil: Soil): { water: Band; fert: Band } {
+function plantBands(crop: GrownCrop, named: boolean, soil: Soil): { water: Band; fert: Band } {
   return {
-    water: waterBand(soil.water, tolerance(CROPS[crop].waterTolerance, tier), soil.waterMid),
-    fert: fertBand(soil.fertilizer, tolerance(CROPS[crop].fertTolerance, tier), soil.fertMax),
+    water: waterBand(soil.water, tolerance(CROPS[crop].waterTolerance, named), soil.mid(CROPS[crop].waterMidMul)),
+    fert: fertBand(soil.fertilizer, tolerance(CROPS[crop].fertTolerance, named), soil.fertMax),
   }
 }
 
-function varietyTierOf(variety: VarietyId): VarietyTier {
-  return variety === 'base' ? 'base' : VARIETY[variety].tier
-}
-
-const TIER_WASH: { readonly [K in VarietyTier]: { fill: number; op: number } } = {
-  base: { fill: WASH, op: 0.35 },
-  variant: { fill: LEAF, op: 0.45 },
-  heirloom: { fill: RIPE, op: 0.45 },
+const NAMED_WASH: ByNamed<{ fill: number; op: number }> = {
+  plain: { fill: WASH, op: 0.35 },
+  named: { fill: RIPE, op: 0.45 },
 }
 
 function mix(a: number, b: number, t: number): number {
@@ -99,18 +94,18 @@ function scaleTint(t: number): number {
 function lensHit(lens: Lens, cell: Cell, g: number): number | undefined {
   if (lens === 'water') {
     if (cell.kind === 'tree') {
-      return BAND_TINT[plantBands(cell.species, varietyTierOf(cell.variety), cell.soil).water]
+      return BAND_TINT[plantBands(cell.species, cell.named, cell.soil).water]
     }
     if (!isTilled(cell)) return undefined
     if (cell.kind === 'growing' || cell.kind === 'ripe') {
-      return BAND_TINT[plantBands(cell.plant.crop, varietyTierOf(cell.plant.variety), cell.soil).water]
+      return BAND_TINT[plantBands(cell.plant.crop, cell.plant.named, cell.soil).water]
     }
     if (cell.soil.water >= SOIL_WATER_MID) return LENS_DONE
     return scaleTint(cell.soil.water / SOIL_WATER_MID)
   }
   if (lens === 'land') {
     if (cell.kind === 'tree') {
-      return BAND_TINT[plantBands(cell.species, varietyTierOf(cell.variety), cell.soil).fert]
+      return BAND_TINT[plantBands(cell.species, cell.named, cell.soil).fert]
     }
     if (!isTilled(cell)) {
       if (cell.kind === 'infertile') return LENS_BAD
@@ -118,7 +113,7 @@ function lensHit(lens: Lens, cell: Cell, g: number): number | undefined {
       return undefined
     }
     if (cell.kind === 'growing' || cell.kind === 'ripe') {
-      return BAND_TINT[plantBands(cell.plant.crop, varietyTierOf(cell.plant.variety), cell.soil).fert]
+      return BAND_TINT[plantBands(cell.plant.crop, cell.plant.named, cell.soil).fert]
     }
     if (cell.soil.fertilizer >= 1) return LENS_DONE
     return scaleTint(cell.soil.fertilizer)
@@ -176,11 +171,11 @@ function lensFill(
   if (lens === 'off' || lens === 'vehicles' || lens === 'expand') return undefined
   if (lens === 'variety') {
     if (cell.kind === 'growing' || cell.kind === 'ripe' || cell.kind === 'dead') {
-      const w = TIER_WASH[varietyTierOf(cell.plant.variety)]
+      const w = byNamed(NAMED_WASH, cell.plant.named)
       return { fill: w.fill, op: w.op, hard: false }
     }
     if (cell.kind === 'tree') {
-      const w = TIER_WASH[varietyTierOf(cell.variety)]
+      const w = byNamed(NAMED_WASH, cell.named)
       return { fill: w.fill, op: w.op, hard: false }
     }
     return undefined

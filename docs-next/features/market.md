@@ -47,15 +47,13 @@ Each unit's value before the price drop (`unitClean`):
 
 | good | value per unit |
 |---|---|
-| fruit | `CROPS[crop].sale` × `freshMul(freshness)` × `qualityMul(quality)` × `purposeMul(variety, 'produce')`, × `heirloom` skill for an Heirloom variety, × `saleswoman` skill |
-| jam | `unitSale` × `specialty` skill for a Named or Heirloom variety × `saleswoman` skill |
-| vodka, beer, brandy, mixed, wine | `unitSale` × `heirloom` skill for an Heirloom variety × `specialty` skill for a Named or Heirloom variety × `saleswoman` skill |
-| cider | `unitSale` × `specialty` skill for a Named or Heirloom variety × `saleswoman` skill |
+| fruit | `CROPS[crop].sale` × `freshMul(freshness)` × `qualityMul(quality)` × `purposeMul(crop, named, 'produce')` × `saleswoman` skill |
+| jam, vodka, beer, brandy, mixed, wine, cider | `unitSale` × `specialty` skill for a Named variety × `saleswoman` skill |
 | oil, sugar, flour, bread | `unitSale` × `saleswoman` skill |
 | honey | `HONEY_SALE` × `saleswoman` skill |
 | rotten produce | 1 coin; nothing else applies |
 
-- `saleswoman`: + `SALE_PCT` % per rank. `heirloom`: + `HEIRLOOM_PCT` % per rank. `specialty`: + `SPECIALTY_PCT` % per rank ([[features/family]]).
+- `saleswoman`: + `SALE_PCT` % per rank. `specialty`: + `SPECIALTY_PCT` % per rank ([[features/family]]).
 - Fruit value is fixed at drop-off from the item's freshness, quality and variety (`StallGood.worth`); the crop price and skills are applied at the sale. `stallX` is `CROPS[crop].sale` × the `saleMul` of every `Modifier` for that crop.
 - Crafted goods carry their own `unitSale`, set by the machine that made them ([[features/machines]]).
 - A unit that goes into a contract is paid by the contract ([[features/contracts]]).
@@ -75,15 +73,15 @@ Below 0 the cut is negative and the price is above the unit value; the cap limit
 
 | good | cap |
 |---|---|
-| fruit | `SAT_IMPACT_FRUIT` of the variety tier: Plain, Named or Heirloom |
-| jam, spirits, wine, cider | `SAT_IMPACT_CRAFT` of the variety tier |
-| oil, sugar, flour, bread, honey | `SAT_IMPACT_CRAFT.base` |
+| fruit | `SAT_IMPACT_FRUIT` of the variety: Plain or Named |
+| jam, spirits, wine, cider | `SAT_IMPACT_CRAFT` of the variety |
+| oil, sugar, flour, bread, honey | `SAT_IMPACT_CRAFT.plain` |
 
 ### Sale
 
-`marketQuote` prices the whole stock; `sellAllBody` pays its total, writes each good's new `sat`, and empties the stock and `clearance`. For each good, in `STALL_IDS` order, and within a good for each variety in `VARIETY_IDS` order (Plain first, then each Named and Heirloom variety in the order of that list):
+`marketQuote` prices the whole stock; `sellAllBody` pays its total, writes each good's new `sat`, and empties the stock and `clearance`. For each good, in `STALL_IDS` order, and within a good for Plain, then Named (`NAMED_KEYS`):
 
-1. **Units that are not infused** sell one after another (`saleUnits`). Unit *i*, counting from 0, takes the cut `min(cap, sat × SAT_MAX_CUT + i × step)`, where `step` is `SAT_STEP_FRUIT` for fruit and `SAT_STEP_CRAFT` for every other good (`stepOf`). After the units, `sat` rises by `n × step ÷ SAT_MAX_CUT`, up to `SAT_MAX`. It rises even when the units already sold at the cap, so selling an Heirloom variety past its cap still lowers the price of that good's Plain units.
+1. **Units that are not infused** sell one after another (`saleUnits`). Unit *i*, counting from 0, takes the cut `min(cap, sat × SAT_MAX_CUT + i × step)`, where `step` is `SAT_STEP_FRUIT` for fruit and `SAT_STEP_CRAFT` for every other good (`stepOf`). After the units, `sat` rises by `n × step ÷ SAT_MAX_CUT`, up to `SAT_MAX`. It rises even when the units already sold at the cap, so selling a Named variety past its cap still lowers the price of that good's Plain units.
 2. **Infused units** all sell at the `sat` the good had before this sale started, and do not raise it ([[features/machines]] infusion).
 
 Selling *n* units in one drop-off pays the same as *n* drop-offs of one unit each, when no time passes between them. Rotten produce adds `clearance` coins to the total, with no price drop.

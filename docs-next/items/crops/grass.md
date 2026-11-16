@@ -12,11 +12,11 @@ Seeds that turn a tilled plot back into untilled grass ground. Sowing uses the p
 
 ## Varieties
 
-| | Plain | Named | Heirloom |
-|---|---|---|---|
-| name | Grass seed | — | — |
-| purpose | — | — | — |
-| placement need | — | — | — |
+| | Plain | Named |
+|---|---|---|
+| name | Grass seed | — |
+| purpose | — | — |
+| placement need | — | — |
 
 ## Selling
 

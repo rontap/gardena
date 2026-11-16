@@ -58,8 +58,7 @@ Titles of things you can buy, hold, or place: `skuLabel` / catalog `title`. Do n
 | weather research                           | Weather Forecast                                                                                             | Weather Forecast Station, weather station, Weather forecast |
 | a weather-station cell already on a farm   | Weather Forecast Station                                                                                     | Weather Forecast                                          |
 | compost bag                                | Compost                                                                                                      | manure                                                    |
-| top rarity                                 | Heirloom                                                                                                     | legendary, gold                                           |
-| rarities, in order                         | Common, Uncommon, Rare, Heirloom                                                                             | gem, pip, grade (first almanac sentence may define grade) |
+| rarities, in order                         | Common, Uncommon, Rare                                                                                       | gem, pip, grade (first almanac sentence may define grade) |
 | rarity mark on fruit                       | the mark / a small colored mark                                                                              | gem, pip                                                  |
 | tend prompt                                | Tend                                                                                                         | care, pet, water by hand                                  |
 | tend skill                                 | Careful tending                                                                                              | Tending                                                   |
@@ -177,7 +176,7 @@ Titles of things you can buy, hold, or place: `skuLabel` / catalog `title`. Do n
 | jam building                               | Jam machine                                                                                                  | canner                                                    |
 | barrel building                            | Barrel                                                                                                       | cask (cask is the bottled wine / cider)                   |
 | grape barrel out                           | Wine                                                                                                         | whisky (illegal)                                          |
-| barrel out from an Heirloom Variety        | Premium wine / Premium cider                                                                                 | reserve, vintage, deluxe                                  |
+| barrel out from a Named Variety            | Premium wine / Premium cider                                                                                 | reserve, vintage, deluxe                                  |
 | apple barrel out                           | Cider                                                                                                        |                                                           |
 | tomato jam                                 | Ketchup                                                                                                      | tomato jam                                                |
 | variety name                               | {Crop} ({Variety})                                                                                           | a bare variety name                                       |
@@ -313,7 +312,7 @@ Titles of things you can buy, hold, or place: `skuLabel` / catalog `title`. Do n
 | vehicle plate                              | Pressure plate                                                                                               | Vehicle detector                                          |
 | variety sensor HUD                         | Variety sensor                                                                                               | crop sensor, rarity sensor                                |
 | weather sensor HUD                         | Weather sensor                                                                                               | forecast sensor                                           |
-| variety HUD                                | Plain / Named / Heirloom                                                                                     | Base, Variant, Common                                     |
+| variety HUD                                | Plain / Named                                                                                                | Base, Variant, Heirloom, Common                           |
 | pressure HUD                               | Vehicle / You / On the ground                                                                                | player, item, ATV                                         |
 | not-enclosed look                          | open fence, close it to turn the sensor on                                                                   | not enclosed, enclosure                                   |
 | traffic light                              | Traffic light                                                                                                | stoplight                                                 |
@@ -355,7 +354,7 @@ Titles of things you can buy, hold, or place: `skuLabel` / catalog `title`. Do n
 | a story item in the Command Center         | A letter is waiting                                                                                          | event, cutscene, chapter, beat                            |
 | family pick                                | Done / Only the host can choose a skill.                                                                     | Choose one, Nothing left to learn, Learned, None yet      |
 | skill rank                                 | I–III                                                                                                        | plus, star, I–V                                           |
-| heirloom daughter skill                    | Őstermelő                                                                                                    | Heirloom farmer                                           |
+| the five skills that cover three crops each | Rose Expert / Tropical Expert / Nightshade Expert / Dry Warm Expert / Careless Expert                        |                                                           |
 
 ## Chrome
 

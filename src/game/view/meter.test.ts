@@ -20,7 +20,7 @@ describe('meter', () => {
     expect(meterOf(mill, 1, 1)).toEqual({ show: false })
 
     const still = new PotStill(BASE)
-    still.load = { kind: 'spirit', feed: [{ crop: 'potato', variety: 'base', quality: 0, count: STILL_CAP }] }
+    still.load = { kind: 'spirit', feed: [{ crop: 'potato', named: false, quality: 0, count: STILL_CAP }] }
     expect(meterOf(still, 1, 1)).toEqual({ show: false })
     still.progress = 0.5
     expect(meterOf(still, 1, 1)).toEqual({ show: true, t: 0.5 })
@@ -42,7 +42,7 @@ describe('meter', () => {
 
     const jam = new JamMachine(BASE)
     jam.crop = 'tomato'
-    jam.variety = 'san-marzano'
+    jam.named = true
     jam.fruit = JAM_IN
     jam.progress = 0.2
     expect(meterOf(jam, 1, 1)).toEqual({ show: true, t: 0.2 })
@@ -54,7 +54,7 @@ describe('meter', () => {
     expect(meterOf(grinder, 1, 1)).toEqual({ show: true, t: 0.6 })
 
     const infuser = new Infuser(BASE)
-    infuser.lock = { kind: 'jam', crop: 'grape', variety: 'base' }
+    infuser.lock = { kind: 'jam', crop: 'grape', named: false }
     infuser.units = INFUSE_IN
     infuser.reagents.flakes = INFUSE_REAGENT
     infuser.progress = 0.7
@@ -62,7 +62,7 @@ describe('meter', () => {
 
     const barrel = new Barrel(BASE)
     barrel.crop = 'grape'
-    barrel.feed = [{ variety: 'base', quality: 0, count: BARREL_CAP }]
+    barrel.feed = [{ named: false, quality: 0, count: BARREL_CAP }]
     barrel.age = 1
     expect(meterOf(barrel, 1, 1)).toEqual({ show: false })
 

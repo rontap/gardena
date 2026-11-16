@@ -5,7 +5,7 @@ Unlocked: from the start.
 
 ## Purpose
 
-Fly agaric and Truffle are mushrooms that come up on untilled ground around grown trees, most often after rain. The player cannot sow them, but decides where they can come up: ground left untilled around a tree gives them room, a happy tree gets them more often than an unhappy one, the **Mycologist** skill raises the chance ([[features/family]]), and a Named or Heirloom tree gives more Truffles than a Plain one. Each mushroom is used in work the farm already does. Fly agaric turns Extract into Infused Extract, which speeds up a plant's growth for longer. Truffle is crushed into Truffle extract, which infuses spirits, olive oil and Extract. Both go into the Compost box and the Furnace, and a Necronomicon page asks for Fly agaric.
+Fly agaric and Truffle are mushrooms that come up on untilled ground around grown trees, most often after rain. The player cannot sow them, but decides where they can come up: ground left untilled around a tree gives them room, a happy tree gets them more often than an unhappy one, the **Mycologist** skill raises the chance ([[features/family]]), and a Named tree gives more Truffles than a Plain one. Each mushroom is used in work the farm already does. Fly agaric turns Extract into Infused Extract, which speeds up a plant's growth for longer. Truffle is crushed into Truffle extract, which infuses spirits, olive oil and Extract. Both go into the Compost box and the Furnace, and a Necronomicon page asks for Fly agaric.
 
 ## Rules
 
@@ -59,8 +59,7 @@ With the values in `defs/mushroom.ts`:
 | tree variety | Fly agaric : Truffle |
 |---|---|
 | Plain | 4 : 1 |
-| Named | 2 : 1 |
-| Heirloom | 1 : 2 |
+| Named | 1 : 2 |
 
 Over a long walk of the weather table, Clear is 74.5% of days, Rain and Dry 11.6% each, Flood and Drought 1.2% each. A tree with a free tile, at half happiness and rank 0, then gives a mushroom about once in 26 days; eight such Plain trees give one about every 3 days, and a Truffle about every 16 days. At rank III and `HAPPY_MAX` one tree gives a mushroom about once in 9 days.
 
@@ -128,5 +127,5 @@ Saved: every mushroom tile (the cover, with its kind and day). The digest carrie
 
 - Mushrooms come up only on untilled ground: tilling breaks up the fungus in the soil. The player chooses between plots up to the tree and ground left for mushrooms.
 - The chance follows the weather of the day that ended, because mushrooms come up after rain.
-- A Named or Heirloom tree gives a larger share of Truffles than a Plain one: Truffle is the scarcer mushroom, and those trees are harder to get.
+- A Named tree gives a larger share of Truffles than a Plain one: Truffle is the scarcer mushroom, and Named trees are harder to get.
 - A mushroom is removed after `MUSHROOM_DAYS` days, so the player checks the trees after wet days.

@@ -12,15 +12,15 @@ A jar made from one crop (`JamCrop`: apricot, grape, raspberry, cherry, tomato) 
 
 ## Variants
 
-Every jar the game can make, by crop and variety. The name comes from `jamJar`. A jar of a Named or Heirloom variety is a specialty jar: the `specialty` skill raises its price.
+Every jar the game can make, by crop and variety. The name comes from `jamJar`. A jar of a Named variety is a specialty jar: the `specialty` skill raises its price.
 
-| crop | Plain | Named | Heirloom |
-|---|---|---|---|
-| [[items/crops/apricot]] | Apricot jam | Blenheim: Apricot jam | Klosterneuburger: Apricot jam |
-| [[items/crops/grape]] | Grape jam | Concord: **Grape jelly** | Kéknyelű: Grape jam |
-| [[items/crops/raspberry]] | Raspberry jam | — | Black raspberry: **Black raspberry jam** |
-| [[items/crops/cherry]] | Cherry jam | — | Bing: Cherry jam |
-| [[items/crops/tomato]] | **Ketchup** | Green Zebra: **Ketchup** | San Marzano: **Passata** |
+| crop | Plain | Named |
+|---|---|---|
+| [[items/crops/apricot]] | Apricot jam | Klosterneuburger: Apricot jam |
+| [[items/crops/grape]] | Grape jam | Kéknyelű: Grape jam |
+| [[items/crops/raspberry]] | Raspberry jam | Black raspberry: **Black raspberry jam** |
+| [[items/crops/cherry]] | Cherry jam | Bing: Cherry jam |
+| [[items/crops/tomato]] | **Ketchup** | San Marzano: **Passata** |
 
 Bold names are the jars with a name of their own. The other specialty jars show the plain jar name; their variety is stored on the item. An infused jar shows **Infused {name}** ([[features/machines]]).
 
@@ -30,9 +30,9 @@ Bold names are the jars with a name of their own. The other specialty jars show 
 
 ## Selling
 
-`unitSale` = `JAM_SALE[crop]` × the Preserving best-for multiplier of the variety × `qualityMul(quality)`. The multiplier is above 1 for Concord, Black raspberry and San Marzano (Preserving varieties), below 1 for the other Named and Heirloom varieties, and 1 for Plain.
+`unitSale` = `JAM_SALE[crop]` × the Preserving best-for multiplier of the variety × `qualityMul(quality)`. The multiplier is `NAMED_SALE` for Black raspberry and San Marzano (Preserving varieties), and 1 for the other Named varieties and for Plain.
 
-At the Market × the `saleswoman` skill, × the `specialty` skill for Named and Heirloom varieties; then the price drop applies ([[features/market]]).
+At the Market × the `saleswoman` skill, × the `specialty` skill for a Named variety; then the price drop applies ([[features/market]]).
 
 ## Affected by
 

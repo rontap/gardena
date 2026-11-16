@@ -90,13 +90,12 @@ A second draw picks one entry of the rarity, each entry equally likely. A third 
 | Common | Pulled weed | `WEED_LOOT_COUNT` ([[items/other/pulled-weed]]) |
 | Common | Treasure | Treasure of `BURROW_TREASURE_MIN` to `BURROW_TREASURE_MAX` coins, each whole number equally likely ([[items/other/treasure]]) |
 | Common | tool | a Better shovel, Hardened pickaxe or Axe; one in two has half its uses left, rounded down, the other all of them |
-| Uncommon | Named seeds | `SEED_VARIANT_COUNT` Tomato (Green Zebra) or Grape (Concord) seeds |
-| Uncommon | Named tree seed | an Apple (Kingston Black), Apricot (Blenheim) or Olive (Arbequina) seed |
+| Uncommon | Named tree seed | an Olive (Arbequina) seed |
 | Uncommon | Treasure | Treasure of `BURROW_TREASURE_UNCOMMON_MIN` to `BURROW_TREASURE_UNCOMMON_MAX` coins, each whole number equally likely |
 | Uncommon | Fly agaric | `AGARIC_LOOT_COUNT` ([[items/other/fly-agaric]]) |
 | Uncommon | Skill point | `SKILL_POINT_LOOT` skill points, added to the farm (`grantPoints`, [[features/family]]) |
-| Rare | Heirloom seeds | `SEED_HEIRLOOM_COUNT` Tomato (San Marzano), Raspberry (Black raspberry) or Grape (Kéknyelű) seeds |
-| Rare | Heirloom tree seed | an Apple (Pink Lady), Apricot (Klosterneuburger) or Cherry (Bing) seed |
+| Rare | Named seeds | `SEED_NAMED_COUNT` Tomato (San Marzano), Raspberry (Black raspberry) or Grape (Kéknyelű) seeds |
+| Rare | Named tree seed | an Apple (Pink Lady), Apricot (Klosterneuburger) or Cherry (Bing) seed |
 | Rare | Expansion permit | one expansion permit, added to the farm ([[features/expansion]]) |
 | Rare | special tool | a Diamond pickaxe, Electric chainsaw or Rotary shovel with `BURROW_SPECIAL_SHARE` of its uses left, rounded |
 | Rare | Truffle | `TRUFFLE_LOOT_COUNT` ([[items/other/truffle]]) |

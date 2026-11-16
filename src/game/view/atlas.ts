@@ -15,12 +15,12 @@ import type {
 import type { SeatId } from '../sim/world.ts'
 import type { Sensor } from '../sim/sensor.ts'
 import { PLANT_CROPS, TREE_IDS, VFX_FRAMES, type GrownCrop } from '../sim/ids.ts'
-import { ripeGroup, fruitGroup, jamArt, spiritArt, varietyGroup, graftSpecies, type JamArt, type SpiritArt, type VarietyGroup } from './svgs.ts'
+import { ripeGroup, jamArt, spiritArt, varietyGroup, graftSpecies, type JamArt, type SpiritArt, type VarietyGroup } from './svgs.ts'
 import { EDGE_PAD } from './camera.ts'
 import type { Item } from '../sim/item.ts'
 import type { CropClass } from '../defs/crops.ts'
 import type { MushroomId } from '../defs/mushroom.ts'
-import { caskGroup, VARIETIES, type CaskGroup, type VarietyId } from '../defs/varieties.ts'
+import { namedOptions } from '../defs/varieties.ts'
 import { counterDial } from '../sim/sensor.ts'
 
 import grass0 from '../../assets/tiles/tile-grass-0.svg?raw'
@@ -57,6 +57,9 @@ import grape from '../../assets/crops/crop-grape.svg?raw'
 import vanilla from '../../assets/crops/crop-vanilla.svg?raw'
 import chilli from '../../assets/crops/crop-chilli.svg?raw'
 import sugarCane from '../../assets/crops/crop-sugar-cane.svg?raw'
+import soybean from '../../assets/crops/crop-soybean.svg?raw'
+import lavender from '../../assets/crops/crop-lavender.svg?raw'
+import coffee from '../../assets/crops/crop-coffee.svg?raw'
 import cropRotten from '../../assets/crops/crop-rotten.svg?raw'
 import cropGrass from '../../assets/crops/crop-grass.svg?raw'
 import weed0 from '../../assets/crops/crop-weed-0.svg?raw'
@@ -74,6 +77,9 @@ import fruitChilli from '../../assets/fruits/fruit-chilli.svg?raw'
 import fruitApricot from '../../assets/fruits/fruit-apricot.svg?raw'
 import fruitCherry from '../../assets/fruits/fruit-cherry.svg?raw'
 import fruitSugarCane from '../../assets/fruits/fruit-sugar-cane.svg?raw'
+import fruitSoybean from '../../assets/fruits/fruit-soybean.svg?raw'
+import fruitLavender from '../../assets/fruits/fruit-lavender.svg?raw'
+import fruitCoffee from '../../assets/fruits/fruit-coffee.svg?raw'
 import itemSeedApple from '../../assets/items/item-seed-apple.svg?raw'
 import itemSeedApricot from '../../assets/items/item-seed-apricot.svg?raw'
 import itemSeedOlive from '../../assets/items/item-seed-olive.svg?raw'
@@ -194,7 +200,6 @@ import itemJamGrape from '../../assets/items/item-jam-grape.svg?raw'
 import itemJamRaspberry from '../../assets/items/item-jam-raspberry.svg?raw'
 import itemJamCherry from '../../assets/items/item-jam-cherry.svg?raw'
 import itemKetchup from '../../assets/items/item-ketchup.svg?raw'
-import itemJamConcord from '../../assets/items/item-jam-concord.svg?raw'
 import itemJamBlackRaspberry from '../../assets/items/item-jam-black-raspberry.svg?raw'
 import itemPassata from '../../assets/items/item-passata.svg?raw'
 import itemSpiritPalinka from '../../assets/items/item-spirit-palinka.svg?raw'
@@ -243,9 +248,9 @@ import burrowPopVfx from '../../assets/vfx/vfx-burrow-pop.svg?raw'
 
 const SCALE = 2
 
-export type CropStage = 'sprout' | 'grow' | 'ripe' | 'ripe-variant' | 'ripe-heirloom' | 'dead'
+export type CropStage = 'sprout' | 'grow' | 'ripe' | 'ripe-named' | 'dead'
 
-export type TreeAtlasStage = 'trunk' | 'grow' | 'unripe' | 'ripe' | 'ripe-variant' | 'ripe-heirloom'
+export type TreeAtlasStage = 'trunk' | 'grow' | 'unripe' | 'ripe' | 'ripe-named'
 
 export type AtlasKey =
   | `grass-${0 | 1 | 2 | 3 | 4 | 5 | 6 | 7}`
@@ -397,7 +402,7 @@ export type AtlasKey =
   | 'item-grass'
   | 'sugar'
   | SpiritArt
-  | `cask-${CaskId}-${CaskGroup}`
+  | `cask-${CaskId}-${VarietyGroup}`
   | JamArt
   | 'oil'
   | 'flour'
@@ -515,6 +520,9 @@ const CROP: { readonly [K in GrownCrop]: string } = {
   vanilla,
   chilli,
   'sugar-cane': sugarCane,
+  soybean,
+  lavender,
+  coffee,
   apricot: apple,
   olive: apple,
   cherry: apple,
@@ -531,6 +539,9 @@ const FRUIT: { readonly [K in GrownCrop]: string } = {
   vanilla: fruitVanilla,
   chilli: fruitChilli,
   'sugar-cane': fruitSugarCane,
+  soybean: fruitSoybean,
+  lavender: fruitLavender,
+  coffee: fruitCoffee,
   apricot: fruitApricot,
   olive: fruitOlive,
   cherry: fruitCherry,
@@ -558,14 +569,14 @@ const TREE: { readonly [K in TreeId]: string } = {
 }
 
 const CROP_STAGES = ['sprout', 'grow', 'dead'] as const
-const CASK_GROUPS: readonly CaskGroup[] = ['base', 'heirloom']
+const CASK_GROUPS: readonly VarietyGroup[] = ['base', 'named']
 function groupsOf(crop: GrownCrop): readonly VarietyGroup[] {
-  return VARIETIES[crop].map(fruitGroup)
+  return namedOptions(crop).map(varietyGroup)
 }
 
 function graftGroups(species: TreeId): readonly VarietyGroup[] {
   const crops = ([...PLANT_CROPS, ...TREE_IDS] as GrownCrop[]).filter(c => graftSpecies(c) === species)
-  return (['base', 'variant', 'heirloom'] as const).filter(g => crops.some(c => groupsOf(c).includes(g)))
+  return (['base', 'named'] as const).filter(g => crops.some(c => groupsOf(c).includes(g)))
 }
 
 async function load(): Promise<void> {
@@ -726,8 +737,8 @@ async function load(): Promise<void> {
   put('weed-1-grow', weed1, 'grow')
   PLANT_CROPS.forEach(id => {
     CROP_STAGES.forEach(st => put(`crop-${id}:${st}`, CROP[id], st))
-    VARIETIES[id].forEach(v => {
-      const st = ripeStage(v)
+    namedOptions(id).forEach(n => {
+      const st = ripeStage(n)
       put(`crop-${id}:${st}`, CROP[id], st)
     })
   })
@@ -738,8 +749,8 @@ async function load(): Promise<void> {
     put(`tree-${id}:trunk`, TREE[id], 'trunk')
     put(`tree-${id}:grow`, TREE[id], 'grow')
     put(`tree-${id}:unripe`, TREE[id], 'unripe')
-    VARIETIES[id].forEach(v => {
-      const st = treeAtlasStage('ripe', v)
+    namedOptions(id).forEach(n => {
+      const st = treeAtlasStage('ripe', n)
       put(`tree-${id}:${st}`, TREE[id], st)
     })
     put(`tree-seed-${id}`, TREE_SEED[id])
@@ -782,7 +793,6 @@ async function load(): Promise<void> {
   put('jam-raspberry', itemJamRaspberry)
   put('jam-cherry', itemJamCherry)
   put('ketchup', itemKetchup)
-  put('jam-concord', itemJamConcord)
   put('jam-black-raspberry', itemJamBlackRaspberry)
   put('passata', itemPassata)
   put('oil', itemOil)
@@ -948,10 +958,10 @@ export const HAT: { readonly [K in SeatId]: number } = {
 }
 
 export function faceKey(item: Item): AtlasKey {
-  if (item.kind === 'seeds') return item.crop === 'grass' ? 'turf-grow' : cropKey(item.crop, ripeGroup(item.variety))
-  if (item.kind === 'fruit') return `fruit-${item.crop}:${fruitGroup(item.variety)}`
+  if (item.kind === 'seeds') return item.crop === 'grass' ? 'turf-grow' : cropKey(item.crop, ripeGroup(item.named))
+  if (item.kind === 'fruit') return `fruit-${item.crop}:${varietyGroup(item.named)}`
   if (item.kind === 'tree-seed') return `tree-seed-${item.tree}`
-  if (item.kind === 'graft') return `graft-${graftSpecies(item.crop)}:${varietyGroup(item.variety)}`
+  if (item.kind === 'graft') return `graft-${graftSpecies(item.crop)}:${varietyGroup(item.named)}`
   if (item.kind === 'shovel') return item.id
   if (item.kind === 'pickaxe') return item.id
   if (item.kind === 'container') return item.id
@@ -963,9 +973,9 @@ export function faceKey(item: Item): AtlasKey {
   if (item.kind === 'rotten') return `item-rotten-${item.cls}`
   if (item.kind === 'dead') return `item-dead-${item.cls}`
   if (item.kind === 'sugar') return 'sugar'
-  if (item.kind === 'spirit') return spiritArt(item.spirit, item.variety)
-  if (item.kind === 'cask') return `cask-${item.cask}-${caskGroup(item.variety)}`
-  if (item.kind === 'jam') return jamArt(item.crop, item.variety)
+  if (item.kind === 'spirit') return spiritArt(item.spirit, item.named)
+  if (item.kind === 'cask') return `cask-${item.cask}-${varietyGroup(item.named)}`
+  if (item.kind === 'jam') return jamArt(item.crop, item.named)
   if (item.kind === 'oil') return 'oil'
   if (item.kind === 'flour') return 'flour'
   if (item.kind === 'bread') return 'bread'
@@ -984,12 +994,10 @@ export function faceKey(item: Item): AtlasKey {
   throw new Error(String(_))
 }
 
-export function ripeStage(variety: VarietyId): CropStage {
-  return ripeGroup(variety)
+export function ripeStage(named: boolean): CropStage {
+  return ripeGroup(named)
 }
 
-export function treeAtlasStage(stage: 'trunk' | 'grow' | 'unripe' | 'ripe', variety: VarietyId): TreeAtlasStage {
-  if (stage !== 'ripe') return stage
-  const g = varietyGroup(variety)
-  return g === 'base' ? stage : `${stage}-${g}`
+export function treeAtlasStage(stage: 'trunk' | 'grow' | 'unripe' | 'ripe', named: boolean): TreeAtlasStage {
+  return stage === 'ripe' ? ripeGroup(named) : stage
 }

@@ -3,7 +3,6 @@ import { describe, expect, test } from 'vitest'
 import { GRASS_PACK, SILO_H, SILO_SEED_CAP, SILO_W, SUGAR_BAG } from '../defs/items.ts'
 import { SKUS } from '../defs/research.ts'
 import { SHELF_SKUS } from '../defs/shelf.ts'
-import type { VarietyId } from '../defs/varieties.ts'
 import { ADDITIVE_BAG, SiloSeed, SiloSpray } from './building.ts'
 import { packSku, type AnnualId, type SkuId } from './ids.ts'
 import { skuItem, type Item } from './item.ts'
@@ -20,15 +19,15 @@ function bed(water = SOIL_WATER_MID, fertilizer = 1): Soil {
   return new Soil(water, fertilizer, WEED_CHANCE)
 }
 
-function siloCount(w: World, crop: AnnualId, variety: VarietyId): number {
-  const hit = w.silo.seeds.find(st => st.crop === crop && st.variety === variety)
+function siloCount(w: World, crop: AnnualId, named: boolean): number {
+  const hit = w.silo.seeds.find(st => st.crop === crop && st.named === named)
   if (hit === undefined) return 0
   return hit.count
 }
 
 
 describe('inventory.silo-buy', () => {
-  test("Seed silo Buy row click `buy(packSku)`, Ctrl+click `buyPacks(packSku)`. Packs `'base'` quality 0. No pack: no Buy. `pack-chilli` after `unlock-infusion`. `pack-grass` after `unlock-landscaping`, `GRASS_PACK`, `{ kind: 'seeds'; crop: 'grass'; variety: 'base'; quality: 0 }`.", () => {
+  test("Seed silo Buy row click `buy(packSku)`, Ctrl+click `buyPacks(packSku)`. Packs Plain quality 0. No pack: no Buy. `pack-chilli` after `unlock-infusion`. `pack-grass` after `unlock-landscaping`, `GRASS_PACK`, `{ kind: 'seeds'; crop: 'grass'; named: false; quality: 0 }`.", () => {
     expect(packSku('vanilla')).toBeUndefined()
     expect(packSku('carrot')).toBe('pack-carrot')
     const sku: SkuId = 'pack-carrot'
@@ -36,40 +35,40 @@ describe('inventory.silo-buy', () => {
     w.money = 0
     expect(w.buy(sku)).toBe('Cannot afford')
     w.buyPacks(sku)
-    expect(siloCount(w, 'carrot', 'base')).toBe(7)
+    expect(siloCount(w, 'carrot', false)).toBe(7)
     w.money = 50
     expect(w.buy(sku)).toBeUndefined()
-    expect(siloCount(w, 'carrot', 'base')).toBe(12)
+    expect(siloCount(w, 'carrot', false)).toBe(12)
     const bulk = new World(1)
     bulk.money = 50
     bulk.buyPacks(sku)
-    expect(siloCount(bulk, 'carrot', 'base')).toBe(32)
+    expect(siloCount(bulk, 'carrot', false)).toBe(32)
     const full = new World(1)
     full.money = 50
     full.silo.seeds.length = 0
-    full.silo.seeds.push({ crop: 'carrot', variety: 'base', quality: 0, count: SILO_SEED_CAP })
+    full.silo.seeds.push({ crop: 'carrot', named: false, quality: 0, count: SILO_SEED_CAP })
     expect(full.buy(sku)).toBe('Seed silo full')
     full.buyPacks(sku)
-    expect(siloCount(full, 'carrot', 'base')).toBe(SILO_SEED_CAP)
+    expect(siloCount(full, 'carrot', false)).toBe(SILO_SEED_CAP)
 
     expect(SKUS['pack-chilli']).toMatchObject({ unlock: 'unlock-infusion', show: 'unlock-infusion' })
     const chilli = new World(1)
     chilli.money = 50
     expect(chilli.buy('pack-chilli')).toBeUndefined()
-    expect(siloCount(chilli, 'chilli', 'base')).toBe(0)
+    expect(siloCount(chilli, 'chilli', false)).toBe(0)
     chilli.done.add('unlock-infusion')
     expect(chilli.buy('pack-chilli')).toBeUndefined()
-    expect(siloCount(chilli, 'chilli', 'base')).toBe(5)
+    expect(siloCount(chilli, 'chilli', false)).toBe(5)
 
-    expect(skuItem('pack-grass')).toEqual({ kind: 'seeds', crop: 'grass', variety: 'base', quality: 0, count: GRASS_PACK })
+    expect(skuItem('pack-grass')).toEqual({ kind: 'seeds', crop: 'grass', named: false, quality: 0, count: GRASS_PACK })
     const grass = new World(1)
     grass.money = 50
     expect(grass.buy('pack-grass')).toBeUndefined()
-    expect(siloCount(grass, 'grass', 'base')).toBe(0)
+    expect(siloCount(grass, 'grass', false)).toBe(0)
     grass.done.add('unlock-landscaping')
     expect(grass.buy('pack-grass')).toBeUndefined()
-    const st = grass.silo.seeds.find(s => s.crop === 'grass' && s.variety === 'base')
-    expect(st).toEqual({ crop: 'grass', variety: 'base', quality: 0, count: GRASS_PACK })
+    const st = grass.silo.seeds.find(s => s.crop === 'grass' && !s.named)
+    expect(st).toEqual({ crop: 'grass', named: false, quality: 0, count: GRASS_PACK })
   })
 })
 
@@ -93,28 +92,28 @@ describe('inventory.restock', () => {
     const w = new World(1)
     const silo = seedSilo(w)
     w.money = 100
-    silo.put('carrot', 'base', 0, 7)
-    w.takeSilo(SILO, 'carrot', 'base')
+    silo.put('carrot', false, 0, 7)
+    w.takeSilo(SILO, 'carrot', false)
     expect(silo.baseCount('carrot')).toBe(0)
     expect(w.money).toBe(100)
 
     w.setRestock(SILO, true)
     expect(silo.restock).toBe(true)
-    silo.put('carrot', 'base', 0, 7)
+    silo.put('carrot', false, 0, 7)
     const price = w.skuPrice('pack-carrot')
-    w.takeSilo(SILO, 'carrot', 'base')
+    w.takeSilo(SILO, 'carrot', false)
     expect(silo.baseCount('carrot')).toBe(10)
     expect(w.money).toBe(100 - 2 * price)
 
-    silo.put('potato', 'bintje', 0, 5)
+    silo.put('potato', true, 0, 5)
     const before = w.money
-    w.takeSilo(SILO, 'potato', 'bintje')
-    expect(silo.seeds.filter(st => st.variety === 'bintje')).toHaveLength(0)
+    w.takeSilo(SILO, 'potato', true)
+    expect(silo.seeds.filter(st => st.named)).toHaveLength(0)
     expect(w.money).toBe(before)
 
     w.money = 0
-    silo.put('carrot', 'base', 0, 5)
-    w.takeSilo(SILO, 'carrot', 'base')
+    silo.put('carrot', false, 0, 5)
+    w.takeSilo(SILO, 'carrot', false)
     expect(w.money).toBe(0)
     expect(silo.baseCount('carrot')).toBe(0)
   })
@@ -169,10 +168,10 @@ describe('inventory.swap', () => {
     const w = new World(1)
     const silo = seedSilo(w)
     const dropped = w.drops.length
-    silo.put('carrot', 'base', 0, 4)
-    w.takeSilo(SILO, 'carrot', 'base')
-    silo.put('carrot', 'base', 1, 4)
-    w.takeSilo(SILO, 'carrot', 'base')
+    silo.put('carrot', false, 0, 4)
+    w.takeSilo(SILO, 'carrot', false)
+    silo.put('carrot', false, 1, 4)
+    w.takeSilo(SILO, 'carrot', false)
     const it = held(w)
     expect(it.kind === 'seeds' && it.count).toBe(8)
     expect(it.kind === 'seeds' && it.quality).toBe(0.5)
@@ -184,10 +183,10 @@ describe('inventory.swap', () => {
     const w = new World(1)
     const silo = seedSilo(w)
     const dropped = w.drops.length
-    silo.put('carrot', 'base', 0, 4)
-    silo.put('potato', 'base', 0, 3)
-    w.takeSilo(SILO, 'carrot', 'base')
-    w.takeSilo(SILO, 'potato', 'base')
+    silo.put('carrot', false, 0, 4)
+    silo.put('potato', false, 0, 3)
+    w.takeSilo(SILO, 'carrot', false)
+    w.takeSilo(SILO, 'potato', false)
     const it = held(w)
     expect(it.kind === 'seeds' && it.crop).toBe('potato')
     expect(it.kind === 'seeds' && it.count).toBe(3)
@@ -199,12 +198,12 @@ describe('inventory.swap', () => {
     const w = new World(1)
     const silo = seedSilo(w)
     const dropped = w.drops.length
-    silo.put('carrot', 'base', 0, silo.cap - 1)
+    silo.put('carrot', false, 0, silo.cap - 1)
     w.setCell({ col: AT.col + 3, row: AT.row }, { kind: 'empty', soil: bed() })
     w.seats[0].actor.x = AT.col + 3.5
     w.seats[0].actor.y = AT.row + 0.5
-    w.seats[0].hand = { kind: 'hold', item: { kind: 'seeds', crop: 'potato', variety: 'base', quality: 0, count: 4 } }
-    w.takeSilo(SILO, 'carrot', 'base')
+    w.seats[0].hand = { kind: 'hold', item: { kind: 'seeds', crop: 'potato', named: false, quality: 0, count: 4 } }
+    w.takeSilo(SILO, 'carrot', false)
     expect(w.drops).toHaveLength(dropped + 1)
     const spill = w.drops[dropped].item
     expect(spill.kind === 'seeds' && spill.count).toBe(3)
@@ -261,7 +260,7 @@ describe('inventory.swap', () => {
 })
 
 describe('inventory.grass-silo', () => {
-  test("`pack-grass` is not on Build. After `unlock-landscaping` it is sold at the Seed silo on the same path as `pack-chilli`: column when shown, Buy / bulk Buy, lands in the silo as a `'base'` stack, take to hand, walk-up deposits, field Seeding silos included. Item `{ kind: 'seeds'; crop: 'grass'; variety: 'base'; quality: 0; count }`. `packSku('grass')` is `pack-grass`. No `SeedStore.grass`. No `Act.takeStore` `k: 'grass'`. Take is `k: 'silo'` `c: 'grass'` `r: 'base'`. No extra grass store type. Sow is turf.", () => {
+  test("`pack-grass` is not on Build. After `unlock-landscaping` it is sold at the Seed silo on the same path as `pack-chilli`: column when shown, Buy / bulk Buy, lands in the silo as a Plain stack, take to hand, walk-up deposits, field Seeding silos included. Item `{ kind: 'seeds'; crop: 'grass'; named: false; quality: 0; count }`. `packSku('grass')` is `pack-grass`. No `SeedStore.grass`. No `Act.takeStore` `k: 'grass'`. Take is `k: 'silo'` `c: 'grass'` `r: false`. No extra grass store type. Sow is turf.", () => {
     expect(SHELF_SKUS.includes('pack-grass')).toBe(false)
     expect(packSku('grass')).toBe('pack-grass')
     const w = new World(1)
@@ -269,19 +268,19 @@ describe('inventory.grass-silo', () => {
     w.money = 50
     w.done.add('unlock-landscaping')
     expect(w.buy('pack-grass')).toBeUndefined()
-    expect(siloCount(w, 'grass', 'base')).toBe(GRASS_PACK)
-    w.takeSilo(w.houseCell(), 'grass', 'base')
+    expect(siloCount(w, 'grass', false)).toBe(GRASS_PACK)
+    w.takeSilo(w.houseCell(), 'grass', false)
     expect(w.seats[0].hand).toEqual({
       kind: 'hold',
-      item: { kind: 'seeds', crop: 'grass', variety: 'base', quality: 0, count: GRASS_PACK },
+      item: { kind: 'seeds', crop: 'grass', named: false, quality: 0, count: GRASS_PACK },
     })
-    expect(w.log.some(c => c.a === Act.takeStore && c.k === 'silo' && c.c === 'grass' && c.r === 'base')).toBe(true)
+    expect(w.log.some(c => c.a === Act.takeStore && c.k === 'silo' && c.c === 'grass' && !c.r)).toBe(true)
     const house = w.houseCell()
     w.seats[0].actor.x = house.col + 0.5
     w.seats[0].actor.y = house.row + 0.5
     w.enqueue({ act: 'silo', at: house })
     while (w.seats[0].queue.length > 0) w.tick(DT_MAX)
-    expect(siloCount(w, 'grass', 'base')).toBe(GRASS_PACK)
+    expect(siloCount(w, 'grass', false)).toBe(GRASS_PACK)
     expect(w.seats[0].hand.kind).toBe('empty')
 
     const field = new World(1)
@@ -296,7 +295,7 @@ describe('inventory.grass-silo', () => {
     if (silo.kind !== 'silo-seed') throw new Error('silo')
     expect(silo.seeds.find(st => st.crop === 'grass')).toEqual({
       crop: 'grass',
-      variety: 'base',
+      named: false,
       quality: 0,
       count: GRASS_PACK,
     })

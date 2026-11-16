@@ -106,7 +106,7 @@ test('variety weather pressure HUD', async ({ page }) => {
   await place(page, 'buy-sensor-variety', VARIETY)
   await tapWorld(page, VARIETY.col + 0.5, VARIETY.row + 0.5)
   const variety = page.getByRole('checkbox')
-  await expect(variety).toHaveCount(3)
+  await expect(variety).toHaveCount(2)
   await expect(variety.nth(0)).toHaveAttribute('aria-checked', 'true')
   await variety.nth(0).click()
   await expect

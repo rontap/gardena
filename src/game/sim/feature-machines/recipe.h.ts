@@ -1,4 +1,3 @@
-import type { VarietyId } from '../../defs/varieties.ts'
 import type { MillRecipe } from '../ids.ts'
 import type { Barrel, CompostBox, Furnace, Grinder, Infuser, JamMachine, Mill, PotStill, Refuel } from '../building.ts'
 import type { Face } from '../item.ts'
@@ -37,6 +36,6 @@ export type Craft =
 
 export type CraftCell = Mill | JamMachine | PotStill | Barrel | Grinder | CompostBox | Furnace | Infuser | Refuel
 
-export type Pin<C> = { crop: C; variety: VarietyId }
+export type Pin<C> = { crop: C; named: boolean }
 
-export type MillPin = { recipe: MillRecipe; variety: VarietyId }
+export type MillPin = { recipe: MillRecipe; named: boolean }

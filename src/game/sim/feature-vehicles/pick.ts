@@ -1,4 +1,4 @@
-import { VARIETIES, type VarietyId } from '../../defs/varieties.ts'
+import { namedOptions } from '../../defs/varieties.ts'
 import type { FeatureFlag } from '../../defs/rules.ts'
 import { CROP_OF_CASK, CROP_OF_SPIRIT } from '../ids.ts'
 import type { AnnualId, CaskId, CropId, GrownCrop, JamCrop, JamId, SpiritKind } from '../ids.ts'
@@ -40,7 +40,7 @@ export type Pick =
   | { step: 'any' }
   | { step: 'type'; type: PickType }
   | { step: 'good'; type: PickType; good: PickGood }
-  | { step: 'variety'; type: PickType; good: PickGood; variety: VarietyId }
+  | { step: 'variety'; type: PickType; good: PickGood; named: boolean }
 
 export const ANY: Pick = { step: 'any' }
 
@@ -116,7 +116,7 @@ export function goodOf(item: Item): PickGood {
   return item.kind
 }
 
-export function varietyOf(item: Item): VarietyId | 'none' {
+export function namedOf(item: Item): boolean | 'none' {
   if (
     item.kind === 'seeds' ||
     item.kind === 'graft' ||
@@ -126,7 +126,7 @@ export function varietyOf(item: Item): VarietyId | 'none' {
     item.kind === 'spirit' ||
     item.kind === 'cask'
   ) {
-    return item.variety
+    return item.named
   }
   return 'none'
 }
@@ -172,9 +172,9 @@ export function cropOfGood(type: PickType, good: PickGood): CropId | 'none' {
   return 'none'
 }
 
-export function varietiesOf(type: PickType, good: PickGood): readonly VarietyId[] {
+export function namedOptionsOf(type: PickType, good: PickGood): readonly boolean[] {
   const crop = cropOfGood(type, good)
-  return crop === 'none' ? [] : VARIETIES[crop]
+  return crop === 'none' ? [] : namedOptions(crop)
 }
 
 export function pickTakes(pick: Pick, item: Item): boolean {
@@ -183,7 +183,7 @@ export function pickTakes(pick: Pick, item: Item): boolean {
   if (pick.step === 'type') return true
   if (goodOf(item) !== pick.good) return false
   if (pick.step === 'good') return true
-  return varietyOf(item) === pick.variety
+  return namedOf(item) === pick.named
 }
 
 export function narrowType(type: PickType): Pick {
@@ -194,29 +194,29 @@ export function narrowGood(type: PickType, good: PickGood): Pick {
   return { step: 'good', type, good }
 }
 
-export function narrowVariety(type: PickType, good: PickGood, variety: VarietyId): Pick {
-  return { step: 'variety', type, good, variety }
+export function narrowVariety(type: PickType, good: PickGood, named: boolean): Pick {
+  return { step: 'variety', type, good, named }
 }
 
-export function sampleItem(type: PickType, good: PickGood, variety: VarietyId): Item {
+export function sampleItem(type: PickType, good: PickGood, named: boolean): Item {
   const crop = cropOfGood(type, good)
   if (type === 'seed') {
     if (crop === 'apple' || crop === 'apricot' || crop === 'olive' || crop === 'cherry') {
-      return { kind: 'tree-seed', tree: crop, variety, quality: 0.5 }
+      return { kind: 'tree-seed', tree: crop, named, quality: 0.5 }
     }
-    return { kind: 'seeds', crop: (crop === 'none' ? 'carrot' : crop) as AnnualId, variety, quality: 0.5, count: 1 }
+    return { kind: 'seeds', crop: (crop === 'none' ? 'carrot' : crop) as AnnualId, named, quality: 0.5, count: 1 }
   }
   if (type === 'fruit') {
-    return { kind: 'fruit', crop: good as GrownCrop, variety, quality: 0.5, count: 1, unitSale: 1, freshness: 1, cut: false }
+    return { kind: 'fruit', crop: good as GrownCrop, named, quality: 0.5, count: 1, unitSale: 1, freshness: 1, cut: false }
   }
   if (good === 'vodka' || good === 'beer' || good === 'brandy' || good === 'mixed') {
-    return { kind: 'spirit', spirit: good, variety, quality: 0.5, count: 1, unitSale: 1, infused: false }
+    return { kind: 'spirit', spirit: good, named, quality: 0.5, count: 1, unitSale: 1, infused: false }
   }
   if (good === 'wine' || good === 'cider') {
-    return { kind: 'cask', cask: good, variety, quality: 0.5, count: 1, unitSale: 1, infused: false }
+    return { kind: 'cask', cask: good, named, quality: 0.5, count: 1, unitSale: 1, infused: false }
   }
   if (crop !== 'none') {
-    return { kind: 'jam', crop: crop as JamCrop, variety, quality: 0.5, count: 1, unitSale: 1, infused: false }
+    return { kind: 'jam', crop: crop as JamCrop, named, quality: 0.5, count: 1, unitSale: 1, infused: false }
   }
   return FLAT[good as keyof typeof FLAT]
 }
@@ -250,7 +250,7 @@ const FLAT = {
 } as const satisfies { readonly [k: string]: Item }
 
 export function typeIcon(type: PickType): Item {
-  return sampleItem(type, goodsOf(type)[0], 'base')
+  return sampleItem(type, goodsOf(type)[0], false)
 }
 
 export function pickType(pick: Pick): PickType | 'any' {

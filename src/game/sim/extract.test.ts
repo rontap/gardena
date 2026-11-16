@@ -51,7 +51,7 @@ function run(w: World, seconds: number): void {
 }
 
 function sow(w: World, at: { col: number; row: number }, water = SOIL_WATER_MID): Plant {
-  const plant = new Plant('tomato', 'base', 0)
+  const plant = new Plant('tomato', false, 0)
   w.setCell(at, { kind: 'growing', soil: new Soil(water, 1, WEED_CHANCE), plant })
   return plant
 }
@@ -97,7 +97,7 @@ describe('plants.extract-soil', () => {
     pour(v, AT, makeExtract(true))
     expect(v.cell(AT)).toEqual({ kind: 'untilled', ground: 'soft', hardness: 0, cover: { kind: 'bare' } })
     v.setCell(AT, { kind: 'infertile' })
-    v.seats[0].hand = { kind: 'hold', item: { kind: 'seeds', crop: 'carrot', variety: 'base', quality: 0, count: 1 } }
+    v.seats[0].hand = { kind: 'hold', item: { kind: 'seeds', crop: 'carrot', named: false, quality: 0, count: 1 } }
     expect(canExtract(v, AT)).toBe(false)
     expect(readPrompt(v, AT)).toMatchObject({ kind: 'blocked', text: m.prompt_need_extract({ n: EXTRACT_SOIL_LITERS }) })
   })

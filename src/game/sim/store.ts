@@ -3,7 +3,7 @@ import { SUGAR_BAG } from '../defs/items.ts'
 import { HONEY_SALE } from '../defs/bees.ts'
 import { freshMul } from '../defs/crops.ts'
 import { ADDITIVE_BAG } from './building.ts'
-import { FAMILIARITY_SEED_QUALITY, purposeMul, qualityMul, tierOf, VARIETIES, VARIETY_IDS } from '../defs/varieties.ts'
+import { FAMILIARITY_SEED_QUALITY, NAMED_KEYS, namedKey, namedOptions, purposeMul, qualityMul } from '../defs/varieties.ts'
 import { seedBankQuality } from '../defs/skills.ts'
 import { WEATHER_FRUIT_IMPACT } from '../defs/weather.ts'
 import { frontOf, type AdditiveHolder, type AdditiveId, type Coord, type SeedStore } from './building.ts'
@@ -12,8 +12,7 @@ import { SPIRIT_KINDS, type AnnualId, type GrownCrop, type StallGoodId } from '.
 import { rottenName, type Item } from './item.ts'
 import { Accepts, SAT_MAX_CUT, impactOf, mul, recoverPerDay, saleUnits, stepOf, unitOf } from './feature-contracts/market.ts'
 import * as market from './feature-contracts/market.ts'
-import { binCount, isBakedStall, isCropStall, isInfusedStall, isSpiritStall, stallGoodName, stallX, STALL_IDS } from './stall.ts'
-import type { VarietyId } from '../defs/varieties.ts'
+import { binCount, isBakedStall, isCropStall, isInfusedStall, stallGoodName, stallX, STALL_IDS } from './stall.ts'
 import type { World } from './world.ts'
 import type { Delivered, DemandChip, MarketQuote, Sale, SellAllQuote } from './feature-contracts/market.h.ts'
 
@@ -35,18 +34,18 @@ export function boughtSeedQuality(world: World, crop: AnnualId | GrownCrop): num
   return Math.min(1, bank + world.familiarity[crop] * FAMILIARITY_SEED_QUALITY)
 }
 
-export function putSilo(world: World, crop: AnnualId, variety: VarietyId, quality: number, count: number): number {
-  return world.silo.put(crop, variety, quality, count)
+export function putSilo(world: World, crop: AnnualId, named: boolean, quality: number, count: number): number {
+  return world.silo.put(crop, named, quality, count)
 }
 
-export function takeSiloBody(world: World, at: Coord, crop: AnnualId, variety: VarietyId): void {
+export function takeSiloBody(world: World, at: Coord, crop: AnnualId, named: boolean): void {
   const silo = seedStoreAt(world, at)
-  const i = silo.seeds.findIndex(st => st.crop === crop && st.variety === variety)
+  const i = silo.seeds.findIndex(st => st.crop === crop && st.named === named)
   if (i < 0) return
   const st = silo.seeds[i]
   if (st.count <= 0) return
   const hand = world.act.hand
-  if (hand.kind === 'hold' && hand.item.kind === 'seeds' && hand.item.crop === crop && hand.item.variety === variety) {
+  if (hand.kind === 'hold' && hand.item.kind === 'seeds' && hand.item.crop === crop && hand.item.named === named) {
     const it = hand.item
     it.quality = (it.quality * it.count + st.quality * st.count) / (it.count + st.count)
     it.count += st.count
@@ -56,7 +55,7 @@ export function takeSiloBody(world: World, at: Coord, crop: AnnualId, variety: V
   }
   if (!handToSilo(world, silo)) return
   silo.seeds.splice(i, 1)
-  world.act.hand = { kind: 'hold', item: { kind: 'seeds', crop, variety, quality: st.quality, count: st.count } }
+  world.act.hand = { kind: 'hold', item: { kind: 'seeds', crop, named, quality: st.quality, count: st.count } }
   world.ping()
 }
 
@@ -65,7 +64,7 @@ function handToSilo(world: World, silo: SeedStore): boolean {
   if (hand.kind !== 'hold') return true
   const it = hand.item
   if (it.kind !== 'seeds') return freeHand(world)
-  it.count -= silo.put(it.crop, it.variety, it.quality, it.count)
+  it.count -= silo.put(it.crop, it.named, it.quality, it.count)
   if (it.count > 0) return freeHand(world)
   world.act.hand = { kind: 'empty' }
   return true
@@ -75,7 +74,7 @@ export function depositSilo(world: World, at: Coord): void {
   const silo = seedStoreAt(world, at)
   const take = (it: Item): boolean => {
     if (it.kind !== 'seeds') return false
-    const n = silo.put(it.crop, it.variety, it.quality, it.count)
+    const n = silo.put(it.crop, it.named, it.quality, it.count)
     it.count -= n
     return it.count <= 0
   }
@@ -234,55 +233,55 @@ export function consignItem(world: World, item: Item): boolean {
 
 function toStall(world: World, item: Item): Sale {
   if (item.kind === 'fruit') {
-    const unit = freshMul(item.freshness, world.hard.freshFull) * qualityMul(item.quality) * purposeMul(item.variety, 'produce')
+    const unit = freshMul(item.freshness, world.hard.freshFull) * qualityMul(item.quality) * purposeMul(item.crop, item.named, 'produce')
     const rest = splitConsign(world, item.crop, item.count, item.freshness === 0, n => {
-      world.stall[item.crop].take(item.variety, n, unit)
+      world.stall[item.crop].take(item.named, n, unit)
     }, false, item)
-    return { name: stallGoodName(item.crop, item.variety), n: rest }
+    return { name: stallGoodName(item.crop, item.named), n: rest }
   }
   if (item.kind === 'sugar') {
     const rest = splitConsign(world, 'sugar', item.liters, false, n => {
       world.stall.sugar.takeSugar(n, item.unitSale)
     }, false, item)
-    return { name: stallGoodName('sugar', 'base'), n: rest }
+    return { name: stallGoodName('sugar', false), n: rest }
   }
   if (item.kind === 'spirit') {
     const rest = splitConsign(world, item.spirit, item.count, false, n => {
-      world.stall[item.spirit].takeSpirit(item.variety, n, item.unitSale, item.infused)
+      world.stall[item.spirit].takeSpirit(item.named, n, item.unitSale, item.infused)
     }, item.infused, item)
-    return { name: stallGoodName(item.spirit, item.variety), n: rest }
+    return { name: stallGoodName(item.spirit, item.named), n: rest }
   }
   if (item.kind === 'cask') {
     const rest = splitConsign(world, item.cask, item.count, false, n => {
-      world.stall[item.cask].takeSpirit(item.variety, n, item.unitSale, item.infused)
+      world.stall[item.cask].takeSpirit(item.named, n, item.unitSale, item.infused)
     }, item.infused, item)
-    return { name: stallGoodName(item.cask, item.variety), n: rest }
+    return { name: stallGoodName(item.cask, item.named), n: rest }
   }
   if (item.kind === 'jam') {
     const good = `jam-${item.crop}` as StallGoodId
     const rest = splitConsign(world, good, item.count, false, n => {
-      world.stall[good].takeSpirit(item.variety, n, item.unitSale, item.infused)
+      world.stall[good].takeSpirit(item.named, n, item.unitSale, item.infused)
     }, item.infused, item)
-    return { name: stallGoodName(good, item.variety), n: rest }
+    return { name: stallGoodName(good, item.named), n: rest }
   }
   if (item.kind === 'oil') {
     const rest = splitConsign(world, item.kind, item.count, false, n => {
-      world.stall.oil.takeSpirit('base', n, item.unitSale, item.infused)
+      world.stall.oil.takeSpirit(false, n, item.unitSale, item.infused)
     }, item.infused, item)
-    return { name: stallGoodName('oil', 'base'), n: rest }
+    return { name: stallGoodName('oil', false), n: rest }
   }
   if (item.kind === 'flour' || item.kind === 'bread') {
     const good = item.kind
     const rest = splitConsign(world, good, item.count, false, n => {
       world.stall[good].takeBaked(n, item.unitSale)
     }, false, item)
-    return { name: stallGoodName(good, 'base'), n: rest }
+    return { name: stallGoodName(good, false), n: rest }
   }
   if (item.kind === 'honey') {
     const rest = splitConsign(world, 'honey', item.count, false, n => {
       world.stall.honey.takeBaked(n, HONEY_SALE)
     }, false, item)
-    return { name: stallGoodName('honey', 'base'), n: rest }
+    return { name: stallGoodName('honey', false), n: rest }
   }
   if (item.kind === 'rotten') {
     world.clearance += item.count
@@ -330,9 +329,9 @@ export function sellAllBody(world: World): number {
   STALL_IDS.forEach(id => {
     const next = quote.after[id]
     if (next !== undefined) world.stall[id].sat = next
-    VARIETY_IDS.forEach(variety => {
-      world.stall[id].stock[variety] = { plain: 0, infused: 0 }
-      world.stall[id].worth[variety] = { plain: 0, infused: 0 }
+    NAMED_KEYS.forEach(k => {
+      world.stall[id].stock[k] = { plain: 0, infused: 0 }
+      world.stall[id].worth[k] = { plain: 0, infused: 0 }
     })
   })
   world.money += quote.paid
@@ -342,38 +341,33 @@ export function sellAllBody(world: World): number {
   return quote.paid
 }
 
-function specialtyMul(world: World, id: StallGoodId, variety: VarietyId): number {
-  const t = tierOf(variety)
-  if (t !== 'variant' && t !== 'heirloom') return 1
+function specialtyMul(world: World, id: StallGoodId, named: boolean): number {
+  if (!named) return 1
   if (id.startsWith('jam-')) return 1 + 0.05 * world.skillTier('specialty')
   if (id === 'wine' || id === 'cider') return 1 + 0.05 * world.skillTier('specialty')
   if ((SPIRIT_KINDS as readonly string[]).includes(id)) return 1 + 0.05 * world.skillTier('specialty')
   return 1
 }
 
-export function unitClean(world: World, id: StallGoodId, variety: VarietyId, infused: boolean): number {
+export function unitClean(world: World, id: StallGoodId, named: boolean, infused: boolean): number {
   const saleX = 1 + 0.02 * world.skillTier('saleswoman')
-  const heirX = 1 + 0.05 * world.skillTier('heirloom')
   const key = infused ? 'infused' : 'plain'
-  const count = world.stall[id].stock[variety][key]
+  const bins = namedKey(named)
+  const count = world.stall[id].stock[bins][key]
   if (count === 0) return 0
-  const avg = world.stall[id].worth[variety][key] / count
-  if (isInfusedStall(id)) {
-    const heir = isSpiritStall(id) && id !== 'cider' && tierOf(variety) === 'heirloom' ? heirX : 1
-    return avg * saleX * heir * specialtyMul(world, id, variety)
-  }
+  const avg = world.stall[id].worth[bins][key] / count
+  if (isInfusedStall(id)) return avg * saleX * specialtyMul(world, id, named)
   if (isBakedStall(id)) return avg * saleX
-  const heir = tierOf(variety) === 'heirloom' ? heirX : 1
-  return avg * stallX(id, world.modifiers) * heir * saleX
+  return avg * stallX(id, world.modifiers) * saleX
 }
 
 export function stallClean(world: World, id: StallGoodId): { clean: number; infused: number; clearance: number } {
-  return VARIETY_IDS.reduce(
-    (acc, variety) => {
-      const nPlain = world.stall[id].stock[variety].plain
-      const nInf = world.stall[id].stock[variety].infused
-      const plain = nPlain * unitClean(world, id, variety, false)
-      const inf = nInf * unitClean(world, id, variety, true)
+  return [false, true].reduce(
+    (acc, named) => {
+      const nPlain = world.stall[id].stock[namedKey(named)].plain
+      const nInf = world.stall[id].stock[namedKey(named)].infused
+      const plain = nPlain * unitClean(world, id, named, false)
+      const inf = nInf * unitClean(world, id, named, true)
       return { clean: acc.clean + plain + inf, infused: acc.infused + inf, clearance: 0 }
     },
     { clean: 0, infused: 0, clearance: 0 },
@@ -391,16 +385,16 @@ export function marketQuote(world: World): SellAllQuote {
     const rate = stepOf(id)
     const out: MarketQuote[] = []
     let sat = S0
-    VARIETY_IDS.forEach(variety => {
-      const n = world.stall[id].stock[variety].plain
+    ;[false, true].forEach(named => {
+      const n = world.stall[id].stock[namedKey(named)].plain
       if (n > 0) {
-        const cap = impactOf(id, variety)
-        const avg = unitClean(world, id, variety, false)
+        const cap = impactOf(id, named)
+        const avg = unitClean(world, id, named, false)
         const shown = mul(sat, cap, wx)
         const sale = saleUnits(sat, n, rate, cap, avg, wx)
         out.push({
           good: id,
-          variety,
+          named,
           infused: false,
           count: n,
           sat,
@@ -412,14 +406,14 @@ export function marketQuote(world: World): SellAllQuote {
         })
         sat = sale.after
       }
-      const infN = world.stall[id].stock[variety].infused
+      const infN = world.stall[id].stock[namedKey(named)].infused
       if (infN > 0) {
-        const cap = impactOf(id, variety)
-        const avg = unitClean(world, id, variety, true)
+        const cap = impactOf(id, named)
+        const avg = unitClean(world, id, named, true)
         const shown = mul(S0, cap, wx)
         out.push({
           good: id,
-          variety,
+          named,
           infused: true,
           count: infN,
           sat: S0,
@@ -448,19 +442,19 @@ export function marketDemand(world: World): DemandChip[] {
     const wx = isCropStall(id) && (kind === 'flood' || kind === 'drought') ? WEATHER_FRUIT_IMPACT : 0
     const sat = world.stall[id].sat
     const recoverDays = daysToBaseline(world, id, sat)
-    const rows = demandVarieties(id).map(variety => {
-      const cap = impactOf(id, variety)
+    const rows = demandNamed(id).map(named => {
+      const cap = impactOf(id, named)
       const shown = mul(sat, cap, wx)
-      const msrp = unitOf(id) * purposeMul(variety, 'produce')
-      return { good: id, variety, shown, cap, sat, recoverDays, msrp, price: msrp * shown }
+      const msrp = unitOf(id) * (isCropStall(id) ? purposeMul(id, named, 'produce') : 1)
+      return { good: id, named, shown, cap, sat, recoverDays, msrp, price: msrp * shown }
     })
     const split = rows.some(r => r.shown !== rows[0].shown)
     return (split ? rows : [rows[0]]).filter(r => Math.round(r.shown * 100) !== 100)
   })
 }
 
-function demandVarieties(id: StallGoodId): readonly VarietyId[] {
-  return isCropStall(id) ? VARIETIES[id] : ['base']
+function demandNamed(id: StallGoodId): readonly boolean[] {
+  return isCropStall(id) ? namedOptions(id) : [false]
 }
 
 function daysToBaseline(world: World, id: StallGoodId, sat: number): number {

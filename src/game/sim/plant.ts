@@ -1,5 +1,4 @@
 import { HAPPY_START } from '../defs/crops.ts'
-import type { VarietyId } from '../defs/varieties.ts'
 import type { PlantCrop } from './ids.ts'
 import { statsOf, type Modifier, type Stats } from './modifiers.ts'
 
@@ -14,17 +13,17 @@ export class Plant {
   boosted = false
 
   readonly crop: PlantCrop
-  variety: VarietyId
+  named: boolean
   quality: number
 
-  constructor(crop: PlantCrop, variety: VarietyId, quality: number) {
+  constructor(crop: PlantCrop, named: boolean, quality: number) {
     this.crop = crop
-    this.variety = variety
+    this.named = named
     this.quality = quality
   }
 
   stats(mods: readonly Modifier[]): Stats {
-    return statsOf(this.crop, this.variety, this.quality, mods)
+    return statsOf(this.crop, this.named, this.quality, mods)
   }
 
   stage(kind: 'growing' | 'ripe' | 'dead'): 'sprout' | 'grow' | 'ripe' | 'dead' {

@@ -27,7 +27,7 @@ function bed(water = SOIL_WATER_MID, fertilizer = 1): Soil {
 describe('day.seam', () => {
     test('Seam at `t >= DAY_SECONDS` runs `stipendOf`, tax, pump bill, burrow mint, tree seam, then appends `Recap`, pushes `recapUnseen`, `grantPoints(POINTS_PER_DAY)`, `banner = 4`, `seam` stays play, then tally reset — all before any field tick of the new day. `World.tick` does not return early.', () => {
         const w = new World(2)
-        const p = new Plant('carrot', 'base', 0)
+        const p = new Plant('carrot', false, 0)
         p.maturity = 0.4
         w.setCell(AT, {kind: 'growing', soil: bed(), plant: p})
         w.tally.died = 2
@@ -166,7 +166,7 @@ describe('day.recap', () => {
 describe('day.end-day', () => {
     test('End day sets `clock.t = DAY_SECONDS`. No remaining-field sim. Next tick seams.', () => {
         const w = new World(1)
-        const p = new Plant('carrot', 'base', 0)
+        const p = new Plant('carrot', false, 0)
         p.maturity = 0.4
         w.setCell(AT, {kind: 'growing', soil: bed(), plant: p})
         w.clock.t = 80
@@ -195,8 +195,8 @@ describe('world.cheatSpeed', () => {
         const a = new World(1)
         const b = new World(1)
         b.setCheatSpeed(3)
-        const pa = new Plant('carrot', 'base', 0)
-        const pb = new Plant('carrot', 'base', 0)
+        const pa = new Plant('carrot', false, 0)
+        const pb = new Plant('carrot', false, 0)
         a.setCell(AT, {kind: 'growing', soil: bed(), plant: pa})
         b.setCell(AT, {kind: 'growing', soil: bed(), plant: pb})
         a.tick(DT_MAX)

@@ -62,7 +62,7 @@ describe('techtree', () => {
         expect(primary[0].n.id).toBe(sku.unlock)
       }
       const second = hits.filter(h => h.l.kind === 'sku' && h.l.second)
-      const needs = sku.need === 'prize' ? [] : sku.need.filter(r => r !== sku.unlock)
+      const needs = sku.need === 'prize' || sku.need === 'off' ? [] : sku.need.filter(r => r !== sku.unlock)
       expect(second.length, id).toBe(needs.length)
       expect(second.map(h => h.n.id).sort(), id).toEqual([...needs].sort())
     }

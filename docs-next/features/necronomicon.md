@@ -96,4 +96,4 @@ A guest can sacrifice, pay the gold page, sacrifice the CEO and perform the ritu
 ## Decisions
 
 - Nothing comes back from the book: a sacrifice is not a sale or a machine input, which is why it has its own word.
-- The supper reads Variety so that the last page needs Heirloom work, not only volume.
+- The supper reads Variety so that the last page needs Named work, not only volume.

@@ -9,6 +9,9 @@ import grape from '../../assets/crops/crop-grape.svg?raw'
 import vanilla from '../../assets/crops/crop-vanilla.svg?raw'
 import chilli from '../../assets/crops/crop-chilli.svg?raw'
 import sugarCane from '../../assets/crops/crop-sugar-cane.svg?raw'
+import soybean from '../../assets/crops/crop-soybean.svg?raw'
+import lavender from '../../assets/crops/crop-lavender.svg?raw'
+import coffee from '../../assets/crops/crop-coffee.svg?raw'
 import fruitCarrot from '../../assets/fruits/fruit-carrot.svg?raw'
 import fruitPotato from '../../assets/fruits/fruit-potato.svg?raw'
 import fruitWheat from '../../assets/fruits/fruit-wheat.svg?raw'
@@ -22,6 +25,9 @@ import fruitChilli from '../../assets/fruits/fruit-chilli.svg?raw'
 import fruitApricot from '../../assets/fruits/fruit-apricot.svg?raw'
 import fruitCherry from '../../assets/fruits/fruit-cherry.svg?raw'
 import fruitSugarCane from '../../assets/fruits/fruit-sugar-cane.svg?raw'
+import fruitSoybean from '../../assets/fruits/fruit-soybean.svg?raw'
+import fruitLavender from '../../assets/fruits/fruit-lavender.svg?raw'
+import fruitCoffee from '../../assets/fruits/fruit-coffee.svg?raw'
 import itemSeedApple from '../../assets/items/item-seed-apple.svg?raw'
 import itemGraftApple from '../../assets/items/item-graft-apple.svg?raw'
 import itemGraftApricot from '../../assets/items/item-graft-apricot.svg?raw'
@@ -63,7 +69,6 @@ import itemJamGrape from '../../assets/items/item-jam-grape.svg?raw'
 import itemJamRaspberry from '../../assets/items/item-jam-raspberry.svg?raw'
 import itemJamCherry from '../../assets/items/item-jam-cherry.svg?raw'
 import itemKetchup from '../../assets/items/item-ketchup.svg?raw'
-import itemJamConcord from '../../assets/items/item-jam-concord.svg?raw'
 import itemJamBlackRaspberry from '../../assets/items/item-jam-black-raspberry.svg?raw'
 import itemPassata from '../../assets/items/item-passata.svg?raw'
 import itemSpiritPalinka from '../../assets/items/item-spirit-palinka.svg?raw'
@@ -278,7 +283,6 @@ import skillSaleswoman from '../../assets/skills/skill-saleswoman.svg?raw'
 import skillGrafting from '../../assets/skills/skill-grafting.svg?raw'
 import skillSpecialty from '../../assets/skills/skill-specialty.svg?raw'
 import skillUnknown from '../../assets/skills/skill-unknown.svg?raw'
-import skillHeirloom from '../../assets/skills/skill-heirloom.svg?raw'
 import skillBetter from '../../assets/skills/skill-better.svg?raw'
 import skillIndustrial from '../../assets/skills/skill-industrial.svg?raw'
 import skillJam from '../../assets/skills/skill-jam.svg?raw'
@@ -327,10 +331,11 @@ import uiCornerTr from '../../assets/ui/ui-corner-tr.svg'
 import uiCornerBr from '../../assets/ui/ui-corner-br.svg'
 import uiCornerBl from '../../assets/ui/ui-corner-bl.svg'
 import type { CropClass } from '../defs/crops.ts'
-import { caskGroup, tierOf, VARIETIES, type VarietyId, type VarietyTier } from '../defs/varieties.ts'
+import { EXPERT_CROPS } from '../defs/skills.ts'
+import { namedOptions } from '../defs/varieties.ts'
 import type { DayPhase } from '../sim/clock.ts'
 import type { WeatherKind } from '../sim/weather.ts'
-import { PLANT_CROPS, TREE_IDS, type AxeId, type CaskId, type GrownCrop, type JamCrop, type MemberId, type PickaxeId, type ResearchId, type ShovelId, type SkillId, type SkuId, type SpiritKind, type TileId, type TreeId } from '../sim/ids.ts'
+import { PLANT_CROPS, TREE_IDS, type AxeId, type CaskId, type ExpertId, type GrownCrop, type JamCrop, type MemberId, type PickaxeId, type ResearchId, type ShovelId, type SkillId, type SkuId, type SpiritKind, type TileId, type TreeId } from '../sim/ids.ts'
 import { skuItem, type Face } from '../sim/item.ts'
 import type { CompanyId } from '../sim/feature-contracts/market.h.ts'
 
@@ -345,6 +350,9 @@ export const CROPS: { readonly [K in GrownCrop]: string } = {
   vanilla,
   chilli,
   'sugar-cane': sugarCane,
+  soybean,
+  lavender,
+  coffee,
   apricot: apple,
   olive: apple,
   cherry: apple,
@@ -361,6 +369,9 @@ export const FRUIT: { readonly [K in GrownCrop]: string } = {
   vanilla: fruitVanilla,
   chilli: fruitChilli,
   'sugar-cane': fruitSugarCane,
+  soybean: fruitSoybean,
+  lavender: fruitLavender,
+  coffee: fruitCoffee,
   apricot: fruitApricot,
   olive: fruitOlive,
   cherry: fruitCherry,
@@ -375,12 +386,12 @@ export const TREE_PROP: { readonly [K in TreeId]: string } = {
 
 export type { Face }
 
-export type VarietyGroup = VarietyTier
+export type VarietyGroup = 'base' | 'named'
 
-export type CropRipeGroup = 'ripe' | 'ripe-variant' | 'ripe-heirloom'
+export type CropRipeGroup = 'ripe' | 'ripe-named'
 
-export function varietyGroup(variety: VarietyId): VarietyGroup {
-  return tierOf(variety)
+export function varietyGroup(named: boolean): VarietyGroup {
+  return named ? 'named' : 'base'
 }
 
 export const GRAFT_CUTTING: { readonly [K in GrownCrop]: TreeId } = {
@@ -397,35 +408,31 @@ export const GRAFT_CUTTING: { readonly [K in GrownCrop]: TreeId } = {
   vanilla: 'apple',
   chilli: 'apple',
   'sugar-cane': 'apple',
+  soybean: 'apple',
+  lavender: 'apple',
+  coffee: 'apple',
 }
 
 export function graftSpecies(crop: GrownCrop): TreeId {
   return GRAFT_CUTTING[crop]
 }
 
-export function ripeGroup(variety: VarietyId): CropRipeGroup {
-  const g = tierOf(variety)
-  if (g === 'base') return 'ripe'
-  return `ripe-${g}`
+export function ripeGroup(named: boolean): CropRipeGroup {
+  return named ? 'ripe-named' : 'ripe'
 }
 
-export function fruitGroup(variety: VarietyId): VarietyGroup {
-  return tierOf(variety)
-}
+export type JamArt = `jam-${Exclude<JamCrop, 'tomato'>}` | 'ketchup' | 'jam-black-raspberry' | 'passata'
 
-export type JamArt = `jam-${Exclude<JamCrop, 'tomato'>}` | 'ketchup' | 'jam-concord' | 'jam-black-raspberry' | 'passata'
-
-export function jamArt(crop: JamCrop, variety: VarietyId): JamArt {
-  if (variety === 'concord') return 'jam-concord'
-  if (variety === 'black-raspberry') return 'jam-black-raspberry'
-  if (variety === 'san-marzano') return 'passata'
+export function jamArt(crop: JamCrop, named: boolean): JamArt {
+  if (named && crop === 'raspberry') return 'jam-black-raspberry'
+  if (named && crop === 'tomato') return 'passata'
   return crop === 'tomato' ? 'ketchup' : `jam-${crop}`
 }
 
 export type SpiritArt = `spirit-${SpiritKind}` | 'spirit-palinka'
 
-export function spiritArt(spirit: SpiritKind, variety: VarietyId): SpiritArt {
-  return spirit === 'brandy' && variety === 'klosterneuburger' ? 'spirit-palinka' : `spirit-${spirit}`
+export function spiritArt(spirit: SpiritKind, named: boolean): SpiritArt {
+  return spirit === 'brandy' && named ? 'spirit-palinka' : `spirit-${spirit}`
 }
 
 export function cropInner(id: GrownCrop, stage: string): string {
@@ -497,12 +504,12 @@ export function itemInner(item: Face): string {
   if (item.kind === 'fertilizer') return svgInner(itemFertilizer)
   if (item.kind === 'weed-spray') return svgInner(itemWeedSpray)
   if (item.kind === 'compost') return svgInner(itemCompost)
-  if (item.kind === 'seeds') return item.crop === 'grass' ? turfInner('grow') : cropInner(item.crop, ripeGroup(item.variety))
-  if (item.kind === 'fruit') return stageOnly(FRUIT[item.crop], fruitGroup(item.variety))
+  if (item.kind === 'seeds') return item.crop === 'grass' ? turfInner('grow') : cropInner(item.crop, ripeGroup(item.named))
+  if (item.kind === 'fruit') return stageOnly(FRUIT[item.crop], varietyGroup(item.named))
   if (item.kind === 'sugar') return svgInner(itemSugar)
-  if (item.kind === 'spirit') return withInfused(item, SPIRIT_ART[spiritArt(item.spirit, item.variety)])
-  if (item.kind === 'cask') return withInfused(item, stageOnly(CASK_ART[item.cask], caskGroup(item.variety)))
-  if (item.kind === 'jam') return withInfused(item, svgInner(JAM_ART[jamArt(item.crop, item.variety)]))
+  if (item.kind === 'spirit') return withInfused(item, SPIRIT_ART[spiritArt(item.spirit, item.named)])
+  if (item.kind === 'cask') return withInfused(item, stageOnly(CASK_ART[item.cask], varietyGroup(item.named)))
+  if (item.kind === 'jam') return withInfused(item, svgInner(JAM_ART[jamArt(item.crop, item.named)]))
   if (item.kind === 'oil') return withInfused(item, svgInner(itemOil))
   if (item.kind === 'flour') return svgInner(itemFlour)
   if (item.kind === 'bread') return svgInner(itemBread)
@@ -515,7 +522,7 @@ export function itemInner(item: Face): string {
   if (item.kind === 'necronomicon') return svgInner(itemNecronomicon)
   if (item.kind === 'sorter') return svgInner(itemSorter)
   if (item.kind === 'tree-seed') return TREE_SEED_ART[item.tree]
-  if (item.kind === 'graft') return stageOnly(GRAFT_ART[graftSpecies(item.crop)], varietyGroup(item.variety))
+  if (item.kind === 'graft') return stageOnly(GRAFT_ART[graftSpecies(item.crop)], varietyGroup(item.named))
   if (item.kind === 'wood') return svgInner(itemWood)
   if (item.kind === 'ash') return svgInner(itemAsh)
   if (item.kind === 'fly-agaric') return svgInner(itemFlyAgaric)
@@ -539,7 +546,6 @@ const JAM_ART: { readonly [K in JamArt]: string } = {
   'jam-raspberry': itemJamRaspberry,
   'jam-cherry': itemJamCherry,
   ketchup: itemKetchup,
-  'jam-concord': itemJamConcord,
   'jam-black-raspberry': itemJamBlackRaspberry,
   passata: itemPassata,
 }
@@ -649,12 +655,12 @@ export function researchInner(id: ResearchId): string {
       return `<g transform="translate(0 6) scale(0.5)">${stageOnly(FRUIT.tomato, 'base')}</g><g transform="translate(12 6) scale(0.5)">${stageOnly(FRUIT.grape, 'base')}</g>`
     case 'unlock-raspberry':
       return stageOnly(FRUIT.raspberry, 'base')
+    case 'unlock-lavender':
+      return stageOnly(FRUIT.lavender, 'base')
     case 'unlock-fermentation':
       return svgInner(itemStill)
     case 'unlock-preservatives':
       return svgInner(itemJamMachine)
-    case 'unlock-heirloom':
-      return svgInner(skillHeirloom)
     case 'unlock-irrigation':
       return itemInner({ kind: 'tap' })
     case 'unlock-water-storage':
@@ -901,13 +907,12 @@ export const GRAFT_ART: { readonly [K in TreeId]: string } = {
 }
 
 export const APPLE_TREE = svgInner(appleTree)
-export function treeStage(id: TreeId, stage: 'trunk' | 'grow' | 'unripe' | 'ripe', variety: VarietyId): string {
+export function treeStage(id: TreeId, stage: 'trunk' | 'grow' | 'unripe' | 'ripe', named: boolean): string {
   if (stage !== 'ripe') return stageOnly(TREE_PROP[id], stage)
-  const g = tierOf(variety)
-  return stageOnly(TREE_PROP[id], g === 'base' ? stage : `${stage}-${g}`)
+  return stageOnly(TREE_PROP[id], ripeGroup(named))
 }
 export function appleTreeStage(ripe: boolean): string {
-  return treeStage('apple', ripe ? 'ripe' : 'unripe', 'base')
+  return treeStage('apple', ripe ? 'ripe' : 'unripe', false)
 }
 export const CROP_ROTTEN = svgInner(cropRotten)
 const WEED = [weed0, weed1] as const
@@ -981,14 +986,13 @@ const SKILL_ART: { readonly [K in SkillId]: string } = {
   broker: svgInner(skillBroker),
   'inherit-land': svgInner(uiResearchExpand),
   saleswoman: svgInner(skillSaleswoman),
-  heirloom: svgInner(skillHeirloom),
   grafting: svgInner(skillGrafting),
   specialty: svgInner(skillSpecialty),
-  'better-potato': svgInner(skillBetter),
-  'better-wheat': svgInner(skillBetter),
-  'better-tomato': svgInner(skillBetter),
-  'better-raspberry': svgInner(skillBetter),
-  'better-grape': svgInner(skillBetter),
+  'rose-expert': svgInner(skillBetter),
+  'tropical-expert': svgInner(skillBetter),
+  'nightshade-expert': svgInner(skillBetter),
+  'dry-warm-expert': svgInner(skillBetter),
+  'careless-expert': svgInner(skillBetter),
   industrial: svgInner(skillIndustrial),
   jam: svgInner(skillJam),
   mycologist: svgInner(skillMycologist),
@@ -1002,20 +1006,12 @@ export function fruitInner(crop: GrownCrop): string {
   return stageOnly(FRUIT[crop], 'base')
 }
 
-export function fruitVarietyInner(crop: GrownCrop, variety: VarietyId): string {
-  return stageOnly(FRUIT[crop], fruitGroup(variety))
-}
-
-const BETTER_CROP: { readonly [K in Extract<SkillId, `better-${string}`>]: GrownCrop } = {
-  'better-potato': 'potato',
-  'better-wheat': 'wheat',
-  'better-tomato': 'tomato',
-  'better-raspberry': 'raspberry',
-  'better-grape': 'grape',
+export function fruitVarietyInner(crop: GrownCrop, named: boolean): string {
+  return stageOnly(FRUIT[crop], varietyGroup(named))
 }
 
 export function skillInner(id: SkillId): string {
-  if (id in BETTER_CROP) return `${fruitInner(BETTER_CROP[id as keyof typeof BETTER_CROP])}${svgInner(skillBetter)}`
+  if (id in EXPERT_CROPS) return `${fruitInner(EXPERT_CROPS[id as ExpertId][0])}${svgInner(skillBetter)}`
   return SKILL_ART[id]
 }
 export const UI_MARKET_STALL = uiMarketStall
@@ -1247,14 +1243,14 @@ const GRASS_STAGES = ['sprout', 'grow'] as const
   weedInner(1, 'sprout'),
   weedInner(1, 'grow'),
   ...(TREE_IDS as TreeId[]).flatMap(t => [
-    ...TREE_STAGES.map(s => treeStage(t, s, 'base')),
-    treeStage(t, 'unripe', 'base'),
-    ...VARIETIES[t].map(v => treeStage(t, 'ripe', v)),
+    ...TREE_STAGES.map(s => treeStage(t, s, false)),
+    treeStage(t, 'unripe', false),
+    ...namedOptions(t).map(n => treeStage(t, 'ripe', n)),
   ]),
   ...Object.values(TREE_SEED_ART),
   ...(PLANT_CROPS as GrownCrop[]).flatMap(c => [
     ...CROP_STAGES.map(s => cropInner(c, s)),
-    ...VARIETIES[c].map(v => cropInner(c, ripeGroup(v))),
+    ...namedOptions(c).map(n => cropInner(c, ripeGroup(n))),
   ]),
   ACTOR,
   UI_COIN,

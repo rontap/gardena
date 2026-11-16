@@ -2,7 +2,7 @@ import { m } from '../../paraglide/messages.js'
 import { useState, type ReactNode } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { CROPS, cropVariety } from '../defs/crops.ts'
-import { purposeMul, purposeOf, qualityMul, VARIETIES, type Purpose, type VarietyId } from '../defs/varieties.ts'
+import { NAMED_SALE, namedOf, namedOptions, purposeMul, qualityMul, type Purpose } from '../defs/varieties.ts'
 import { ADDITIVE_BAG, ROW_SKU, STORE_ROW_IDS, type Coord, type StoreRowId } from '../sim/building.ts'
 import { SUGAR_BAG } from '../defs/items.ts'
 import { ANNUAL_IDS, packSku, type AnnualId, type SkuId } from '../sim/ids.ts'
@@ -70,7 +70,7 @@ function Capacity({ hint, used, cap, unit }: { hint: string; used: number; cap: 
 }
 
 type Tip =
-  | { kind: 'stock'; crop: AnnualId; variety: VarietyId }
+  | { kind: 'stock'; crop: AnnualId; named: boolean }
   | { kind: 'buy'; crop: AnnualId; sku: SkuId }
   | { kind: 'restock' }
   | undefined
@@ -81,13 +81,13 @@ export function SiloUi({ world, at, onClose }: { world: World; at: Coord; onClos
   const [tip, setTip] = useState<Tip>(undefined)
   const cell = world.cell(at)
   if (cell.kind !== 'seed-silo' && cell.kind !== 'silo-seed') return null
-  const stackOf = (crop: AnnualId, variety: VarietyId) => cell.seeds.find(st => st.crop === crop && st.variety === variety)
-  const held = (crop: AnnualId, variety: VarietyId): number => stackOf(crop, variety)?.count ?? 0
+  const stackOf = (crop: AnnualId, named: boolean) => cell.seeds.find(st => st.crop === crop && st.named === named)
+  const held = (crop: AnnualId, named: boolean): number => stackOf(crop, named)?.count ?? 0
   const crops = SILO_CROPS.filter(crop => {
     const pack = packSku(crop)
-    return (pack !== undefined && world.skuShown(pack)) || VARIETIES[crop].some(v => held(crop, v) > 0)
+    return (pack !== undefined && world.skuShown(pack)) || namedOptions(crop).some(v => held(crop, v) > 0)
   })
-  const rows = Math.max(0, ...crops.map(c => VARIETIES[c].length))
+  const rows = Math.max(0, ...crops.map(c => namedOptions(c).length))
   return (
     <Shell
       title={cell.kind === 'silo-seed' ? m.names_building_silo_seed() : m.names_building_seed_silo()}
@@ -96,14 +96,14 @@ export function SiloUi({ world, at, onClose }: { world: World; at: Coord; onClos
         tip === undefined ? undefined : tip.kind === 'restock' ? (
           <CalloutHover title={m.hud_restock()} description={m.hud_restock_seeds()} />
         ) : tip.kind === 'buy' ? (
-          <SeedTip world={world} at={at} crop={tip.crop} variety="base" quality={0} sku={tip.sku} />
+          <SeedTip world={world} at={at} crop={tip.crop} named={false} quality={0} sku={tip.sku} />
         ) : (
           <SeedTip
             world={world}
             at={at}
             crop={tip.crop}
-            variety={tip.variety}
-            quality={stackOf(tip.crop, tip.variety)?.quality ?? 0}
+            named={tip.named}
+            quality={stackOf(tip.crop, tip.named)?.quality ?? 0}
           />
         )
       }
@@ -123,7 +123,7 @@ export function SiloUi({ world, at, onClose }: { world: World; at: Coord; onClos
                         viewBox="0 0 24 24"
                         className="h-9 w-9"
                         dangerouslySetInnerHTML={{
-                          __html: crop === 'grass' ? turfInner('grow') : cropInner(crop, ripeGroup('base')),
+                          __html: crop === 'grass' ? turfInner('grow') : cropInner(crop, ripeGroup(false)),
                         }}
                       />
                       <span className={`${CELL_W} text-center text-[11px] leading-tight text-ink/60`}>
@@ -156,23 +156,23 @@ export function SiloUi({ world, at, onClose }: { world: World; at: Coord; onClos
               {Array.from({ length: rows }, (_, row) => (
                 <tr key={row}>
                   {crops.map(crop => {
-                    const variety = VARIETIES[crop][row]
-                    if (variety === undefined) return <td key={crop} />
-                    const n = held(crop, variety)
-                    const show = variety === 'base' || n > 0
+                    if (row >= namedOptions(crop).length) return <td key={crop} />
+                    const named = row === 1
+                    const n = held(crop, named)
+                    const show = !named || n > 0
                     if (!show) return <td key={crop} />
                     return (
                       <td key={crop} className="p-0">
                         <button
                           type="button"
                           aria-disabled={n === 0}
-                          aria-label={m.hud_silo_cell_aria({ variety: cropVariety(crop, variety), n })}
-                          onPointerEnter={() => setTip({ kind: 'stock', crop, variety })}
+                          aria-label={m.hud_silo_cell_aria({ variety: cropVariety(crop, named), n })}
+                          onPointerEnter={() => setTip({ kind: 'stock', crop, named })}
                           onPointerLeave={() => setTip(undefined)}
-                          onFocus={() => setTip({ kind: 'stock', crop, variety })}
+                          onFocus={() => setTip({ kind: 'stock', crop, named })}
                           onClick={() => {
                             if (n === 0) return
-                            world.takeSilo(at, crop, variety)
+                            world.takeSilo(at, crop, named)
                           }}
                           className={`flex ${CELL} flex-col items-center justify-center gap-0.5 px-1 ${
                             n === 0
@@ -184,12 +184,10 @@ export function SiloUi({ world, at, onClose }: { world: World; at: Coord; onClos
                             viewBox="0 0 24 24"
                             className={`h-8 w-8 shrink-0 ${n === 0 ? 'opacity-30' : ''}`}
                             dangerouslySetInnerHTML={{
-                              __html: crop === 'grass' ? turfInner('grow') : cropInner(crop, ripeGroup(variety)),
+                              __html: crop === 'grass' ? turfInner('grow') : cropInner(crop, ripeGroup(named)),
                             }}
                           />
-                          {variety !== 'base' && (
-                            <span className="text-[11px] leading-tight">{cropVariety(crop, variety)}</span>
-                          )}
+                          {named && <span className="text-[11px] leading-tight">{cropVariety(crop, named)}</span>}
                           <span className="text-sm leading-none font-bold tabular-nums">{n}</span>
                         </button>
                       </td>
@@ -213,14 +211,14 @@ function SeedTip({
   world,
   at,
   crop,
-  variety,
+  named,
   quality,
   sku,
 }: {
   world: World
   at: Coord
   crop: AnnualId
-  variety: VarietyId
+  named: boolean
   quality: number
   sku?: SkuId
 }) {
@@ -233,16 +231,16 @@ function SeedTip({
         : undefined
   const made = packSkuId === undefined ? undefined : skuItem(packSkuId)
   const packN = made !== undefined && made.kind === 'seeds' ? made.count : undefined
-  const sale = crop === 'grass' ? undefined : CROPS[crop].sale * qualityMul(quality) * purposeMul(variety, 'produce')
+  const sale = crop === 'grass' ? undefined : CROPS[crop].sale * qualityMul(quality) * purposeMul(crop, named, 'produce')
   const state = sku !== undefined ? rowState(world, sku, at) : 'ok'
   const bulk = sku !== undefined && world.buyPacksFail(sku, at) === undefined ? world.packsPrice(sku) : undefined
   return (
     <CalloutHover
-      title={cropVariety(crop, variety)}
+      title={cropVariety(crop, named)}
       description={
         <>
           <span className="flex items-center gap-1">{m.hud_silo_quality({ n: Math.floor(quality * 100) })}</span>
-          {crop !== 'grass' && <PurposeLine variety={variety} />}
+          {named && <PurposeLine crop={crop} />}
           <span className="flex items-center gap-1">
             {pack === undefined || packN === undefined ? m.hud_seed_not_stocked() : <>{m.hud_seed_pack()}<Coin n={pack} />{m.hud_per_pack({ n: packN })}</>}
           </span>
@@ -273,12 +271,11 @@ const PURPOSE_LABEL: { readonly [K in Purpose]: () => string } = {
   alcohol: () => m.names_purpose_alcohol(),
 }
 
-function PurposeLine({ variety }: { variety: VarietyId }) {
-  const purpose = purposeOf(variety)
-  if (purpose === 'base') return null
+function PurposeLine({ crop }: { crop: AnnualId }) {
+  const { purpose } = namedOf(crop)
   return (
     <span className="flex items-center gap-1">
-      {m.hud_best_for({ purpose: PURPOSE_LABEL[purpose](), mul: purposeMul(variety, purpose) })}
+      {m.hud_best_for({ purpose: PURPOSE_LABEL[purpose](), mul: NAMED_SALE })}
     </span>
   )
 }

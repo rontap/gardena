@@ -107,14 +107,12 @@ const CONDITION_NAME: { readonly [K in Condition]: () => string } = {
 
 const VARIETY_NAME: { readonly [K in VarietyAsked]: () => string } = {
   any: m.hud_debug_cb_any_variety,
-  variant: m.sensors_variant,
-  heirloom: m.sensors_heirloom,
+  named: m.sensors_variant,
 }
 
 const RANGE_NAME: { readonly [K in (typeof RANGE_KEYS)[number]]: () => string } = {
   freshnessRange: m.hud_debug_cb_c_freshness,
   qualityRange: m.hud_debug_cb_c_quality,
-  heirloomRange: m.hud_debug_cb_heirloom_chance,
 }
 
 const GROUP_NAME: { readonly [K in Purpose]: () => string } = {
@@ -200,7 +198,7 @@ function signed(n: number): string {
 function lineName(k: LineKey): string {
   if (k === 'any-jam') return m.market_any_jam()
   if (k === 'any-spirit') return m.market_any_spirit()
-  return stallGoodName(k, 'base')
+  return stallGoodName(k, false)
 }
 
 function daysName(n: number): string {
@@ -325,8 +323,8 @@ function CountEdit({ c, d, onChange }: { c: SeedCount; d: SeedCount; onChange: (
 }
 
 function choiceNames(e: RewardEntry): readonly string[] {
-  if (e.kind === 'tree-seed') return e.choices.map(x => cropVariety(x.of.tree, x.of.variety))
-  if (e.kind === 'seeds') return e.choices.map(x => cropVariety(x.of.crop, x.of.variety))
+  if (e.kind === 'tree-seed') return e.choices.map(x => cropVariety(x.of.tree, x.of.named))
+  if (e.kind === 'seeds') return e.choices.map(x => cropVariety(x.of.crop, x.of.named))
   if (e.kind === 'tool') return e.choices.map(x => prizeName({ kind: 'tool', tool: x.of }))
   return []
 }
@@ -621,7 +619,7 @@ export function DebugContractsBalance() {
                       const d = o.goods[g]
                       return (
                         <tr key={g} className="border-t border-ink/10">
-                          <td className={`${td} ${sticky}`}>{stallGoodName(g, 'base')}</td>
+                          <td className={`${td} ${sticky}`}>{stallGoodName(g, false)}</td>
                           <td className={td}>
                             <Tick on={v.on} dirty={v.on !== d.on} onChange={on => setGood(g, { on })} />
                           </td>

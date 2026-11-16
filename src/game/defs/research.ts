@@ -23,6 +23,7 @@ import {
 } from './items.ts'
 import {NECRO_COST, NECRO_PRICE, NECRO_SECONDS} from './necronomicon.ts'
 import type {ResearchId, SkuId} from '../sim/ids.ts'
+import type {FeatureFlag} from './rules.ts'
 
 export type ResearchDef = {
     id: ResearchId
@@ -95,26 +96,26 @@ export const RESEARCH: { readonly [K in ResearchId]: ResearchDef } = {
         blurb: m.research_unlock_raspberry_blurb(),
         effect: {kind: 'unlock-sku', sku: 'pack-raspberry'},
     },
+    'unlock-lavender': {
+        id: 'unlock-lavender',
+        name: m.research_unlock_lavender_name(),
+        path: 'unlock-multi-crop',
+        parent: 'unlock-advanced-plants',
+        cost: 32,
+        seconds: 45,
+        grants: [],
+        blurb: m.research_unlock_lavender_blurb(),
+        effect: {kind: 'unlock-sku', sku: 'pack-lavender'},
+    },
     'unlock-crop-variants': {
         id: 'unlock-crop-variants',
         name: m.research_unlock_crop_variants_name(),
         path: 'unlock-multi-crop',
         parent: 'unlock-multi-crop',
-        cost: 16,
-        seconds: 40,
+        cost: 30,
+        seconds: 60,
         grants: [],
         blurb: m.research_unlock_crop_variants_blurb(),
-        effect: {kind: 'feature'},
-    },
-    'unlock-heirloom': {
-        id: 'unlock-heirloom',
-        name: m.research_unlock_heirloom_name(),
-        path: 'unlock-multi-crop',
-        parent: 'unlock-crop-variants',
-        cost: 140,
-        seconds: 120,
-        grants: [],
-        blurb: m.research_unlock_heirloom_blurb(),
         effect: {kind: 'feature'},
     },
     'unlock-irrigation': {
@@ -365,7 +366,7 @@ export const RESEARCH_IDS = Object.keys(RESEARCH) as ResearchId[]
 
 export type SkuTab = 'seeds' | 'utility' | 'automation' | 'building'
 
-export type SkuNeed = readonly ResearchId[] | 'prize'
+export type SkuNeed = readonly ResearchId[] | 'prize' | 'off'
 
 export type Sku = {
     id: SkuId
@@ -374,6 +375,7 @@ export type Sku = {
     unlock: 'start' | ResearchId
     show: 'start' | ResearchId
     need: SkuNeed
+    flag?: FeatureFlag
 }
 
 export const SKUS: { readonly [K in SkuId]: Sku } = {
@@ -385,6 +387,17 @@ export const SKUS: { readonly [K in SkuId]: Sku } = {
     'pack-raspberry': {id: 'pack-raspberry', price: 20, tab: 'seeds', unlock: 'unlock-raspberry', show: 'unlock-advanced-plants', need: []},
     'pack-sugar-cane': {id: 'pack-sugar-cane', price: 8, tab: 'seeds', unlock: 'unlock-fermentation', show: 'unlock-fermentation', need: []},
     'pack-chilli': {id: 'pack-chilli', price: 10, tab: 'seeds', unlock: 'unlock-infusion', show: 'unlock-infusion', need: []},
+    'pack-soybean': {
+        id: 'pack-soybean',
+        price: 8,
+        tab: 'seeds',
+        unlock: 'unlock-advanced-plants',
+        show: 'unlock-advanced-plants',
+        need: [],
+        flag: 'DLC_BnB',
+    },
+    'pack-lavender': {id: 'pack-lavender', price: 14, tab: 'seeds', unlock: 'unlock-lavender', show: 'unlock-advanced-plants', need: []},
+    'pack-coffee': {id: 'pack-coffee', price: 22, tab: 'seeds', unlock: 'unlock-furnace', show: 'unlock-furnace', need: [], flag: 'DLC_BnB'},
     'buy-shovel': {id: 'buy-shovel', price: 12, tab: 'utility', unlock: 'start', show: 'start', need: []},
     'buy-better-shovel': {id: 'buy-better-shovel', price: 24, tab: 'utility', unlock: 'unlock-hardened-tools', show: 'unlock-hardened-tools', need: []},
     'buy-pickaxe': {id: 'buy-pickaxe', price: 18, tab: 'utility', unlock: 'unlock-better-tools', show: 'start', need: []},
@@ -461,7 +474,7 @@ export const SKUS: { readonly [K in SkuId]: Sku } = {
         need: [],
     },
     'buy-research-station': {id: 'buy-research-station', price: 45, tab: 'automation', unlock: 'unlock-crop-variants', show: 'unlock-crop-variants', need: []},
-    'buy-sorter': {id: 'buy-sorter', price: 25, tab: 'automation', unlock: 'unlock-crop-variants', show: 'unlock-crop-variants', need: []},
+    'buy-sorter': {id: 'buy-sorter', price: 25, tab: 'automation', unlock: 'unlock-crop-variants', show: 'unlock-crop-variants', need: 'off'},
     'buy-barrel': {id: 'buy-barrel', price: 18, tab: 'automation', unlock: 'unlock-fermentation', show: 'start', need: []},
     'buy-freezer': {id: 'buy-freezer', price: 28, tab: 'automation', unlock: 'unlock-preservatives', show: 'unlock-grinder', need: []},
     'buy-freezer-large': {id: 'buy-freezer-large', price: 0, tab: 'automation', unlock: 'start', show: 'start', need: 'prize'},

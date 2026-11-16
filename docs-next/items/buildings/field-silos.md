@@ -19,7 +19,7 @@ Stores built for vehicles: Tractor trailers load from and unload into them at th
 | same rules as | [[items/buildings/seed-silo]] | [[items/buildings/additive-store]] | a chest |
 | Auto-restock | yes | yes | — |
 
-**Auto-restock**: when a vehicle takes from a Seeding or Additive silo with Auto-restock on, the silo buys back what was taken, pack by pack or bag by bag, up to the level it held before, while the money lasts and the item can be bought. Named and Heirloom seeds are not restocked.
+**Auto-restock**: when a vehicle takes from a Seeding or Additive silo with Auto-restock on, the silo buys back what was taken, pack by pack or bag by bag, up to the level it held before, while the money lasts and the item can be bought. Named seeds are not restocked.
 
 ## Use
 

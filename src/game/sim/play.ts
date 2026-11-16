@@ -1,7 +1,6 @@
 /**
  * THIS FILE IS FOR AI-INTERACTIVE GAMEPLAY - IT IS NOT A CORE GAMEPLAY LOOP MECHANIC FILE
  */
-import type { VarietyId } from '../defs/varieties.ts'
 import { RESEARCH, SKUS } from '../defs/research.ts'
 import { SKILLS } from '../defs/skills.ts'
 import { ADDITIVE_BASE, SILO_BASE, type AdditiveId, type ChunkId, type Coord } from './building.ts'
@@ -46,7 +45,7 @@ export type TurnAction =
   | { task: 'expand'; chunk: ChunkId }
   | { task: 'swap'; i: number }
   | { task: 'swapChest'; at: Coord; i: number }
-  | { task: 'take'; from: 'silo'; crop: AnnualId; variety: VarietyId }
+  | { task: 'take'; from: 'silo'; crop: AnnualId; named: boolean }
   | { task: 'take'; from: 'additive'; id: AdditiveId }
   | { task: 'take'; from: 'sugar' }
   | { task: 'vehicle'; op: 'buy'; kind: VehicleKind; at: Coord }
@@ -155,14 +154,14 @@ function plotCrop(c: Tilled): string {
 function fieldRow(world: World, at: Coord, c: Tilled): FieldRow {
   const planted = c.kind === 'growing' || c.kind === 'ripe' || c.kind === 'dead'
   const stats = planted ? c.plant.stats(world.modifiers) : undefined
-  const wb = stats === undefined ? 'n/a' : waterBand(c.soil.water, stats.waterTolerance, c.soil.waterMid)
+  const wb = stats === undefined ? 'n/a' : waterBand(c.soil.water, stats.waterTolerance, c.soil.mid(stats.waterMidMul))
   const fb = stats === undefined ? 'n/a' : fertBand(c.soil.fertilizer, stats.fertTolerance, c.soil.fertMax)
   const flag = [
     c.kind === 'ripe' ? 'ripe' : '',
     c.kind === 'dead' ? 'dead' : '',
     c.kind === 'rotten' ? 'rotten' : '',
     c.kind === 'weed' ? 'weed' : '',
-    wb === 'red' ? (c.soil.drowning ? 'drown' : 'wilt') : '',
+    wb === 'red' && stats !== undefined ? (c.soil.drowning(stats.waterMidMul) ? 'drown' : 'wilt') : '',
     fb === 'red' ? 'starve' : '',
   ]
     .filter(s => s !== '')
@@ -243,7 +242,7 @@ function contractRows(world: World): ContractRow[] {
 }
 
 function boardRows(world: World): BoardRow[] {
-  return rollBoard(world.rng, world.clock.day, world.contractSlots(), world.contracts.repDay, world.contracts.ceoDay, world.hard.penaltyRate, tuningOf(world.flags))
+  return rollBoard(world.rng, world.clock.day, world.contractSlots(), world.contracts.repDay, world.contracts.ceoDay, world.hard.penaltyRate, tuningOf(world.flags, world.contracts.expertDay))
     .filter(o => !world.contracts.takenToday.includes(o.id))
     .map(o => ({
       id: o.id,
@@ -495,7 +494,7 @@ function act(world: World, a: TurnAction): string {
     case 'take': {
       const seed: XY = [SILO_BASE.col, SILO_BASE.row]
       const add: XY = [ADDITIVE_BASE.col, ADDITIVE_BASE.row]
-      if (a.from === 'silo') world.commit({ a: Act.takeStore, t: world.now, p: world.local, k: 'silo', s: seed, c: a.crop, r: a.variety })
+      if (a.from === 'silo') world.commit({ a: Act.takeStore, t: world.now, p: world.local, k: 'silo', s: seed, c: a.crop, r: a.named })
       else if (a.from === 'sugar') world.commit({ a: Act.takeStore, t: world.now, p: world.local, k: 'sugar', s: add, d: 'sugar' })
       else world.commit({ a: Act.takeStore, t: world.now, p: world.local, k: 'additive', s: add, d: a.id })
       return ''
@@ -639,7 +638,7 @@ play.turn([...TurnAction]) runs the list, then plays out queued work until idle.
   { task:'skill', id }
   { task:'expand', chunk }
   { task:'swap', i } | { task:'swapChest', at, i }
-  { task:'take', from:'silo', crop, variety } | { task:'take', from:'additive', id }
+  { task:'take', from:'silo', crop, named } | { task:'take', from:'additive', id }
   { task:'take', from:'sugar' }                one sugar bag out of the additive store
   { task:'vehicle', op, ... }                  buy buyTrailer deploy embark disembark dock
                                                load unload refill seat trailerSlot boom drive

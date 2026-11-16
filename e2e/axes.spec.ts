@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { CROPS, HAPPY_MAX, cropVariety } from '../src/game/defs/crops.ts'
-import { purposeMul, qualityMul, STARTER_VARIETY_PACKS, VARIETY } from '../src/game/defs/varieties.ts'
+import { purposeMul, qualityMul, STARTER_VARIETY_PACKS } from '../src/game/defs/varieties.ts'
 import { WEATHER_FRUIT_IMPACT } from '../src/game/defs/weather.ts'
 
 import { PAD, SILO_BASE, WAREHOUSE_BASE } from '../src/game/sim/building.ts'
@@ -67,25 +67,23 @@ async function openSilo(page: Page) {
 }
 
 
-test('silo shows the seven starter variety packs', async ({ page }) => {
+test('silo shows the Named starter packs', async ({ page }) => {
   await gotoPlay(page)
   await viewReady(page)
   const silo = await openSilo(page)
-  const packs = await readWorld<{ variety: string; crop: string; count: number }[]>(
+  const packs = await readWorld<{ crop: (typeof STARTER_VARIETY_PACKS)[number]; count: number }[]>(
     page,
     null,
-    'w.silo.seeds.filter(st => st.variety !== "base").map(st => ({ variety: st.variety, crop: st.crop, count: st.count }))',
+    'w.silo.seeds.filter(st => st.named).map(st => ({ crop: st.crop, count: st.count }))',
   )
-  expect(packs.map(p => p.variety).sort()).toEqual([...STARTER_VARIETY_PACKS].sort())
+  expect(packs.map(p => p.crop).sort()).toEqual([...STARTER_VARIETY_PACKS].sort())
   expect(packs.every(p => p.count === 5)).toBe(true)
   for (const p of packs) {
-    const id = p.variety as (typeof STARTER_VARIETY_PACKS)[number]
-    expect(VARIETY[id].crop).toBe(p.crop)
-    await expect(silo.getByRole('button', { name: `${cropVariety(VARIETY[id].crop, id)} - 5` })).toBeVisible()
+    await expect(silo.getByRole('button', { name: `${cropVariety(p.crop, true)} - 5` })).toBeVisible()
   }
 })
 
-test("plant 'base' and one named annual variety", async ({ page }) => {
+test('plant a Plain and a Named annual', async ({ page }) => {
   test.setTimeout(180_000)
   await gotoPlay(page, { speed: 10 })
   await viewReady(page)
@@ -95,7 +93,7 @@ test("plant 'base' and one named annual variety", async ({ page }) => {
 
   const silo = await openSilo(page)
   await silo
-    .getByRole('button', { name: `${cropVariety('carrot', 'base')} - 7` })
+    .getByRole('button', { name: `${cropVariety('carrot', false)} - 7` })
     .evaluate((el: HTMLElement) => el.click())
   await expect
     .poll(async () => readWorld<string>(page, null, 'w.seats[0].hand.kind === "hold" ? w.seats[0].hand.item.kind : ""'))
@@ -103,22 +101,22 @@ test("plant 'base' and one named annual variety", async ({ page }) => {
   await closeDock(page)
   await expect.poll(async () => queueLen(page)).toBe(0)
   await tapUntil(page, PLOT_A, async () => (await cellKind(page, PLOT_A)) === 'growing' && (await queueLen(page)) === 0)
-  expect(await readWorld<string>(page, PLOT_A, 'w.cell(at).plant.variety')).toBe('base')
+  expect(await readWorld<boolean>(page, PLOT_A, 'w.cell(at).plant.named')).toBe(false)
   expect(await readWorld<string>(page, PLOT_A, 'w.cell(at).plant.crop')).toBe('carrot')
 
   await tapWorld(page, SILO.col + 0.5, SILO.row + 0.5)
   const silo2 = page.getByRole('dialog', { name: 'Seed silo' })
   await expect(silo2).toBeVisible({ timeout: 30_000 })
   await silo2
-    .getByRole('button', { name: `${cropVariety('tomato', 'green-zebra')} - 5` })
+    .getByRole('button', { name: `${cropVariety('tomato', true)} - 5` })
     .evaluate((el: HTMLElement) => el.click())
   await expect
-    .poll(async () => readWorld<string>(page, null, 'w.seats[0].hand.kind === "hold" ? w.seats[0].hand.item.variety : ""'))
-    .toBe('green-zebra')
+    .poll(async () => readWorld<boolean>(page, null, 'w.seats[0].hand.kind === "hold" && w.seats[0].hand.item.named'))
+    .toBe(true)
   await closeDock(page)
   await expect.poll(async () => queueLen(page)).toBe(0)
   await tapUntil(page, PLOT_B, async () => (await cellKind(page, PLOT_B)) === 'growing' && (await queueLen(page)) === 0)
-  expect(await readWorld<string>(page, PLOT_B, 'w.cell(at).plant.variety')).toBe('green-zebra')
+  expect(await readWorld<boolean>(page, PLOT_B, 'w.cell(at).plant.named')).toBe(true)
   expect(await readWorld<string>(page, PLOT_B, 'w.cell(at).plant.crop')).toBe('tomato')
 })
 
@@ -130,7 +128,7 @@ test('ripen bakes quality: happy plant quality > seed; neglected walks down', as
   await tapUntil(page, PLOT_A, async () => (await cellKind(page, PLOT_A)) === 'empty' && (await queueLen(page)) === 0)
   const silo = await openSilo(page)
   await silo
-    .getByRole('button', { name: `${cropVariety('carrot', 'base')} - 7` })
+    .getByRole('button', { name: `${cropVariety('carrot', false)} - 7` })
     .evaluate((el: HTMLElement) => el.click())
   await closeDock(page)
   await tapUntil(page, PLOT_A, async () => (await cellKind(page, PLOT_A)) === 'growing' && (await queueLen(page)) === 0)
@@ -160,13 +158,13 @@ test('ripen bakes quality: happy plant quality > seed; neglected walks down', as
     const e = (
       window as unknown as {
         __e2e?: {
-          Plant: new (crop: string, variety: string, quality: number) => { happiness: number; maturity: number }
+          Plant: new (crop: string, named: boolean, quality: number) => { happiness: number; maturity: number }
           Soil: new (water: number, fertilizer: number, weed: number) => unknown
         }
       }
     ).__e2e
     if (e === undefined) throw new Error('no __e2e')
-    const plant = new e.Plant('potato', 'base', 0.5)
+    const plant = new e.Plant('potato', false, 0.5)
     plant.happiness = 0
     plant.maturity = 1
     w.setCell(at, { kind: 'growing', soil: new e.Soil(1, 1, 0.03), plant })
@@ -183,7 +181,7 @@ test('warehouse drop-off pays quality × fresh rating and says so', async ({ pag
   await viewReady(page)
 
   const quality = 0.5
-  const produce = purposeMul('green-zebra', 'produce')
+  const produce = purposeMul('tomato', true, 'produce')
   await page.evaluate(
     ([item, pad]) => {
       const w = (
@@ -199,7 +197,7 @@ test('warehouse drop-off pays quality × fresh rating and says so', async ({ pag
       {
         kind: 'fruit',
         crop: 'tomato',
-        variety: 'green-zebra',
+        named: true,
         quality,
         count: 1,
         unitSale: 1,

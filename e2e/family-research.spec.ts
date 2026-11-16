@@ -157,7 +157,7 @@ test('wheat pack is not buyable on a new farm', async ({ page }) => {
     page,
     null,
     `(() => {
-      const st = w.silo.seeds.find(s => s.crop === 'wheat' && s.variety === 'base')
+      const st = w.silo.seeds.find(s => s.crop === 'wheat' && !s.named)
       return { money: w.money, wheat: st === undefined ? 0 : st.count }
     })()`,
   )
@@ -171,7 +171,7 @@ test('wheat pack is not buyable on a new farm', async ({ page }) => {
     page,
     null,
     `(() => {
-      const st = w.silo.seeds.find(s => s.crop === 'wheat' && s.variety === 'base')
+      const st = w.silo.seeds.find(s => s.crop === 'wheat' && !s.named)
       return { money: w.money, wheat: st === undefined ? 0 : st.count }
     })()`,
   )

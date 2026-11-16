@@ -2,7 +2,7 @@ import { EARLY_FRUIT, GRANDMA_DAY, NECRO_GOLD, NECRO_PAGE_POINT, PAGES, PAGE_IDS
 import type { Coord, Necronomicon } from '../building.ts'
 import { takeCount } from '../feature-machines/machine.ts'
 import { GRANDMA_IDS, isTreeId, type Grandma, type PageId, type SupperId } from '../ids.ts'
-import { Alcohol, Apricot, Bread, Grape, is, Keknyelu, Klosterneuburger } from '../../defs/contracts.ts'
+import { Alcohol, Apricot, Bread, Grape, is, Named } from '../../defs/contracts.ts'
 import type { Item } from '../item.ts'
 import type { World } from '../world.ts'
 import type { PageClaim, PageState } from './necronomicon.h.ts'
@@ -52,8 +52,8 @@ export function ritualReady(w: World, book: Necronomicon): boolean {
 
 export function supperOf(item: Item): SupperId | undefined {
   if (is(item)(Bread)) return 'bread'
-  if (is(item)(Alcohol(Apricot(Klosterneuburger)))) return 'palinka'
-  if (is(item)(Alcohol(Grape(Keknyelu)))) return 'wine'
+  if (is(item)(Alcohol(Apricot(Named)))) return 'palinka'
+  if (is(item)(Alcohol(Grape(Named)))) return 'wine'
   return undefined
 }
 

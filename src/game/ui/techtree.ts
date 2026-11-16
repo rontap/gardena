@@ -71,7 +71,7 @@ export function buildTree(): Tree {
     if (sku.unlock !== 'start') {
       nodes.get(sku.unlock)?.leaves.push({ kind: 'sku', id, label, sku, second: false })
     }
-    if (sku.need !== 'prize') {
+    if (sku.need !== 'prize' && sku.need !== 'off') {
       for (const r of sku.need) {
         if (r !== sku.unlock) nodes.get(r)?.leaves.push({ kind: 'sku', id, label, sku, second: true })
       }
@@ -95,7 +95,7 @@ export function skuGates(id: SkuId): { field: 'unlock' | 'show' | 'need'; resear
   const out: { field: 'unlock' | 'show' | 'need'; research: ResearchId }[] = []
   if (sku.unlock !== 'start') out.push({ field: 'unlock', research: sku.unlock })
   if (sku.show !== 'start') out.push({ field: 'show', research: sku.show })
-  if (sku.need !== 'prize') for (const r of sku.need) out.push({ field: 'need', research: r })
+  if (sku.need !== 'prize' && sku.need !== 'off') for (const r of sku.need) out.push({ field: 'need', research: r })
   return out
 }
 

@@ -1,5 +1,4 @@
 import { BUTTON_PULSE, SENSOR_HOLD } from '../defs/items.ts'
-import { tierOf, type VarietyId } from '../defs/varieties.ts'
 import { originCell, type AdditiveStore, type Chest, type Coord, type Freezer, type Furnace, type Grinder, type Infuser, type JamMachine, type Mill, type PotStill, type Pump, type RectBase, type ResearchStation, type SeedSilo } from './building.ts'
 import type { DayPhase } from './clock.ts'
 import type { RouteId, SensorKind, Signal, SkuId } from './ids.ts'
@@ -159,8 +158,7 @@ export class VarietySensor extends HeldSensor {
   override readonly fenceable = true
   override readonly ports: readonly PortId[] = ['out']
   baseOn = true
-  variant = false
-  heirloom = false
+  named = false
 }
 
 export class WeatherSensor extends HeldSensor {
@@ -376,10 +374,10 @@ export function readerRaw(
     return [c]
   })
   if (s.kind === 'sensor-variety') {
-    if (!s.baseOn && !s.variant && !s.heirloom) return 0
+    if (!s.baseOn && !s.named) return 0
     return around.some(c => {
-      if (c.kind === 'tree') return !c.trunk && varietyTicked(s, c.variety)
-      if (c.kind === 'growing' || c.kind === 'ripe') return varietyTicked(s, c.plant.variety)
+      if (c.kind === 'tree') return !c.trunk && varietyTicked(s, c.named)
+      if (c.kind === 'growing' || c.kind === 'ripe') return varietyTicked(s, c.plant.named)
       return false
     })
       ? 1
@@ -394,13 +392,14 @@ export function readerRaw(
         const k = `${c.base.col},${c.base.row}`
         if (seen.has(k)) return false
         seen.add(k)
-        const st = statsOf(c.species, c.variety, 0, mods)
-        if (waterBand(c.soil.water, st.waterTolerance, c.soil.waterMid) !== 'red') return false
-        return c.soil.drowning ? s.over : s.wilt
+        const st = statsOf(c.species, c.named, 0, mods)
+        if (waterBand(c.soil.water, st.waterTolerance, c.soil.mid(st.waterMidMul)) !== 'red') return false
+        return c.soil.drowning(st.waterMidMul) ? s.over : s.wilt
       }
       if (c.kind !== 'growing' && c.kind !== 'ripe') return false
-      if (waterBand(c.soil.water, c.plant.stats(mods).waterTolerance, c.soil.waterMid) !== 'red') return false
-      return c.soil.drowning ? s.over : s.wilt
+      const st = c.plant.stats(mods)
+      if (waterBand(c.soil.water, st.waterTolerance, c.soil.mid(st.waterMidMul)) !== 'red') return false
+      return c.soil.drowning(st.waterMidMul) ? s.over : s.wilt
     })
       ? 1
       : 0
@@ -412,7 +411,7 @@ export function readerRaw(
         const k = `${c.base.col},${c.base.row}`
         if (seen.has(k)) return false
         seen.add(k)
-        const st = statsOf(c.species, c.variety, 0, mods)
+        const st = statsOf(c.species, c.named, 0, mods)
         return fertBand(c.soil.fertilizer, st.fertTolerance, c.soil.fertMax) === 'red'
       }
       return c.kind === 'growing' && fertBand(c.soil.fertilizer, c.plant.stats(mods).fertTolerance, c.soil.fertMax) === 'red'
@@ -426,11 +425,8 @@ export function readerRaw(
   return crop.every(c => c.kind === 'ripe') ? 1 : 0
 }
 
-function varietyTicked(s: VarietySensor, variety: VarietyId): boolean {
-  const t = tierOf(variety)
-  if (t === 'base') return s.baseOn
-  if (t === 'variant') return s.variant
-  return s.heirloom
+function varietyTicked(s: VarietySensor, named: boolean): boolean {
+  return named ? s.named : s.baseOn
 }
 
 export function dayRaw(s: DaySensor, phase: DayPhase): Signal {

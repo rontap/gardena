@@ -10,7 +10,7 @@ import type { Intent, World } from '../sim/world.ts'
 import { Chrome } from './frame.tsx'
 import { DashFace, ItemLineView } from './held.tsx'
 import { faceGfx } from '../view/svgs.ts'
-import { FERT_PLOT_MAX, SOIL_WATER_MAX, SOIL_WATER_MID } from '../sim/soil.ts'
+import { FERT_PLOT_MAX, SOIL_WATER_MAX, WEED_SPRAYED } from '../sim/soil.ts'
 import { isPlot } from '../sim/plot.ts'
 import { HAPPY_START } from '../defs/crops.ts'
 import { craftState, isCraftCell } from '../sim/feature-machines/recipe.ts'
@@ -39,7 +39,15 @@ function segmentAt(segments: readonly Segment[], value: number): Segment {
   return segment
 }
 
-function SegmentBar({ value, segments }: { value: number; segments: readonly Segment[] }) {
+function SweepBand({ slow }: { slow?: boolean }) {
+  return (
+    <div
+      className={`bar-sweep ${slow ? 'bar-sweep-slow' : ''} absolute inset-y-0 left-0 w-2/5 bg-linear-to-r from-transparent via-house/80 to-transparent`}
+    />
+  )
+}
+
+function SegmentBar({ value, segments, sweep }: { value: number; segments: readonly Segment[]; sweep?: boolean }) {
   return (
     <div className="relative flex min-w-0 flex-1">
       <div className={`flex ${BAR}`}>
@@ -51,6 +59,11 @@ function SegmentBar({ value, segments }: { value: number; segments: readonly Seg
           />
         ))}
       </div>
+      {sweep && (
+        <div className="pointer-events-none absolute inset-y-px left-px overflow-hidden" style={{ width: `${value * 100}%` }}>
+          <SweepBand slow />
+        </div>
+      )}
       <svg className="absolute bottom-full h-2 w-3 -translate-x-1/2" style={{ left: `${value * 100}%` }} viewBox="0 0 12 8">
         <path d="M1 1H11L6 7Z" fill={STAT_COLOR[segmentAt(segments, value).color]} className="stroke-ink" strokeLinejoin="round" />
       </svg>
@@ -62,7 +75,7 @@ function FillBar({ value, sweep }: { value: number; sweep?: boolean }) {
   return (
     <div className={`relative ${BAR}`}>
       <div className="relative h-full overflow-hidden" style={{ width: `${value * 100}%`, backgroundColor: GROWTH_BLUE }}>
-        {sweep && <div className="bar-sweep absolute inset-y-0 left-0 w-2/5 bg-linear-to-r from-transparent via-house/80 to-transparent" />}
+        {sweep && <SweepBand />}
       </div>
       <div className="absolute inset-y-0 right-0" style={{ width: `${(1 - value) * 100}%`, backgroundColor: GROWTH_EMPTY }} />
     </div>
@@ -87,8 +100,20 @@ function FillRow({ label, value, text, sweep }: { label: string; value: number; 
   return <Row label={label} bar={<FillBar value={value} sweep={sweep} />} text={text} />
 }
 
-function StatRow({ label, value, text, segments }: { label: string; value: number; text: string; segments: readonly Segment[] }) {
-  return <Row label={label} bar={<SegmentBar value={value} segments={segments} />} text={text} />
+function StatRow({
+  label,
+  value,
+  text,
+  segments,
+  sweep,
+}: {
+  label: string
+  value: number
+  text: string
+  segments: readonly Segment[]
+  sweep?: boolean
+}) {
+  return <Row label={label} bar={<SegmentBar value={value} segments={segments} sweep={sweep} />} text={text} />
 }
 
 function GaugeRow({ gauge }: { gauge: Gauge }) {
@@ -181,7 +206,7 @@ function PlantStats({ world, hover }: { world: World; hover: PromptHit }) {
   const cell = world.cell(hover.at)
   if (cell.kind === 'tree') {
     const value = cell.juvenile < 1 ? cell.juvenile : cell.fruit
-    const stats = statsOf(cell.species, cell.variety, 0, world.modifiers)
+    const stats = statsOf(cell.species, cell.named, 0, world.modifiers)
     const fertFloor = cell.soil.fertMax - stats.fertTolerance
     return (
       <Rows>
@@ -197,7 +222,7 @@ function PlantStats({ world, hover }: { world: World; hover: PromptHit }) {
           label={m.names_face_water()}
           value={cell.soil.water / cell.soil.waterMax}
           text={liters(cell.soil.water)}
-          segments={waterSegments(cell.soil.waterMid, cell.soil.waterMax, stats.waterTolerance)}
+          segments={waterSegments(cell.soil.mid(stats.waterMidMul), cell.soil.waterMax, stats.waterTolerance)}
         />
       </Rows>
     )
@@ -215,13 +240,15 @@ function PlantStats({ world, hover }: { world: World; hover: PromptHit }) {
           value={cell.soil.fertilizer}
           text={pct(cell.soil.fertilizer)}
           segments={fertSegments(fertFloor, FERT_PLOT_MAX)}
+          sweep={stats.fertUsePerSec < 0 && cell.soil.fertilizer < cell.soil.fertMax}
         />
         <StatRow
           label={m.names_face_water()}
           value={cell.soil.water / SOIL_WATER_MAX}
           text={liters(cell.soil.water)}
-          segments={waterSegments(SOIL_WATER_MID, SOIL_WATER_MAX, stats.waterTolerance)}
+          segments={waterSegments(cell.soil.mid(stats.waterMidMul), SOIL_WATER_MAX, stats.waterTolerance)}
         />
+        {stats.weedDropPerSec > 0 && <WeedResistance weedChance={cell.soil.weedChance} sweep={cell.soil.weedChance > WEED_SPRAYED} />}
       </Rows>
     )
   }
@@ -237,23 +264,30 @@ function PlantStats({ world, hover }: { world: World; hover: PromptHit }) {
     return <FruitStats quality={cell.plant.quality} freshness={cell.plant.freshness} />
   }
   if (cell.kind === 'empty') {
-    const resist = Math.min(1, Math.max(0, (1 - cell.soil.weedChance) / 2))
     return (
       <Rows>
         <SoilRows fertilizer={cell.soil.fertilizer} water={cell.soil.water} />
-        <StatRow
-          label={m.hud_weed_resistance()}
-          value={resist}
-          text={pct(resist)}
-          segments={[
-            { from: 0, to: 0.5, color: 'red' },
-            { from: 0.5, to: 1, color: 'green' },
-          ]}
-        />
+        <WeedResistance weedChance={cell.soil.weedChance} />
       </Rows>
     )
   }
   return null
+}
+
+function WeedResistance({ weedChance, sweep }: { weedChance: number; sweep?: boolean }) {
+  const resist = Math.min(1, Math.max(0, (1 - weedChance) / 2))
+  return (
+    <StatRow
+      label={m.hud_weed_resistance()}
+      value={resist}
+      text={pct(resist)}
+      sweep={sweep}
+      segments={[
+        { from: 0, to: 0.5, color: 'red' },
+        { from: 0.5, to: 1, color: 'green' },
+      ]}
+    />
+  )
 }
 
 function StoreContents({ world, hover }: { world: World; hover: PromptHit }) {

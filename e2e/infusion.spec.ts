@@ -129,7 +129,7 @@ test('chilli sow and mill flakes', async ({ page }) => {
       w.confirmPlace(millAt)
       w.seats[0].actor.x = sow.col + 0.5
       w.seats[0].actor.y = sow.row + 0.5
-      w.seats[0].hand = { kind: 'hold', item: { kind: 'seeds', crop: 'chilli', variety: 'base', quality: 0, count: 5 } }
+      w.seats[0].hand = { kind: 'hold', item: { kind: 'seeds', crop: 'chilli', named: false, quality: 0, count: 5 } }
       w.enqueue({ act: 'plant', at: sow })
     },
     { sow: SOW, millAt: MILL_AT, millW: MILL_W, millH: MILL_H },
@@ -159,7 +159,7 @@ test('chilli sow and mill flakes', async ({ page }) => {
         item: {
           kind: 'fruit',
           crop: 'chilli',
-          variety: 'base',
+          named: false,
           quality: 0.25,
           count: millIn,
           unitSale: 1,
@@ -216,7 +216,7 @@ test('vanilla mill 1 fruit to 4 vanilla-extract', async ({ page }) => {
         item: {
           kind: 'fruit',
           crop: 'vanilla',
-          variety: 'base',
+          named: false,
           quality: 0.5,
           count: millIn,
           unitSale: 1,
@@ -272,7 +272,7 @@ test('Infuser dump flakes on jam and truffle extract on oil; overlay on held and
       w.seats[0].actor.y = infAt.row + 0.5
       w.seats[0].hand = {
         kind: 'hold',
-        item: { kind: 'jam', crop: 'grape', variety: 'base', quality: 0.4, count: infIn, unitSale: 72, infused: false },
+        item: { kind: 'jam', crop: 'grape', named: false, quality: 0.4, count: infIn, unitSale: 72, infused: false },
       }
       w.enqueue({ act: 'infuse', at: infAt })
     },
@@ -413,7 +413,7 @@ test('contract complete uses infused reputation fraction', async ({ page }) => {
     w.seats[0].actor.y = pad.row + 0.5
     w.seats[0].hand = {
       kind: 'hold',
-      item: { kind: 'jam', crop: 'grape', variety: 'base', quality: 0, count: 4, unitSale: 72, infused: true },
+      item: { kind: 'jam', crop: 'grape', named: false, quality: 0, count: 4, unitSale: 72, infused: true },
     }
     w.enqueue({ act: 'consign', at: warehouse })
   }, [PAD, { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row }] as const)

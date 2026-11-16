@@ -1,5 +1,4 @@
 import type { AdditiveId, ChunkId } from './building.ts'
-import type { VarietyId } from '../defs/varieties.ts'
 import type {
   AnnualId,
   HarvestSlot,
@@ -105,7 +104,7 @@ export type Cmd =
   | { a: typeof Act.sellAll; t: number; p: SeatId }
   | { a: typeof Act.swap; t: number; p: SeatId; i: number }
   | { a: typeof Act.swapChest; t: number; p: SeatId; c: XY; i: number }
-  | { a: typeof Act.takeStore; t: number; p: SeatId; k: 'silo'; s: XY; c: AnnualId; r: VarietyId }
+  | { a: typeof Act.takeStore; t: number; p: SeatId; k: 'silo'; s: XY; c: AnnualId; r: boolean }
   | { a: typeof Act.takeStore; t: number; p: SeatId; k: 'additive'; s: XY; d: AdditiveId }
   | { a: typeof Act.takeStore; t: number; p: SeatId; k: 'sugar'; s: XY; d: 'sugar' }
   | { a: typeof Act.setRestock; t: number; p: SeatId; c: XY; on: boolean }
@@ -156,7 +155,7 @@ export type Cmd =
   | { a: typeof Act.resetCounter; t: number; p: SeatId; c: XY }
   | { a: typeof Act.tuneDay; t: number; p: SeatId; c: XY; sunrise: boolean; day: boolean; sunset: boolean; twilight: boolean }
   | { a: typeof Act.tuneSensor; t: number; p: SeatId; k: 'logic'; c: XY; mode: 'or' | 'and' }
-  | { a: typeof Act.tuneSensor; t: number; p: SeatId; k: 'variety'; c: XY; base: boolean; variant: boolean; heirloom: boolean }
+  | { a: typeof Act.tuneSensor; t: number; p: SeatId; k: 'variety'; c: XY; base: boolean; named: boolean }
   | {
       a: typeof Act.tuneSensor
       t: number

@@ -35,7 +35,7 @@ import {
 } from '../../defs/items.ts'
 import { HIVE_SECONDS, HONEY_SECONDS } from '../../defs/bees.ts'
 import type { CropClass } from '../../defs/crops.ts'
-import { caskGroup, tierOf, VARIETIES, type VarietyId } from '../../defs/varieties.ts'
+import { namedOptions } from '../../defs/varieties.ts'
 import type { AnnualId, BarrelCrop, CropId, GrownCrop, Infusable, JamCrop, Reagent, SkuId, SpiritKind, StillCrop } from '../ids.ts'
 import {
   ANNUAL_IDS,
@@ -59,8 +59,8 @@ import {
   bakeSpiritSale,
   barrelNeed,
   barrelWorking,
+  feedNamed,
   feedUnits,
-  feedVariety,
   grindProduct,
   infuserWorking,
   jamSale,
@@ -137,20 +137,20 @@ function amountOf(item: Item): Amount {
   return { kind: 'units', n: 1 }
 }
 
-function fruitFace(crop: GrownCrop, variety: VarietyId): Face {
-  return { kind: 'fruit', crop, variety, quality: 0, count: 1, unitSale: 0, freshness: 1, cut: false }
+function fruitFace(crop: GrownCrop, named: boolean): Face {
+  return { kind: 'fruit', crop, named, quality: 0, count: 1, unitSale: 0, freshness: 1, cut: false }
 }
 
 function baseFruit(crop: GrownCrop): Face {
-  return fruitFace(crop, 'base')
+  return fruitFace(crop, false)
 }
 
-function seedFace(crop: AnnualId, variety: VarietyId): Face {
-  return { kind: 'seeds', crop, variety, quality: 0, count: 1 }
+function seedFace(crop: AnnualId, named: boolean): Face {
+  return { kind: 'seeds', crop, named, quality: 0, count: 1 }
 }
 
 function pins<C extends CropId>(crops: readonly C[]): readonly Pin<C>[] {
-  return crops.flatMap(crop => VARIETIES[crop].map(variety => ({ crop, variety })))
+  return crops.flatMap(crop => namedOptions(crop).map(named => ({ crop, named })))
 }
 
 function units(n: number): Amount {
@@ -164,18 +164,18 @@ function water(l: number): Ingredient {
 const WATER = water(STILL_WATER)
 
 export const MILL_PINS: readonly MillPin[] = MILL_RECIPES.flatMap((recipe): MillPin[] =>
-  recipe === 'grass' || recipe === 'truffle' ? [{ recipe, variety: 'base' }] : VARIETIES[recipe].map(variety => ({ recipe, variety })),
+  recipe === 'grass' || recipe === 'truffle' ? [{ recipe, named: false }] : namedOptions(recipe).map(named => ({ recipe, named })),
 )
 
 function millFace(pin: MillPin): Face {
   if (pin.recipe === 'grass') return { kind: 'grass', count: 1 }
   if (pin.recipe === 'truffle') return { kind: 'truffle', count: 1 }
-  return fruitFace(pin.recipe, pin.variety)
+  return fruitFace(pin.recipe, pin.named)
 }
 
 function millRecipe(pin: MillPin): Recipe {
   const face = millFace(pin)
-  const out = millProduct(pin.recipe, pin.variety, 0)
+  const out = millProduct(pin.recipe, pin.named, 0)
   return {
     machine: 'mill',
     inputs: [{ kind: 'one', face, amount: units(millNeed(pin.recipe)) }],
@@ -184,12 +184,12 @@ function millRecipe(pin: MillPin): Recipe {
   }
 }
 
-function jamRecipe({ crop, variety }: Pin<JamCrop>): Recipe {
-  const sugar = jamSugar(crop, variety)
+function jamRecipe({ crop, named }: Pin<JamCrop>): Recipe {
+  const sugar = jamSugar(crop, named)
   return {
     machine: 'jam',
     inputs: [
-      { kind: 'one', face: fruitFace(crop, variety), amount: units(JAM_IN) },
+      { kind: 'one', face: fruitFace(crop, named), amount: units(JAM_IN) },
       ...(sugar === 0
         ? []
         : [
@@ -202,23 +202,23 @@ function jamRecipe({ crop, variety }: Pin<JamCrop>): Recipe {
     ],
     out: {
       kind: 'exact',
-      face: { kind: 'jam', crop, variety, quality: 0, count: 1, unitSale: jamSale(crop, variety, 0), infused: false },
+      face: { kind: 'jam', crop, named, quality: 0, count: 1, unitSale: jamSale(crop, named, 0), infused: false },
       amount: units(1),
     },
     duration: { kind: 'work', seconds: JAM_SECONDS },
   }
 }
 
-function spiritFace(spirit: SpiritKind, variety: VarietyId): Extract<Item, { kind: 'spirit' }> {
-  return { kind: 'spirit', spirit, variety, quality: 0, count: 1, unitSale: bakeSpiritSale(spirit, variety, 0), infused: false }
+function spiritFace(spirit: SpiritKind, named: boolean): Extract<Item, { kind: 'spirit' }> {
+  return { kind: 'spirit', spirit, named, quality: 0, count: 1, unitSale: bakeSpiritSale(spirit, named, 0), infused: false }
 }
 
-function stillRecipe({ crop, variety }: Pin<StillCrop>): Recipe {
-  const spirit = spiritKind([{ crop, variety, count: STILL_CAP }])
+function stillRecipe({ crop, named }: Pin<StillCrop>): Recipe {
+  const spirit = spiritKind([{ crop, named, count: STILL_CAP }])
   return {
     machine: 'still',
-    inputs: [{ kind: 'one', face: fruitFace(crop, variety), amount: units(STILL_CAP) }, WATER],
-    out: { kind: 'exact', face: spiritFace(spirit, variety), amount: units(1) },
+    inputs: [{ kind: 'one', face: fruitFace(crop, named), amount: units(STILL_CAP) }, WATER],
+    out: { kind: 'exact', face: spiritFace(spirit, named), amount: units(1) },
     duration: { kind: 'fixed', seconds: STILL_SECONDS },
   }
 }
@@ -226,23 +226,23 @@ function stillRecipe({ crop, variety }: Pin<StillCrop>): Recipe {
 const MIXED_STILL: Recipe = {
   machine: 'still',
   inputs: [{ kind: 'any', faces: STILL_CROPS.map(baseFruit), amount: units(STILL_CAP) }, WATER],
-  out: { kind: 'exact', face: spiritFace('mixed', 'base'), amount: units(1) },
+  out: { kind: 'exact', face: spiritFace('mixed', false), amount: units(1) },
   duration: { kind: 'fixed', seconds: STILL_SECONDS },
 }
 
-function barrelRecipe({ crop, variety }: Pin<BarrelCrop>): Recipe {
+function barrelRecipe({ crop, named }: Pin<BarrelCrop>): Recipe {
   return {
     machine: 'barrel',
-    inputs: [{ kind: 'one', face: fruitFace(crop, variety), amount: units(barrelNeed(crop)) }],
+    inputs: [{ kind: 'one', face: fruitFace(crop, named), amount: units(barrelNeed(crop)) }],
     out: {
       kind: 'exact',
       face: {
         kind: 'cask',
         cask: CASK_OF[crop],
-        variety,
+        named,
         quality: 0,
         count: 1,
-        unitSale: bakeCaskSale(CASK_OF[crop], variety, 0, BARREL_MATURE),
+        unitSale: bakeCaskSale(CASK_OF[crop], named, 0, BARREL_MATURE),
         infused: false,
       },
       amount: units(1),
@@ -251,25 +251,19 @@ function barrelRecipe({ crop, variety }: Pin<BarrelCrop>): Recipe {
   }
 }
 
-export const GRIND_PINS: readonly Pin<GrownCrop>[] = [...PLANT_CROPS, ...TREE_IDS].flatMap(crop =>
-  VARIETIES[crop].map(variety => ({ crop, variety })),
-)
+export const GRIND_PINS: readonly Pin<GrownCrop>[] = pins([...PLANT_CROPS, ...TREE_IDS])
 
-export const GRIND_VARIANT_PINS: readonly Pin<GrownCrop>[] = GRIND_PINS.filter(
-  p => isAnnualId(p.crop) && tierOf(p.variety) === 'variant',
-)
+export const GRIND_NAMED_PINS: readonly Pin<GrownCrop>[] = GRIND_PINS.filter(p => isAnnualId(p.crop) && p.named)
 
-export const GRIND_PLAIN_PINS: readonly Pin<GrownCrop>[] = GRIND_PINS.filter(
-  p => !(isAnnualId(p.crop) && tierOf(p.variety) === 'variant'),
-)
+export const GRIND_PLAIN_PINS: readonly Pin<GrownCrop>[] = GRIND_PINS.filter(p => !(isAnnualId(p.crop) && p.named))
 
 function grindRow(pins: readonly Pin<GrownCrop>[]): Recipe {
   return {
     machine: 'grinder',
-    inputs: [{ kind: 'any', faces: pins.map(p => fruitFace(p.crop, p.variety)), amount: units(1) }],
+    inputs: [{ kind: 'any', faces: pins.map(p => fruitFace(p.crop, p.named)), amount: units(1) }],
     out: {
       kind: 'range',
-      faces: pins.map(p => grindProduct({ crop: p.crop, variety: p.variety, quality: 0 }, 1)),
+      faces: pins.map(p => grindProduct({ crop: p.crop, named: p.named, quality: 0 }, 1)),
       min: GRIND_MIN,
       max: GRIND_MAX,
     },
@@ -278,7 +272,7 @@ function grindRow(pins: readonly Pin<GrownCrop>[]): Recipe {
 }
 
 const GRINDER = grindRow(GRIND_PLAIN_PINS)
-const GRINDER_VARIANT = grindRow(GRIND_VARIANT_PINS)
+const GRINDER_NAMED = grindRow(GRIND_NAMED_PINS)
 
 const COMPOST_OUT: Yield = {
   kind: 'exact',
@@ -299,18 +293,16 @@ const COMPOST_FRUIT: Recipe = {
   duration: { kind: 'fixed', seconds: COMPOST_SECONDS },
 }
 
-const COMPOST_GREEN: Recipe = {
+const COMPOST_WEED: Recipe = {
   machine: 'compost-box',
-  inputs: [
-    {
-      kind: 'any',
-      faces: [
-        { kind: 'weed', count: 1 },
-        { kind: 'grass', count: 1 },
-      ],
-      amount: units(COMPOST_NEED / COMPOST_VALUE.weed),
-    },
-  ],
+  inputs: [{ kind: 'one', face: { kind: 'weed', count: 1 }, amount: units(COMPOST_NEED / COMPOST_VALUE.weed) }],
+  out: COMPOST_OUT,
+  duration: { kind: 'fixed', seconds: COMPOST_SECONDS },
+}
+
+const COMPOST_GRASS: Recipe = {
+  machine: 'compost-box',
+  inputs: [{ kind: 'one', face: { kind: 'grass', count: 1 }, amount: units(COMPOST_NEED / COMPOST_VALUE.grass) }],
   out: COMPOST_OUT,
   duration: { kind: 'fixed', seconds: COMPOST_SECONDS },
 }
@@ -353,6 +345,33 @@ const COMPOST_ASH: Recipe = {
   duration: { kind: 'fixed', seconds: COMPOST_SECONDS },
 }
 
+const COMPOST_WOOD: Recipe = {
+  machine: 'compost-box',
+  inputs: [{ kind: 'one', face: { kind: 'wood', count: 1 }, amount: units(COMPOST_NEED / COMPOST_VALUE.wood) }],
+  out: COMPOST_OUT,
+  duration: { kind: 'fixed', seconds: COMPOST_SECONDS },
+}
+
+const COMPOST_SEEDS: Recipe = {
+  machine: 'compost-box',
+  inputs: [{ kind: 'any', faces: ANNUAL_IDS.map(crop => seedFace(crop, false)), amount: units(COMPOST_NEED / COMPOST_VALUE.seeds) }],
+  out: COMPOST_OUT,
+  duration: { kind: 'fixed', seconds: COMPOST_SECONDS },
+}
+
+const COMPOST_DEAD: Recipe = {
+  machine: 'compost-box',
+  inputs: [
+    {
+      kind: 'any',
+      faces: CROP_CLASSES.map(cls => ({ kind: 'dead' as const, cls, count: 1 })),
+      amount: units(COMPOST_NEED / COMPOST_VALUE.dead),
+    },
+  ],
+  out: COMPOST_OUT,
+  duration: { kind: 'fixed', seconds: COMPOST_SECONDS },
+}
+
 const FURNACE_OUT: Yield = {
   kind: 'exact',
   face: { kind: 'ash', count: FURNACE_ASH },
@@ -366,12 +385,12 @@ const FURNACE_GREEN: Recipe = {
       kind: 'any',
       faces: [
         ...CROP_CLASSES.map(cls => ({ kind: 'rotten' as const, cls, count: 1, createdAt: 0 })),
-        ...ANNUAL_IDS.map(c => seedFace(c, 'base')),
-        ...TREE_IDS.map(t => ({ kind: 'tree-seed' as const, tree: t, variety: 'base' as const, quality: 0 })),
+        ...ANNUAL_IDS.map(c => seedFace(c, false)),
+        ...TREE_IDS.map(t => ({ kind: 'tree-seed' as const, tree: t, named: false, quality: 0 })),
         { kind: 'weed', count: 1 },
         { kind: 'grass', count: 1 },
         ...CROP_CLASSES.map(cls => ({ kind: 'dead' as const, cls, count: 1 })),
-        ...[...PLANT_CROPS, ...TREE_IDS].map(c => ({ kind: 'graft' as const, crop: c, variety: 'base' as const, quality: 0, count: 1 })),
+        ...[...PLANT_CROPS, ...TREE_IDS].map(c => ({ kind: 'graft' as const, crop: c, named: false, quality: 0, count: 1 })),
         { kind: 'fly-agaric', count: 1 },
         { kind: 'truffle', count: 1 },
       ],
@@ -420,7 +439,7 @@ const FURNACE_SPIRIT: Recipe = {
   inputs: [
     {
       kind: 'any',
-      faces: SPIRIT_KINDS.map(k => spiritFace(k, 'base')),
+      faces: SPIRIT_KINDS.map(k => spiritFace(k, false)),
       amount: units(FURNACE_NEED / FURNACE_VALUE.spirit),
     },
   ],
@@ -464,10 +483,10 @@ function infuserJam(): Recipe {
         faces: JAM_PINS.map(p => ({
           kind: 'jam' as const,
           crop: p.crop,
-          variety: p.variety,
+          named: p.named,
           quality: 0,
           count: 1,
-          unitSale: jamSale(p.crop, p.variety, 0),
+          unitSale: jamSale(p.crop, p.named, 0),
           infused: false,
         })),
         amount: units(INFUSE_IN),
@@ -479,10 +498,10 @@ function infuserJam(): Recipe {
       face: {
         kind: 'jam',
         crop: JAM_PINS[0].crop,
-        variety: JAM_PINS[0].variety,
+        named: JAM_PINS[0].named,
         quality: 0,
         count: 1,
-        unitSale: jamSale(JAM_PINS[0].crop, JAM_PINS[0].variety, 0),
+        unitSale: jamSale(JAM_PINS[0].crop, JAM_PINS[0].named, 0),
         infused: true,
       },
       amount: units(1),
@@ -492,7 +511,7 @@ function infuserJam(): Recipe {
 }
 
 function infuserSpirit(): Recipe {
-  const faces = [...STILL_PINS.map(p => spiritFace(spiritKind([{ crop: p.crop, variety: p.variety, count: STILL_CAP }]), p.variety)), spiritFace('mixed', 'base')]
+  const faces = [...STILL_PINS.map(p => spiritFace(spiritKind([{ crop: p.crop, named: p.named, count: STILL_CAP }]), p.named)), spiritFace('mixed', false)]
   return {
     machine: 'infuser',
     inputs: [{ kind: 'any', faces, amount: units(INFUSE_IN) }, reagentFor('spirit')],
@@ -505,10 +524,10 @@ function infuserCask(): Recipe {
   const faces = BARREL_PINS.map(p => ({
     kind: 'cask' as const,
     cask: CASK_OF[p.crop],
-    variety: p.variety,
+    named: p.named,
     quality: 0,
     count: 1,
-    unitSale: bakeCaskSale(CASK_OF[p.crop], p.variety, 0, BARREL_MATURE),
+    unitSale: bakeCaskSale(CASK_OF[p.crop], p.named, 0, BARREL_MATURE),
     infused: false,
   }))
   return {
@@ -590,10 +609,10 @@ function caskBase(crop: BarrelCrop): Face {
   return {
     kind: 'cask',
     cask: CASK_OF[crop],
-    variety: 'base',
+    named: false,
     quality: 0,
     count: 1,
-    unitSale: bakeCaskSale(CASK_OF[crop], 'base', 0, BARREL_MATURE),
+    unitSale: bakeCaskSale(CASK_OF[crop], false, 0, BARREL_MATURE),
     infused: false,
   }
 }
@@ -601,8 +620,8 @@ function caskBase(crop: BarrelCrop): Face {
 const FUEL_FACES: readonly Face[] = [
   { kind: 'wood', count: 1 },
   { kind: 'oil', quality: 0, count: 1, unitSale: 0, infused: false },
-  fruitFace('sugar-cane', 'base'),
-  ...SPIRIT_KINDS.map(k => spiritFace(k, 'base')),
+  fruitFace('sugar-cane', false),
+  ...SPIRIT_KINDS.map(k => spiritFace(k, false)),
   ...BARREL_CROPS.map(caskBase),
 ]
 
@@ -653,10 +672,8 @@ function yieldFace(y: Yield): Face {
   return y.kind === 'exact' ? y.face : y.faces[0]
 }
 
-function outGroup(face: Face): string {
-  if (face.kind === 'cask') return caskGroup(face.variety)
-  if (face.kind === 'fruit' || face.kind === 'seeds' || face.kind === 'graft') return tierOf(face.variety)
-  return ''
+function outGroup(face: Face): boolean {
+  return (face.kind === 'cask' || face.kind === 'fruit' || face.kind === 'seeds' || face.kind === 'graft') && face.named
 }
 
 export function sameProduct(a: Recipe, b: Recipe): boolean {
@@ -704,22 +721,32 @@ export function recipesOf(m: MachineId): readonly Recipe[] {
   if (m === 'jam') return JAM_LIST
   if (m === 'still') return STILL_LIST
   if (m === 'barrel') return BARREL_LIST
-  if (m === 'grinder') return [GRINDER, GRINDER_VARIANT]
+  if (m === 'grinder') return [GRINDER, GRINDER_NAMED]
   if (m === 'furnace') return FURNACE_ROWS
   if (m === 'infuser') return INFUSER_ROWS
   if (m === 'refuel') return REFUEL_ROWS
-  return [COMPOST_FRUIT, COMPOST_GREEN, COMPOST_ROTTEN, COMPOST_MUSHROOM, COMPOST_ASH]
+  return [
+    COMPOST_FRUIT,
+    COMPOST_WEED,
+    COMPOST_GRASS,
+    COMPOST_ROTTEN,
+    COMPOST_MUSHROOM,
+    COMPOST_ASH,
+    COMPOST_WOOD,
+    COMPOST_SEEDS,
+    COMPOST_DEAD,
+  ]
 }
 
 function sameIdentity(a: Face, b: Face): boolean {
-  if (a.kind === 'fruit' && b.kind === 'fruit') return a.crop === b.crop && a.variety === b.variety
-  if (a.kind === 'jam' && b.kind === 'jam') return a.crop === b.crop && a.variety === b.variety && a.infused === b.infused
-  if (a.kind === 'seeds' && b.kind === 'seeds') return a.crop === b.crop && a.variety === b.variety
-  if (a.kind === 'graft' && b.kind === 'graft') return a.crop === b.crop && a.variety === b.variety
+  if (a.kind === 'fruit' && b.kind === 'fruit') return a.crop === b.crop && a.named === b.named
+  if (a.kind === 'jam' && b.kind === 'jam') return a.crop === b.crop && a.named === b.named && a.infused === b.infused
+  if (a.kind === 'seeds' && b.kind === 'seeds') return a.crop === b.crop && a.named === b.named
+  if (a.kind === 'graft' && b.kind === 'graft') return a.crop === b.crop && a.named === b.named
   if (a.kind === 'spirit' && b.kind === 'spirit') {
-    return a.spirit === b.spirit && (a.spirit === 'mixed' || a.variety === b.variety) && a.infused === b.infused
+    return a.spirit === b.spirit && (a.spirit === 'mixed' || a.named === b.named) && a.infused === b.infused
   }
-  if (a.kind === 'cask' && b.kind === 'cask') return a.cask === b.cask && a.variety === b.variety && a.infused === b.infused
+  if (a.kind === 'cask' && b.kind === 'cask') return a.cask === b.cask && a.named === b.named && a.infused === b.infused
   if (a.kind === 'oil' && b.kind === 'oil') return a.infused === b.infused
   if (a.kind === 'extract' && b.kind === 'extract') return a.infused === b.infused
   return a.kind === b.kind
@@ -766,7 +793,7 @@ function stage(recipe: Recipe, progress: number, mul: number, haste: number): Cr
 
 function millCraft(c: Mill, mul: number, haste: number): Craft {
   if (c.recipe === 'none') return { kind: 'idle', machine: 'mill' }
-  const recipe = MILL_ROWS[MILL_PINS.findIndex(p => p.recipe === c.recipe && p.variety === c.variety)]
+  const recipe = MILL_ROWS[MILL_PINS.findIndex(p => p.recipe === c.recipe && p.named === c.named)]
   if (c.inn === 1) return { kind: 'paused', recipe }
   if (millWorking(c)) return stage(recipe, c.progress, mul, haste)
   return { kind: 'filling', recipe, at: 0, have: c.units, need: millNeed(c.recipe) }
@@ -774,17 +801,17 @@ function millCraft(c: Mill, mul: number, haste: number): Craft {
 
 function jamCraft(c: JamMachine, mul: number, haste: number): Craft {
   if (c.crop === 'none') return { kind: 'idle', machine: 'jam' }
-  const recipe = JAM_ROWS[JAM_PINS.findIndex(p => p.crop === c.crop && p.variety === c.variety)]
+  const recipe = JAM_ROWS[JAM_PINS.findIndex(p => p.crop === c.crop && p.named === c.named)]
   if (c.inn === 1) return { kind: 'paused', recipe }
   if (jamWorking(c)) return stage(recipe, c.progress, mul, haste)
   if (c.fruit < JAM_IN) return { kind: 'filling', recipe, at: 0, have: c.fruit, need: JAM_IN }
-  return { kind: 'filling', recipe, at: 1, have: c.sugar, need: jamSugar(c.crop, c.variety) }
+  return { kind: 'filling', recipe, at: 1, have: c.sugar, need: jamSugar(c.crop, c.named) }
 }
 
 function stillRow(load: StillBatch): Recipe {
   if (load.kind === 'spray') return STILL_SPRAY
   if (spiritKind(load.feed) === 'mixed') return MIXED_STILL
-  return STILL_ROWS[STILL_PINS.findIndex(p => p.crop === load.feed[0].crop && p.variety === load.feed[0].variety)]
+  return STILL_ROWS[STILL_PINS.findIndex(p => p.crop === load.feed[0].crop && p.named === load.feed[0].named)]
 }
 
 function stillCraft(c: PotStill, mul: number, haste: number): Craft {
@@ -799,8 +826,8 @@ function stillCraft(c: PotStill, mul: number, haste: number): Craft {
 
 function barrelCraft(c: Barrel): Craft {
   if (c.crop === 'none') return { kind: 'idle', machine: 'barrel' }
-  const variety = feedVariety(c.feed)
-  const recipe = BARREL_ROWS[BARREL_PINS.findIndex(p => p.crop === c.crop && p.variety === variety)]
+  const named = feedNamed(c.feed)
+  const recipe = BARREL_ROWS[BARREL_PINS.findIndex(p => p.crop === c.crop && p.named === named)]
   const n = feedUnits(c.feed)
   const need = barrelNeed(c.crop)
   if (n < need) return { kind: 'filling', recipe, at: 0, have: n, need }
@@ -812,7 +839,7 @@ function grinderCraft(c: Grinder, mul: number, haste: number): Craft {
   if (c.crop === 'none') return { kind: 'idle', machine: 'grinder' }
   const recipe: Recipe = {
     ...GRINDER,
-    inputs: [{ kind: 'one', face: fruitFace(c.crop, c.variety), amount: units(1) }],
+    inputs: [{ kind: 'one', face: fruitFace(c.crop, c.named), amount: units(1) }],
     out: {
       kind: 'range',
       faces: [grindProduct(c, 1)],
@@ -848,7 +875,7 @@ function infuserGoodFace(c: Infuser): InfusedItem {
     return {
       kind: 'jam',
       crop: lock.crop,
-      variety: lock.variety,
+      named: lock.named,
       quality: c.quality,
       count: 1,
       unitSale: c.unitSale,
@@ -859,7 +886,7 @@ function infuserGoodFace(c: Infuser): InfusedItem {
     return {
       kind: 'cask',
       cask: lock.cask,
-      variety: lock.variety,
+      named: lock.named,
       quality: c.quality,
       count: 1,
       unitSale: c.unitSale,
@@ -869,12 +896,12 @@ function infuserGoodFace(c: Infuser): InfusedItem {
   if (lock.kind === 'oil') return { kind: 'oil', quality: c.quality, count: 1, unitSale: c.unitSale, infused: false }
   if (lock.kind === 'extract') return { kind: 'extract', liters: EXTRACT_BAG_LITERS, capacityLiters: EXTRACT_BAG_LITERS, infused: false }
   if (lock.spirit === 'mixed') {
-    return { kind: 'spirit', spirit: 'mixed', variety: 'base', quality: c.quality, count: 1, unitSale: c.unitSale, infused: false }
+    return { kind: 'spirit', spirit: 'mixed', named: false, quality: c.quality, count: 1, unitSale: c.unitSale, infused: false }
   }
   return {
     kind: 'spirit',
     spirit: lock.spirit,
-    variety: lock.variety,
+    named: lock.named,
     quality: c.quality,
     count: 1,
     unitSale: c.unitSale,

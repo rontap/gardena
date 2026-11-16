@@ -12,11 +12,11 @@ A crop grown to make [[items/produce/sugar]]. Its fruit sells for little at the 
 
 ## Varieties
 
-| | Plain | Named | Heirloom |
-|---|---|---|---|
-| name | Sugar cane | — | — |
-| purpose | — | — | — |
-| placement need | — | — | — |
+| | Plain | Named |
+|---|---|---|
+| name | Sugar cane | — |
+| purpose | — | — |
+| placement need | — | — |
 
 ## Growing
 
@@ -24,7 +24,11 @@ Fields of `CROPS['sugar-cane']`: `growSeconds`, `waterUsePerSec`, `waterToleranc
 
 ## Selling
 
-Fruit at the Market for `CROPS['sugar-cane'].sale` × `freshMul(freshness)` × `qualityMul(quality)` × `purposeMul(variety, 'produce')` × the `saleswoman` skill × the `heirloom` skill for an Heirloom variety, then the price drop ([[features/market]]).
+Fruit at the Market for `CROPS['sugar-cane'].sale` × `freshMul(freshness)` × `qualityMul(quality)` × `purposeMul(crop, named, 'produce')` × the `saleswoman` skill, then the price drop ([[features/market]]).
+
+## Affected by
+
+- `tropical-expert` skill ([[features/family]]).
 
 ## Art
 

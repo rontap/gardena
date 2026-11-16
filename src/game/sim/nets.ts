@@ -192,7 +192,7 @@ export function rebuildWired(world: World): void {
 export function tileRate(world: World, s: Sprinkler): number {
   if (s.tune.kind === 'rate') return s.tune.day / DAY_SECONDS
   if (s.tune.kind === 'flat') return SPRINKLER_TILE_RATE
-  return statsOf(s.tune.crop, 'base', 0, world.modifiers).waterUsePerSec
+  return statsOf(s.tune.crop, false, 0, world.modifiers).waterUsePerSec
 }
 
 /** What the head is set to pour per tile, in litres a day, whichever `Tune` it carries. */

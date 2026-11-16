@@ -26,6 +26,7 @@ On a new game no weed sprouts at first: `ramped` increases the chance linearly f
 | shovel | `WEED_DUG` (−0.3) |
 | Infused Extract poured on the growing plant | `WEED_DUG`, only when the chance is higher ([[items/produce/extract]]) |
 | Weed spray, by hand or from the Sprayer | `WEED_SPRAYED` (−1) |
+| a growing crop with `weedDropPerDay` above 0 | falls by `weedDropPerDay` a day, not below `WEED_SPRAYED` ([[features/plants]]) |
 | a side neighbour weed reaches full growth | +0.05, once per weed |
 
 Below `WEED_CHANCE`, the chance rises by 0.15 per day until it is back at `WEED_CHANCE`, on every tilled plot except a growing one (`recovers`). Above it, from neighbour weeds, it stays until pulled, dug or sprayed.
@@ -62,7 +63,7 @@ Sown grass (turf) grows on a tilled plot from Grass seeds, uses `GRASS_WATER_PER
 ## Screen
 
 - Hover a weed: **Weed**, with Growth, water and fertilizer bars.
-- Hover an empty plot: a **Weed resistance** bar, (1 − `weedChance`) ÷ 2, red under 50%.
+- Hover an empty plot, or a growing plot of a crop with `weedDropPerDay` above 0: a **Weed resistance** bar, (1 − `weedChance`) ÷ 2, red under 50%.
 - Prompts: **Pick up**, **Dig weed**, **Spray**.
 - Command Center: one red **Weed infestation** row for the whole farm; hovering it outlines every weed.
 - Weather descriptions say weeds grow on Clear, faster on Rain, and stay down on Dry.
@@ -92,6 +93,7 @@ Weed cells (look, growth, full-grown day) and `Soil.weedChance` are saved. The d
 | `weeds.spray` | spray sets −1 and clears a standing weed | `plants.test.ts` |
 | `weeds.pull` | pulling drops a Pulled weed and sets 0; a shovel drops nothing and sets −0.3 | `plants.test.ts` |
 | `weeds.sprayer` | the Sprayer with Weed spray sprays a weed or a tilled plot at 0 or above for 1 L; a plot below 0 with no weed is passed over | `vehicle.test.ts` |
+| `weeds.crop-drop` | a growing crop with `weedDropPerDay` lowers the plot's chance while it grows; see `plants.weed-drop` ([[features/plants]]) | `plants.test.ts` |
 | `weeds.infused` | Infused Extract on a growing plant lowers the plot's chance to `WEED_DUG` and never raises it; plain Extract leaves it | `extract.test.ts` |
 | `weeds.gone` | a full-grown weed turns to grass `WEED_GONE_DAYS` day changes later; a younger one survives | `weeds.test.ts` |
 | `weeds.ramp` | weed and grass chance ramp up over the first day | `world.test.ts` |

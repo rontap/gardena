@@ -48,7 +48,7 @@ The words the game shows the player, and the words `docs-next` prose uses. Code 
 | drowning | Overwatered | red, too much water; **{Crop} is overwatered** |
 | starving for fertilizer, starve | No fertilizer | red; **{Crop} has no fertilizer** |
 | needs fertilizer | Needs fertilizer | orange |
-| grade, rarity, Common / Uncommon / Rare, of fruit, seeds or trees | Quality (the percentage); Plain / Named / Heirloom (the variety tier) | **Quality 72%**; **Tomato (San Marzano) · Heirloom** |
+| grade, rarity, Common / Uncommon / Rare, of fruit, seeds or trees | Quality (the percentage); Plain / Named (the variety) | **Quality 72%**; **Tomato (San Marzano) · Named** |
 | bone meal, boost, fertilizer (for Extract) | Extract; speeds up growth | **Pour extract** |
 | spawn, forage (of a mushroom) | comes up; Pick up | "Mushrooms come up around trees after rain." |
 | Basic (variety tier) | Plain | |
@@ -80,7 +80,7 @@ Common, Uncommon and Rare name a burrow's rarity, and only that ([[features/burr
 | yield (machine) | makes | "{need} units burn into {ash} Ash." |
 | feedstock, load | input | |
 | "A chest to the west feeds it" | Items in a chest on its left are put in automatically | |
-| "The {tier} side is full" | The {Plain / Named / Heirloom} output is full | Sorter |
+| "The {tier} side is full" | The {Plain / Named} output is full | Sorter |
 | port | signal input / signal output | sensors |
 | pad | loading spot | vehicles |
 
@@ -121,4 +121,4 @@ Common, Uncommon and Rare name a burrow's rarity, and only that ([[features/burr
 
 ### Words that stay
 
-These are plain and already right: plot, tile, Tend, Harvest, Dig, Chop, Sow, Plant, Fill, Spray, Drop off, Sacrifice, Rotten, Happiness, Freshness, Quality, Plain, Named, Heirloom, water network, signal, wire, route, stored, parked.
+These are plain and already right: plot, tile, Tend, Harvest, Dig, Chop, Sow, Plant, Fill, Spray, Drop off, Sacrifice, Rotten, Happiness, Freshness, Quality, Plain, Named, water network, signal, wire, route, stored, parked.

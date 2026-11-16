@@ -12,8 +12,8 @@ type Snap = {
   prizeSlots: number
   prizeFreezers: number
   fert: number
-  postbox: { kind: string; tree?: string; variety?: string; crop?: string; count?: number; id?: string }[]
-  silo: { crop: string; variety: string; count: number }[]
+  postbox: { kind: string; tree?: string; named?: boolean; crop?: string; count?: number; id?: string }[]
+  silo: { crop: string; named: boolean; count: number }[]
 }
 
 test('Contracts prize: accept, complete, goods paid', async ({ page }) => {
@@ -81,9 +81,9 @@ async function snap(page: Parameters<typeof gotoPlay>[0]): Promise<Snap & { acti
           prizeFreezers: number
           contracts: { active: unknown[] }
           postbox: {
-            slots: { kind: string; item?: { kind: string; tree?: string; variety?: string; crop?: string; count?: number; id?: string } }[]
+            slots: { kind: string; item?: { kind: string; tree?: string; named?: boolean; crop?: string; count?: number; id?: string } }[]
           }
-          silo: { seeds: { crop: string; variety: string; count: number }[] }
+          silo: { seeds: { crop: string; named: boolean; count: number }[] }
           additives: { litersOf: (id: string) => number }
         }
       }
@@ -97,7 +97,7 @@ async function snap(page: Parameters<typeof gotoPlay>[0]): Promise<Snap & { acti
       fert: w.additives.litersOf('fertilizer'),
       active: w.contracts.active.length,
       postbox: w.postbox.slots.flatMap(s => (s.item === undefined ? [] : [s.item])),
-      silo: w.silo.seeds.map(s => ({ crop: s.crop, variety: s.variety, count: s.count })),
+      silo: w.silo.seeds.map(s => ({ crop: s.crop, named: s.named, count: s.count })),
     }
   })
 }
@@ -105,13 +105,13 @@ async function snap(page: Parameters<typeof gotoPlay>[0]): Promise<Snap & { acti
 function paid(before: Snap, after: Snap, prize: Prize): void {
   expect(after.money).toBe(before.money)
   if (prize.kind === 'tree-seed') {
-    const hit = after.postbox.find(d => d.kind === 'tree-seed' && d.tree === prize.tree && d.variety === prize.variety)
-    if (hit === undefined) throw new Error('tree-seed')
+    const hits = after.postbox.filter(d => d.kind === 'tree-seed' && d.tree === prize.tree && d.named === prize.named)
+    expect(hits).toHaveLength(prize.count)
     return
   }
   if (prize.kind === 'seeds') {
-    const had = before.silo.find(s => s.crop === prize.crop && s.variety === prize.variety)
-    const st = after.silo.find(s => s.crop === prize.crop && s.variety === prize.variety)
+    const had = before.silo.find(s => s.crop === prize.crop && s.named === prize.named)
+    const st = after.silo.find(s => s.crop === prize.crop && s.named === prize.named)
     if (st === undefined) throw new Error('seeds')
     expect(st.count).toBe((had === undefined ? 0 : had.count) + prize.count)
     return

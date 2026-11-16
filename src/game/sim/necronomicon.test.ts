@@ -54,7 +54,7 @@ const AT = { col: 10, row: 12 }
 type Fruit = Extract<Item, { kind: 'fruit' }>
 
 function fruit(crop: 'carrot' | 'potato' | 'wheat' | 'tomato' | 'raspberry' | 'grape' | 'apple', count: number): Fruit {
-  return { kind: 'fruit', crop, variety: 'base', quality: 0.5, count, unitSale: 1, freshness: 1, cut: false }
+  return { kind: 'fruit', crop, named: false, quality: 0.5, count, unitSale: 1, freshness: 1, cut: false }
 }
 
 function farm(): { w: World; book: Necronomicon } {
@@ -207,7 +207,7 @@ describe('necronomicon.pages', () => {
 
   test('An item goes to the first page in `PAGE_IDS` order that is open, not closed and still wants it; a page that is not open takes nothing, by hand or from the chest.', () => {
     const { w, book } = farm()
-    const palinka: Item = { kind: 'spirit', spirit: 'brandy', variety: 'klosterneuburger', quality: 0, count: 2, unitSale: 1, infused: false }
+    const palinka: Item = { kind: 'spirit', spirit: 'brandy', named: true, quality: 0, count: 2, unitSale: 1, infused: false }
     expect(openClaim(w, book, palinka)).toBeUndefined()
     expect(openClaim(w, book, { kind: 'ash', count: 5 })).toBeUndefined()
     book.done.push('crop', 'early-fruit')
@@ -266,9 +266,9 @@ describe('necronomicon.pages', () => {
 
   test('The `jam` page takes any jam, infused too, up to `NECRO_JAM`; the `alcohol` page takes any spirit or cask up to `NECRO_ALCOHOL`.', () => {
     const { book } = farm()
-    const jam: Item = { kind: 'jam', crop: 'cherry', variety: 'base', quality: 0, count: 20, unitSale: 1, infused: true }
-    const cider: Item = { kind: 'cask', cask: 'cider', variety: 'base', quality: 0, count: 4, unitSale: 1, infused: false }
-    const vodka: Item = { kind: 'spirit', spirit: 'vodka', variety: 'base', quality: 0, count: 12, unitSale: 1, infused: false }
+    const jam: Item = { kind: 'jam', crop: 'cherry', named: false, quality: 0, count: 20, unitSale: 1, infused: true }
+    const cider: Item = { kind: 'cask', cask: 'cider', named: false, quality: 0, count: 4, unitSale: 1, infused: false }
+    const vodka: Item = { kind: 'spirit', spirit: 'vodka', named: false, quality: 0, count: 12, unitSale: 1, infused: false }
     expect(pageClaim(book, jam, 'jam')).toEqual({ page: 'jam', n: NECRO_JAM })
     expect(pageClaim(book, cider, 'jam')).toBeUndefined()
     expect(pageClaim(book, cider, 'alcohol')).toEqual({ page: 'alcohol', n: 4 })
@@ -300,10 +300,10 @@ describe('necronomicon.pages', () => {
 
   test('The `supper` page takes one Barackpalinka, one Premium wine and one Bread, one of each and never a second. Any other spirit or cask is not supper.', () => {
     const { book } = farm()
-    const palinka: Item = { kind: 'spirit', spirit: 'brandy', variety: 'klosterneuburger', quality: 0, count: 2, unitSale: 1, infused: false }
-    const wine: Item = { kind: 'cask', cask: 'wine', variety: 'keknyelu', quality: 0, count: 1, unitSale: 1, infused: false }
+    const palinka: Item = { kind: 'spirit', spirit: 'brandy', named: true, quality: 0, count: 2, unitSale: 1, infused: false }
+    const wine: Item = { kind: 'cask', cask: 'wine', named: true, quality: 0, count: 1, unitSale: 1, infused: false }
     const bread: Item = { kind: 'bread', quality: 0, count: 4, unitSale: 1 }
-    const vodka: Item = { kind: 'spirit', spirit: 'vodka', variety: 'base', quality: 0, count: 1, unitSale: 1, infused: false }
+    const vodka: Item = { kind: 'spirit', spirit: 'vodka', named: false, quality: 0, count: 1, unitSale: 1, infused: false }
     expect(pageClaim(book, vodka, 'supper')).toBeUndefined()
     expect(pageClaim(book, palinka, 'supper')).toEqual({ page: 'supper', n: 1, good: 'palinka' })
     applyClaim(book, { page: 'supper', n: 1, good: 'palinka' }, 1)

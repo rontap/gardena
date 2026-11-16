@@ -24,12 +24,13 @@ import { cropVariety } from '../defs/crops.ts'
 import { caskName, heldText, MUSHROOM_NAME, skuLabel, type Gauge, type Hand } from './item.ts'
 import { corners, incident } from './pipe.ts'
 import type { Cell } from './plot.ts'
-import { barrelNeed, caskAgeMul, caskAgeTop, feedUnits, feedVariety, meanQuality } from './feature-machines/machine.ts'
+import { barrelNeed, caskAgeMul, caskAgeTop, feedNamed, feedUnits, meanQuality } from './feature-machines/machine.ts'
 import { BARREL_AGE, BARREL_MATURE, FURNACE_HASTE } from '../defs/items.ts'
 import { DAY_SECONDS } from './clock.ts'
 import { isSensor } from './sensor.ts'
 import { hiveLook } from './feature-bees/bees.ts'
 import { pageStates } from './feature-necronomicon/necronomicon.ts'
+import type { Stats } from './modifiers.ts'
 import { fertBand, waterBand, type Band, type Soil } from './soil.ts'
 import { CASK_OF, type TileId } from './ids.ts'
 import type { World } from './world.ts'
@@ -149,14 +150,14 @@ export function lookText(world: World, hit: PromptHit | undefined, plantStats: b
     lines.push(labeled(m.names_ground_grass(), m.prompt_rooting_pct({ n: Math.floor(cell.turf.maturity * 100) })))
   } else if (cell.kind === 'growing') {
     const st = cell.plant.stats(world.modifiers)
-    lines.push(m.prompt_growing_variety({ name: cropVariety(cell.plant.crop, cell.plant.variety) }))
+    lines.push(m.prompt_growing_variety({ name: cropVariety(cell.plant.crop, cell.plant.named) }))
     if (plantStats) {
       lines.push(m.prompt_happiness({ n: Math.floor(cell.plant.happiness * 100) }))
       lines.push(
         m.prompt_water_stat({
           stored: liters(cell.soil.water),
-          mid: liters(cell.soil.waterMid),
-          word: waterWord(cell.soil, st.waterTolerance),
+          mid: liters(cell.soil.mid(st.waterMidMul)),
+          word: waterWord(cell.soil, st),
         }),
       )
       lines.push(
@@ -167,7 +168,7 @@ export function lookText(world: World, hit: PromptHit | undefined, plantStats: b
       )
     }
   } else if (cell.kind === 'ripe') {
-    lines.push(m.prompt_ripe_variety({ name: cropVariety(cell.plant.crop, cell.plant.variety) }))
+    lines.push(m.prompt_ripe_variety({ name: cropVariety(cell.plant.crop, cell.plant.named) }))
   } else if (cell.kind === 'rotten') {
     lines.push(m.prompt_rotten({ name: cropLabel(cell.crop), soil: soilLine(cell.soil) }))
   } else if (isSensor(cell)) {
@@ -209,7 +210,7 @@ export function lookText(world: World, hit: PromptHit | undefined, plantStats: b
     const held: Hand = { kind: 'hold', item: drop.item }
     lines.push(
       drop.item.kind === 'fruit'
-        ? m.hud_line_count({ name: cropVariety(drop.item.crop, drop.item.variety), count: drop.item.count })
+        ? m.hud_line_count({ name: cropVariety(drop.item.crop, drop.item.named), count: drop.item.count })
         : heldText(held, world.modifiers),
     )
   }
@@ -230,16 +231,16 @@ function barrelLine(c: Barrel, brewer: boolean): string {
   const need = barrelNeed(c.crop)
   const n = feedUnits(c.feed)
   if (n < need) {
-    return labeled(name, m.prompt_n_cap_crop({ n, cap: need, crop: cropVariety(c.crop, c.feed[0]?.variety ?? 'base') }))
+    return labeled(name, m.prompt_n_cap_crop({ n, cap: need, crop: cropVariety(c.crop, feedNamed(c.feed)) }))
   }
   if (c.age < BARREL_MATURE) return labeled(name, m.prompt_maturing_pct({ n: Math.floor((c.age / BARREL_MATURE) * 100) }))
-  if (!brewer) return labeled(name, m.prompt_collect({ name: caskName(CASK_OF[c.crop], feedVariety(c.feed)).toLowerCase() }))
+  if (!brewer) return labeled(name, m.prompt_collect({ name: caskName(CASK_OF[c.crop], feedNamed(c.feed)).toLowerCase() }))
   const quality = meanQuality(c.feed)
   const mul = caskAgeMul(c.age, quality)
   const line = labeled(name, m.prompt_aging_sells({ n: Math.floor(c.age / DAY_SECONDS), mul: Math.visualRound(mul) }))
   const top = m.prompt_aging_max({
-    cask: caskName(CASK_OF[c.crop], feedVariety(c.feed)),
-    name: cropVariety(c.crop, feedVariety(c.feed)),
+    cask: caskName(CASK_OF[c.crop], feedNamed(c.feed)),
+    name: cropVariety(c.crop, feedNamed(c.feed)),
     days: Math.round(BARREL_AGE / DAY_SECONDS),
     mul: Math.visualRound(caskAgeTop(quality)),
   })
@@ -257,11 +258,12 @@ function liters(n: number): string {
   return m.prompt_liters({ n: Math.visualRound(n) })
 }
 
-function waterWord(soil: Soil, tol: number): string {
-  const band = waterBand(soil.water, tol, soil.waterMid)
+function waterWord(soil: Soil, st: Stats): string {
+  const band = waterBand(soil.water, st.waterTolerance, soil.mid(st.waterMidMul))
+  const wet = soil.drowning(st.waterMidMul)
   if (band === 'green') return m.prompt_water_happy()
-  if (band === 'orange') return soil.drowning ? m.prompt_water_too_wet() : m.prompt_water_thirsty()
-  return soil.drowning ? m.prompt_water_drowning() : m.prompt_water_wilting()
+  if (band === 'orange') return wet ? m.prompt_water_too_wet() : m.prompt_water_thirsty()
+  return wet ? m.prompt_water_drowning() : m.prompt_water_wilting()
 }
 
 function labeled(name: string, detail: string): string {

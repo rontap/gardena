@@ -2,7 +2,6 @@ import { m } from '../../paraglide/messages.js'
 import { useState, type ReactNode } from 'react'
 import { CROPS } from '../defs/crops.ts'
 import { SUGAR_MILL } from '../defs/items.ts'
-import type { VarietyId } from '../defs/varieties.ts'
 import { type JamCrop, type StallGoodId } from '../sim/ids.ts'
 import type { Item } from '../sim/item.ts'
 import { cutOf } from '../sim/feature-contracts/market.ts'
@@ -49,7 +48,7 @@ export function Market({ world, onClose }: { world: World; onClose: () => void }
       {demand.length === 0 ? (
         <div className="py-6 text-center text-sm text-ink/50">{m.market_demand_empty()}</div>
       ) : (
-        demand.map(chip => <DemandRow key={`${chip.good}:${chip.variety}`} chip={chip} onTip={setTip} />)
+        demand.map(chip => <DemandRow key={`${chip.good}:${chip.named}`} chip={chip} onTip={setTip} />)
       )}
     </Dock>
   )
@@ -88,7 +87,7 @@ function PriceCell({ shown, cap, sat }: { shown: number; cap: number; sat: numbe
 
 function DemandRow({ chip, onTip }: { chip: DemandChip; onTip: (tip: Tip) => void }) {
   const floor = m.market_floor({ n: chip.cap * 100, days: nd(chip.recoverDays) })
-  const name = stallGoodName(chip.good, chip.variety)
+  const name = stallGoodName(chip.good, chip.named)
   return (
     <div
       data-stall-box={chip.good}
@@ -101,7 +100,7 @@ function DemandRow({ chip, onTip }: { chip: DemandChip; onTip: (tip: Tip) => voi
           viewBox="0 0 24 24"
           aria-hidden="true"
           className="h-8 w-8 shrink-0"
-          dangerouslySetInnerHTML={{ __html: faceGfx(boxFace(chip.good, chip.variety, false, 1)) }}
+          dangerouslySetInnerHTML={{ __html: faceGfx(boxFace(chip.good, chip.named, false, 1)) }}
         />
         <span className="truncate text-sm font-semibold">{name}</span>
       </div>
@@ -131,19 +130,19 @@ function nd(days: number): string {
   return m.market_recover({ n: round1(days) })
 }
 
-function boxFace(id: StallGoodId, variety: VarietyId, infused: boolean, n: number): Item {
+function boxFace(id: StallGoodId, named: boolean, infused: boolean, n: number): Item {
   if (id === 'sugar') return { kind: 'sugar', liters: n, capacityLiters: n, unitSale: SUGAR_MILL, quality: 0 }
   if (id === 'vodka' || id === 'beer' || id === 'brandy' || id === 'mixed') {
-    return { kind: 'spirit', spirit: id, variety, quality: 0, count: n, unitSale: 1, infused }
+    return { kind: 'spirit', spirit: id, named, quality: 0, count: n, unitSale: 1, infused }
   }
-  if (id === 'wine' || id === 'cider') return { kind: 'cask', cask: id, variety, quality: 0, count: n, unitSale: 1, infused }
+  if (id === 'wine' || id === 'cider') return { kind: 'cask', cask: id, named, quality: 0, count: n, unitSale: 1, infused }
   if (id.startsWith('jam-')) {
     const crop = id.slice(4) as JamCrop
-    return { kind: 'jam', crop, variety, quality: 0, count: n, unitSale: 1, infused }
+    return { kind: 'jam', crop, named, quality: 0, count: n, unitSale: 1, infused }
   }
   if (id === 'flour' || id === 'bread') return { kind: id, quality: 0, count: n, unitSale: 1 }
   if (id === 'honey') return { kind: 'honey', count: n }
   if (id === 'oil') return { kind: 'oil', quality: 0, count: n, unitSale: 1, infused }
   if (!isCropStall(id)) throw new Error(`boxFace: ${id}`)
-  return { kind: 'fruit', crop: id, variety, quality: 0, count: n, unitSale: CROPS[id].sale, freshness: 1, cut: false }
+  return { kind: 'fruit', crop: id, named, quality: 0, count: n, unitSale: CROPS[id].sale, freshness: 1, cut: false }
 }

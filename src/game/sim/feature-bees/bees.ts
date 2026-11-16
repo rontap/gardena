@@ -13,8 +13,8 @@ export function hiveSquare(at: Coord, reach: number): Coord[] {
 }
 
 function kindOf(c: Cell): string | undefined {
-  if (c.kind === 'growing' || c.kind === 'ripe') return `${c.plant.crop}:${c.plant.variety}`
-  if (c.kind === 'tree' && c.juvenile >= 1 && !c.trunk) return `${c.species}:${c.variety}`
+  if (c.kind === 'growing' || c.kind === 'ripe') return `${c.plant.crop}:${c.plant.named}`
+  if (c.kind === 'tree' && c.juvenile >= 1 && !c.trunk) return `${c.species}:${c.named}`
   return undefined
 }
 

@@ -1,4 +1,3 @@
-import { VARIETY_IDS } from '../../defs/varieties.ts'
 import { CHUNK, chunkRect, occupiedCells, type ChunkId, type Coord } from '../building.ts'
 import type { Cell } from '../plot.ts'
 import type { Contracts } from '../feature-contracts/market.h.ts'
@@ -177,8 +176,8 @@ export function slotStamp(): string | undefined {
 function dumpStall(g: StallGood): SaveStallGood {
   return {
     sat: g.sat,
-    stock: Object.fromEntries(VARIETY_IDS.map(v => [v, { ...g.stock[v] }])) as SaveStallGood['stock'],
-    worth: Object.fromEntries(VARIETY_IDS.map(v => [v, { ...g.worth[v] }])) as SaveStallGood['worth'],
+    stock: { plain: { ...g.stock.plain }, named: { ...g.stock.named } },
+    worth: { plain: { ...g.worth.plain }, named: { ...g.worth.named } },
   }
 }
 
@@ -275,7 +274,7 @@ function dumpCell(c: Cell, at: Coord, owned: readonly ChunkId[]): SaveCell {
         boost: c.boost,
         boosted: c.boosted,
         trunk: c.trunk,
-        variety: c.variety,
+        named: c.named,
         happiness: c.happiness,
         soil: dumpSoil(c.soil),
       }
@@ -305,7 +304,7 @@ function dumpCell(c: Cell, at: Coord, owned: readonly ChunkId[]): SaveCell {
         kind: 'grinder',
         base: c.base,
         crop: c.crop,
-        variety: c.variety,
+        named: c.named,
         quality: c.quality,
         units: c.units,
         progress: c.progress,
@@ -314,9 +313,9 @@ function dumpCell(c: Cell, at: Coord, owned: readonly ChunkId[]): SaveCell {
     case 'compost-box':
       return { kind: 'compost-box', base: c.base, units: c.units, progress: c.progress }
     case 'mill':
-      return { kind: 'mill', base: c.base, recipe: c.recipe, variety: c.variety, quality: c.quality, units: c.units, progress: c.progress, inn: c.inn }
+      return { kind: 'mill', base: c.base, recipe: c.recipe, named: c.named, quality: c.quality, units: c.units, progress: c.progress, inn: c.inn }
     case 'jam':
-      return { kind: 'jam', base: c.base, crop: c.crop, variety: c.variety, quality: c.quality, fruit: c.fruit, sugar: c.sugar, progress: c.progress, inn: c.inn }
+      return { kind: 'jam', base: c.base, crop: c.crop, named: c.named, quality: c.quality, fruit: c.fruit, sugar: c.sugar, progress: c.progress, inn: c.inn }
     case 'still':
       return { kind: 'still', base: c.base, load: copyStillLoad(c.load), progress: c.progress, n: c.n, inn: c.inn }
     case 'furnace':
@@ -370,7 +369,7 @@ function dumpCell(c: Cell, at: Coord, owned: readonly ChunkId[]): SaveCell {
         kind: 'station',
         base: c.base,
         crop: c.crop,
-        variety: c.variety,
+        named: c.named,
         quality: c.quality,
         units: c.units,
         progress: c.progress,
@@ -438,8 +437,7 @@ function dumpCell(c: Cell, at: Coord, owned: readonly ChunkId[]): SaveCell {
         kind: 'sensor-variety',
         base: c.base,
         baseOn: c.baseOn,
-        variant: c.variant,
-        heirloom: c.heirloom,
+        named: c.named,
         out: c.out,
         hold: c.hold,
       }
@@ -481,7 +479,7 @@ function dumpSoil(s: Soil): SaveSoil {
 function dumpPlant(p: Plant): SavePlant {
   return {
     crop: p.crop,
-    variety: p.variety,
+    named: p.named,
     quality: p.quality,
     maturity: p.maturity,
     freshness: p.freshness,
@@ -539,6 +537,7 @@ function dumpContracts(c: Contracts): SaveContracts {
     history: c.history.slice(),
     book: { ...c.book },
     ceoDay: c.ceoDay,
+    expertDay: c.expertDay.slice(),
   }
 }
 

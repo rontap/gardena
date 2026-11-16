@@ -1,7 +1,6 @@
 import { Container, Texture } from 'pixi.js'
 import { isPlot } from '../../sim/plot.ts'
 import { CROPS, tolerance } from '../../defs/crops.ts'
-import { tierOf } from '../../defs/varieties.ts'
 import { fertBand, waterBand, SOIL_WATER_MAX } from '../../sim/soil.ts'
 import type { World } from '../../sim/world.ts'
 import { EDGE_PAD, TILE, tileVariant } from '../camera.ts'
@@ -39,10 +38,10 @@ export class PlotsLayer {
             : cell.yield.kind === 'on' || cell.fruit >= 1
               ? 'ripe'
               : 'unripe'
-        const s = this.pool.take(atlasTex(`tree-${cell.species}:${treeAtlasStage(stage, cell.variety)}`))
+        const s = this.pool.take(atlasTex(`tree-${cell.species}:${treeAtlasStage(stage, cell.named)}`))
         s.position.set(at.col * TILE, at.row * TILE)
-        const t = tierOf(cell.variety)
-        const water = waterBand(cell.soil.water, tolerance(CROPS[cell.species].waterTolerance, t), cell.soil.waterMid)
+        const t = cell.named
+        const water = waterBand(cell.soil.water, tolerance(CROPS[cell.species].waterTolerance, t), cell.soil.mid(CROPS[cell.species].waterMidMul))
         const fert = fertBand(cell.soil.fertilizer, tolerance(CROPS[cell.species].fertTolerance, t), cell.soil.fertMax)
         const feet = [
           { col: at.col, row: at.row },
@@ -126,13 +125,13 @@ export class PlotsLayer {
       s.position.set(col * TILE, row * TILE)
     }
     if (cell.kind === 'growing' || cell.kind === 'ripe' || cell.kind === 'dead') {
-      const stage = cell.kind === 'ripe' ? ripeStage(cell.plant.variety) : cell.plant.stage(cell.kind)
+      const stage = cell.kind === 'ripe' ? ripeStage(cell.plant.named) : cell.plant.stage(cell.kind)
       const s = this.pool.take(atlasTex(cropKey(cell.plant.crop, stage)))
       s.position.set(col * TILE, row * TILE)
     }
     if (cell.kind === 'growing') {
-      const t = tierOf(cell.plant.variety)
-      const water = waterBand(cell.soil.water, tolerance(CROPS[cell.plant.crop].waterTolerance, t))
+      const t = cell.plant.named
+      const water = waterBand(cell.soil.water, tolerance(CROPS[cell.plant.crop].waterTolerance, t), cell.soil.mid(CROPS[cell.plant.crop].waterMidMul))
       const fert = fertBand(cell.soil.fertilizer, tolerance(CROPS[cell.plant.crop].fertTolerance, t))
       if (water !== 'green') {
         this.bar(col, row, TILE - 6, water === 'red' ? BAD : MID, ((TILE - 6) * cell.soil.water) / SOIL_WATER_MAX)

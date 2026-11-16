@@ -38,7 +38,7 @@ import {
   SUGAR_SHOP,
 } from '../../defs/items.ts'
 import { SKUS } from '../../defs/research.ts'
-import { caskGroup, FAMILIARITY_PER_VARIETY, FAMILIARITY_POINT, FAMILIARITY_SEED_QUALITY, familiarityMax, purposeMul, PURPOSE_MUL, qualityMul, VARIETIES } from '../../defs/varieties.ts'
+import { FAMILIARITY_PER_VARIETY, FAMILIARITY_POINT, FAMILIARITY_SEED_QUALITY, familiarityMax, NAMED_SALE, purposeMul, QUALITY_TOP, qualityMul } from '../../defs/varieties.ts'
 import { boughtSeedQuality } from '../store.ts'
 import { SAT_IMPACT_FRUIT, SAT_STEP_FRUIT, saleUnits } from '../feature-contracts/market.ts'
 import {
@@ -76,7 +76,7 @@ import { CASK_NAME, caskMulOf, caskName, compostValue, furnaceValue, makeShovel,
 import { MACHINE_IDS } from './recipe.ts'
 import { emptyVehicleSlots, makeQuad, transferUnload } from '../feature-vehicles/vehicle.ts'
 import { allSlots, ANY } from '../feature-vehicles/pick.ts'
-import { CASK_IDS, CROP_OF_CASK, GROWN_IDS } from '../ids.ts'
+import { CASK_IDS, GROWN_IDS } from '../ids.ts'
 import { BARREL_AGE, CASK_AGE_MAX, CASK_AGE_MIN, FLOUR, JAM_SALE, MILL_H, MILL_W, SENSOR_HOLD } from '../../defs/items.ts'
 import { Plant } from '../plant.ts'
 import { HARDNESS } from '../../defs/rules.ts'
@@ -95,7 +95,7 @@ import { DAY_SECONDS } from '../clock.ts'
 const AT = { col: 10, row: 12 }
 
 function wheat(n: number) {
-  return { kind: 'fruit' as const, crop: 'wheat' as const, variety: 'base' as const, quality: 0 as const, count: n, unitSale: 8, freshness: 1, cut: false }
+  return { kind: 'fruit' as const, crop: 'wheat' as const, named: false as const, quality: 0 as const, count: n, unitSale: 8, freshness: 1, cut: false }
 }
 
 function ticks(w: World, seconds: number): void {
@@ -110,39 +110,39 @@ describe('machines', () => {
     w.seats[0].actor.y = PAD.row + 0.5
     w.seats[0].hand = {
       kind: 'hold',
-      item: { kind: 'fruit', crop: 'potato', variety: 'base', quality: 0, count: 10, unitSale: 5, freshness: 1, cut: false },
+      item: { kind: 'fruit', crop: 'potato', named: false, quality: 0, count: 10, unitSale: 5, freshness: 1, cut: false },
     }
     const before = w.money
     w.enqueue({ act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } })
     w.tick(DT_MAX)
-    expect(w.money - before).toBeCloseTo(saleUnits(0, 10, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.base, 5, 0).paid, 9)
-    expect(spiritKind([{ crop: 'potato', variety: 'base', count: 10 }])).toBe('vodka')
-    expect(bakeSpiritSale('vodka', 'base', 0)).toBe(66)
+    expect(w.money - before).toBeCloseTo(saleUnits(0, 10, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.plain, 5, 0).paid, 9)
+    expect(spiritKind([{ crop: 'potato', named: false, count: 10 }])).toBe('vodka')
+    expect(bakeSpiritSale('vodka', false, 0)).toBe(66)
   })
 
-  test('10 variant potato fruit `marketGain` follows the off-purpose variant rate. A still batch of one variety bakes that variety purpose rate.', () => {
+  test('10 Named potato fruit sold raw take the Plain price, off their purpose. A still batch of one Named potato bakes `NAMED_SALE`.', () => {
     const w = new World()
     w.seats[0].actor.x = PAD.col + 0.5
     w.seats[0].actor.y = PAD.row + 0.5
     w.seats[0].hand = {
       kind: 'hold',
-      item: { kind: 'fruit', crop: 'potato', variety: 'bintje', quality: 1, count: 10, unitSale: 17.5, freshness: 1, cut: false },
+      item: { kind: 'fruit', crop: 'potato', named: true, quality: 1, count: 10, unitSale: 17.5, freshness: 1, cut: false },
     }
     const before = w.money
     w.enqueue({ act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } })
     w.tick(DT_MAX)
-    expect(w.money - before).toBeCloseTo(saleUnits(0, 10, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.variant, 14, 0).paid, 9)
-    expect(bakeSpiritSale('vodka', 'bintje', 1)).toBe(SPIRIT_SALE.vodka * PURPOSE_MUL.variant.on * 3.5)
+    expect(w.money - before).toBeCloseTo(saleUnits(0, 10, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.named, 5 * QUALITY_TOP, 0).paid, 9)
+    expect(bakeSpiritSale('vodka', true, 1)).toBe(SPIRIT_SALE.vodka * NAMED_SALE * QUALITY_TOP)
   })
 
   test('Mixed still `unitSale` = `MIXED_MUL` × that rarity’s spirit sale. Mixed common vodka < 10 common potato fruit $50.', () => {
-    const mixed = bakeSpiritSale('mixed', 'base', 0)
+    const mixed = bakeSpiritSale('mixed', false, 0)
     expect(mixed).toBe(MIXED_MUL * SPIRIT_SALE.vodka)
     expect(mixed).toBeLessThan(50)
     expect(
       spiritKind([
-        { crop: 'potato', variety: 'base', count: 5 },
-        { crop: 'wheat', variety: 'base', count: 5 },
+        { crop: 'potato', named: false, count: 5 },
+        { crop: 'wheat', named: false, count: 5 },
       ]),
     ).toBe('mixed')
   })
@@ -155,14 +155,14 @@ describe('machines', () => {
     expect(SUGAR_SHOP * SUGAR_BAG).toBe(16)
     expect(millNeed('sugar-cane')).toBe(MILL_IN)
     expect(millNeed('grass')).toBe(MILL_GRASS)
-    expect(millProduct('sugar-cane', 'base', 0)).toEqual({
+    expect(millProduct('sugar-cane', false, 0)).toEqual({
       kind: 'sugar',
       liters: SUGAR_BAG,
       capacityLiters: SUGAR_BAG,
       unitSale: SUGAR_MILL,
       quality: 0,
     })
-    expect(millRecipeOf({ kind: 'fruit', crop: 'sugar-cane', variety: 'base', quality: 0, count: 1, unitSale: 5, freshness: 1, cut: false })).toBe(
+    expect(millRecipeOf({ kind: 'fruit', crop: 'sugar-cane', named: false, quality: 0, count: 1, unitSale: 5, freshness: 1, cut: false })).toBe(
       'sugar-cane',
     )
   })
@@ -173,7 +173,7 @@ describe('machines', () => {
     expect(meanQuality([{ quality: 0, count: 1 }, { quality: 1, count: 1 }])).toBe(0.5)
     expect(meanQuality([{ quality: 1, count: 1 }])).toBe(1)
     expect(meanQuality([{ quality: 0, count: 1 }])).toBe(0)
-    expect(bakeCaskSale('cider', 'base', 0, BARREL_MATURE)).toBe(CASK_SALE.cider)
+    expect(bakeCaskSale('cider', false, 0, BARREL_MATURE)).toBe(CASK_SALE.cider)
     const w = new World(1)
     const at = { col: AT.col, row: AT.row + 6 }
     w.setCell(at, new Barrel({ shape: 'rect', col: at.col, row: at.row, w: 1, h: 1 }))
@@ -181,7 +181,7 @@ describe('machines', () => {
     w.seats[0].actor.y = at.row + 1.5
     w.seats[0].hand = {
       kind: 'hold',
-      item: { kind: 'fruit', crop: 'apple', variety: 'base', quality: 0, count: 2, unitSale: 8, freshness: 1, cut: false },
+      item: { kind: 'fruit', crop: 'apple', named: false, quality: 0, count: 2, unitSale: 8, freshness: 1, cut: false },
     }
     w.enqueue({ act: 'barrel', at })
     while (w.seats[0].queue.length > 0) w.tick(DT_MAX)
@@ -190,14 +190,14 @@ describe('machines', () => {
     expect(barrel.feed[0].count).toBe(2)
     w.seats[0].hand = {
       kind: 'hold',
-      item: { kind: 'fruit', crop: 'grape', variety: 'base', quality: 0, count: 3, unitSale: 18, freshness: 1, cut: false },
+      item: { kind: 'fruit', crop: 'grape', named: false, quality: 0, count: 3, unitSale: 18, freshness: 1, cut: false },
     }
     w.enqueue({ act: 'barrel', at })
     while (w.seats[0].queue.length > 0) w.tick(DT_MAX)
     expect(barrel.feed[0].count).toBe(2)
     w.seats[0].hand = {
       kind: 'hold',
-      item: { kind: 'fruit', crop: 'apple', variety: 'base', quality: 0, count: 2, unitSale: 8, freshness: 1, cut: false },
+      item: { kind: 'fruit', crop: 'apple', named: false, quality: 0, count: 2, unitSale: 8, freshness: 1, cut: false },
     }
     w.enqueue({ act: 'barrel', at })
     while (w.seats[0].queue.length > 0) w.tick(DT_MAX)
@@ -206,7 +206,7 @@ describe('machines', () => {
     barrel.age = BARREL_MATURE
     w.seats[0].hand = {
       kind: 'hold',
-      item: { kind: 'cask', cask: 'cider', variety: 'base', quality: 0, count: 1, unitSale: CASK_SALE.cider, infused: false },
+      item: { kind: 'cask', cask: 'cider', named: false, quality: 0, count: 1, unitSale: CASK_SALE.cider, infused: false },
     }
     w.enqueue({ act: 'barrel', at })
     while (w.seats[0].queue.length > 0) w.tick(DT_MAX)
@@ -254,7 +254,7 @@ describe('machines', () => {
     if (sc.kind !== 'chest') throw new Error('chest')
     sc.slots[0] = {
       kind: 'hold',
-      item: { kind: 'fruit', crop: 'potato', variety: 'base', quality: 0, count: 12, unitSale: 5, freshness: 1, cut: false },
+      item: { kind: 'fruit', crop: 'potato', named: false, quality: 0, count: 12, unitSale: 5, freshness: 1, cut: false },
     }
     ticks(w, BIG_TICK)
     expect(stillUnits(still.load)).toBe(STILL_CAP)
@@ -295,7 +295,7 @@ describe('machines', () => {
     const e2 = machineEast(mill2.base)
     const full = new Chest({ shape: 'rect', col: e2.col, row: e2.row, w: 1, h: 1 })
     full.slots.forEach((_, i) => {
-      full.slots[i] = { kind: 'hold', item: { kind: 'tree-seed', tree: 'olive', variety: 'base', quality: 0 } }
+      full.slots[i] = { kind: 'hold', item: { kind: 'tree-seed', tree: 'olive', named: false, quality: 0 } }
     })
     w.setCell(e2, full)
     const flour0 = w.drops.filter(d => d.item.kind === 'flour').length
@@ -400,20 +400,20 @@ describe('machines.furnace-feed', () => {
   test('Ash lock: compost feedstock + oil + spirit + wood + tree-seed + graft. Values as `FURNACE_VALUE`. Mix ash. Cap `FURNACE_CAP`. Refuse jam/cask/extract/vanilla-extract/flakes/bread/ash/tools. Flour is bread lock, not ash. Variety, quality, `infused` ignored on ash.', () => {
     expect(FURNACE_CAP).toBe(100)
     expect(FURNACE_VALUE).toEqual({ green: 1, fruit: 3, oil: 20, spirit: 26, wood: 32, 'fly-agaric': 1, truffle: 1 })
-    expect(COMPOST_VALUE).toEqual({ seeds: 1, fruit: 4, sugar: 3, grass: 1, weed: 1, rotten: 1, dead: 1, ash: 4, wood: 6, 'fly-agaric': 4, truffle: 4 })
+    expect(COMPOST_VALUE).toEqual({ seeds: 1, fruit: 7, grass: 1, weed: 2, rotten: 1, dead: 1, ash: 7, wood: 9, 'fly-agaric': 6, truffle: 6 })
     expect(AXES.axe).toEqual({ uses: 30, workSeconds: 5 })
     expect(AXES.chainsaw).toEqual({ uses: 90, workSeconds: 3 })
     const w = new World(1)
     const at = { col: AT.col, row: AT.row + 12 }
     const f = putFurnace(w, at)
     expect(furnaceValue({ kind: 'weed', count: 3 })).toBe(FURNACE_VALUE.green * 3)
-    expect(furnaceValue({ kind: 'tree-seed', tree: 'apple', variety: 'base', quality: 0 })).toBe(FURNACE_VALUE.green)
-    expect(furnaceValue({ kind: 'fruit', crop: 'carrot', variety: 'base', quality: 1, count: 2, unitSale: 1, freshness: 1, cut: false })).toBe(
+    expect(furnaceValue({ kind: 'tree-seed', tree: 'apple', named: false, quality: 0 })).toBe(FURNACE_VALUE.green)
+    expect(furnaceValue({ kind: 'fruit', crop: 'carrot', named: false, quality: 1, count: 2, unitSale: 1, freshness: 1, cut: false })).toBe(
       FURNACE_VALUE.fruit * 2,
     )
     expect(furnaceValue({ kind: 'sugar', liters: 3, capacityLiters: 3, unitSale: 1, quality: 0 })).toBe(FURNACE_VALUE.fruit * 3)
     expect(furnaceValue({ kind: 'oil', quality: 0, count: 1, unitSale: 1, infused: false })).toBe(FURNACE_VALUE.oil)
-    expect(furnaceValue({ kind: 'spirit', spirit: 'vodka', variety: 'base', quality: 0, count: 1, unitSale: 1, infused: false })).toBe(FURNACE_VALUE.spirit)
+    expect(furnaceValue({ kind: 'spirit', spirit: 'vodka', named: false, quality: 0, count: 1, unitSale: 1, infused: false })).toBe(FURNACE_VALUE.spirit)
     expect(furnaceValue({ kind: 'wood', count: 1 })).toBe(FURNACE_VALUE.wood)
     expect(furnaceValue({ kind: 'fly-agaric', count: 2 })).toBe(FURNACE_VALUE['fly-agaric'] * 2)
     expect(furnaceValue({ kind: 'ash', count: 3 })).toBe(0)
@@ -421,8 +421,8 @@ describe('machines.furnace-feed', () => {
     expect(compostValue({ kind: 'fly-agaric', count: 2 })).toBe(COMPOST_VALUE['fly-agaric'] * 2)
     expect(compostValue({ kind: 'ash', count: 1 })).toBe(COMPOST_VALUE.ash)
     expect(compostValue({ kind: 'oil', quality: 0, count: 1, unitSale: 1, infused: false })).toBe(0)
-    expect(compostValue({ kind: 'spirit', spirit: 'vodka', variety: 'base', quality: 0, count: 1, unitSale: 1, infused: false })).toBe(0)
-    expect(furnaceValue({ kind: 'jam', crop: 'grape', variety: 'base', quality: 0, count: 1, unitSale: 1, infused: false })).toBe(0)
+    expect(compostValue({ kind: 'spirit', spirit: 'vodka', named: false, quality: 0, count: 1, unitSale: 1, infused: false })).toBe(0)
+    expect(furnaceValue({ kind: 'jam', crop: 'grape', named: false, quality: 0, count: 1, unitSale: 1, infused: false })).toBe(0)
     expect(furnaceValue({ kind: 'flour', quality: 0, count: 1, unitSale: 1 })).toBe(0)
     expect(furnaceValue({ kind: 'flakes', quality: 0, count: 1 })).toBe(0)
     expect(furnaceValue({ kind: 'vanilla-extract', quality: 0, count: 1 })).toBe(0)
@@ -440,7 +440,7 @@ describe('machines.furnace-feed', () => {
     w.enqueue({ act: 'furnace', at })
     while (w.seats[0].queue.length > 0) w.tick(DT_MAX)
     expect(f.units).toBe(FURNACE_VALUE.wood + FURNACE_VALUE.green * 2)
-    w.seats[0].hand = { kind: 'hold', item: { kind: 'jam', crop: 'grape', variety: 'base', quality: 0, count: 1, unitSale: 1, infused: false } }
+    w.seats[0].hand = { kind: 'hold', item: { kind: 'jam', crop: 'grape', named: false, quality: 0, count: 1, unitSale: 1, infused: false } }
     w.enqueue({ act: 'furnace', at })
     while (w.seats[0].queue.length > 0) w.tick(DT_MAX)
     expect(f.units).toBe(FURNACE_VALUE.wood + FURNACE_VALUE.green * 2)
@@ -509,7 +509,7 @@ describe('machines.furnace-haste', () => {
     expect(mill.progress).toBeCloseTo((DT_MAX * (1 + FURNACE_HASTE)) / millWork('wheat'))
     const stillAt = { col: 8, row: 18 }
     const still = new PotStill({ shape: 'rect', col: stillAt.col, row: stillAt.row, w: 2, h: 1 })
-    still.load = { kind: 'spirit', feed: [{ crop: 'potato', variety: 'base', quality: 0, count: STILL_CAP }] }
+    still.load = { kind: 'spirit', feed: [{ crop: 'potato', named: false, quality: 0, count: STILL_CAP }] }
     still.progress = 0.01
     w.setCell(stillAt, still)
     w.setCell({ col: stillAt.col + 1, row: stillAt.row }, still)
@@ -525,7 +525,7 @@ describe('machines.furnace-haste', () => {
     const barrelAt = { col: 6, row: 14 }
     const barrel = new Barrel({ shape: 'rect', col: barrelAt.col, row: barrelAt.row, w: 1, h: 1 })
     barrel.crop = 'grape'
-    barrel.feed = [{ variety: 'base', quality: 0, count: 5 }]
+    barrel.feed = [{ named: false, quality: 0, count: 5 }]
     w.setCell(barrelAt, barrel)
     w.tick(DT_MAX)
     expect(barrel.age).toBeCloseTo(DT_MAX)
@@ -714,8 +714,8 @@ describe('view.furnace-cover', () => {
 
 describe('inventory.ash', () => {
   test('1 ash = `COMPOST_VALUE.ash` compost waste, 1 wood = `COMPOST_VALUE.wood`. Wood/ash not stall goods.', () => {
-    expect(COMPOST_VALUE.ash).toBe(4)
-    expect(COMPOST_VALUE.wood).toBe(6)
+    expect(COMPOST_VALUE.ash).toBe(7)
+    expect(COMPOST_VALUE.wood).toBe(9)
     const w = new World(1)
     const at = { col: AT.col, row: AT.row + 12 }
     const box = new CompostBox({ shape: 'rect', col: at.col, row: at.row, w: 1, h: 1 })
@@ -737,90 +737,90 @@ describe('inventory.ash', () => {
 
 type PinnedFruit = Extract<Item, { kind: 'fruit' }>
 
-function fruitOf(crop: PinnedFruit['crop'], variety: PinnedFruit['variety'], count: number, quality = 0): PinnedFruit {
-  return { kind: 'fruit', crop, variety, quality, count, unitSale: 1, freshness: 1, cut: false }
+function fruitOf(crop: PinnedFruit['crop'], named: boolean, count: number, quality = 0): PinnedFruit {
+  return { kind: 'fruit', crop, named, quality, count, unitSale: 1, freshness: 1, cut: false }
 }
 
 const CELL = { shape: 'rect', col: AT.col, row: AT.row, w: 1, h: 1 } as const
 
 describe('machines.variety-lock', () => {
-  test('Mill, jam, barrel, grinder, station lock crop + variety. Still does not. Furnace and compost ignore variety and quality.', () => {
+  test('Mill, jam, barrel, grinder, station lock crop + `named`. Still does not. Furnace and compost ignore `named` and quality.', () => {
     const mill = new Mill(CELL)
-    expect(millAccept(mill, fruitOf('wheat', 'base', 5))).toEqual({ recipe: 'wheat', n: 5 })
+    expect(millAccept(mill, fruitOf('wheat', false, 5))).toEqual({ recipe: 'wheat', n: 5 })
     mill.recipe = 'wheat'
-    mill.variety = 'base'
+    mill.named = false
     mill.units = 5
-    expect(millAccept(mill, fruitOf('wheat', 'red-fife', 5))).toBeUndefined()
-    expect(millAccept(mill, fruitOf('wheat', 'base', 5))).toEqual({ recipe: 'wheat', n: 5 })
+    expect(millAccept(mill, fruitOf('wheat', true, 5))).toBeUndefined()
+    expect(millAccept(mill, fruitOf('wheat', false, 5))).toEqual({ recipe: 'wheat', n: 5 })
 
     const jam = new JamMachine(CELL)
-    expect(jamFruitAccept(jam, fruitOf('grape', 'concord', 5))).toBe(5)
+    expect(jamFruitAccept(jam, fruitOf('grape', true, 5))).toBe(5)
     jam.crop = 'grape'
-    jam.variety = 'concord'
+    jam.named = true
     jam.fruit = 5
-    expect(jamFruitAccept(jam, fruitOf('grape', 'base', 5))).toBe(0)
-    expect(jamFruitAccept(jam, fruitOf('grape', 'concord', 2))).toBe(2)
+    expect(jamFruitAccept(jam, fruitOf('grape', false, 5))).toBe(0)
+    expect(jamFruitAccept(jam, fruitOf('grape', true, 2))).toBe(2)
 
     const barrel = new Barrel(CELL)
-    expect(barrelAccept(barrel, fruitOf('grape', 'keknyelu', 2))).toMatchObject({ crop: 'grape', variety: 'keknyelu', n: 2 })
+    expect(barrelAccept(barrel, fruitOf('grape', true, 2))).toMatchObject({ crop: 'grape', named: true, n: 2 })
     barrel.crop = 'grape'
-    barrel.feed = [{ variety: 'keknyelu', quality: 0, count: 2 }]
-    expect(barrelAccept(barrel, fruitOf('grape', 'concord', 2))).toBeUndefined()
-    expect(barrelAccept(barrel, fruitOf('grape', 'keknyelu', 2))).toMatchObject({ n: 2 })
+    barrel.feed = [{ named: true, quality: 0, count: 2 }]
+    expect(barrelAccept(barrel, fruitOf('grape', false, 2))).toBeUndefined()
+    expect(barrelAccept(barrel, fruitOf('grape', true, 2))).toMatchObject({ n: 2 })
 
     const grinder = new Grinder(CELL)
     grinder.crop = 'wheat'
-    grinder.variety = 'base'
+    grinder.named = false
     grinder.units = 1
-    expect(grindAccept(grinder, fruitOf('wheat', 'red-fife', 1))).toBeUndefined()
-    expect(grindAccept(grinder, fruitOf('wheat', 'base', 1))).toMatchObject({ n: 1 })
+    expect(grindAccept(grinder, fruitOf('wheat', true, 1))).toBeUndefined()
+    expect(grindAccept(grinder, fruitOf('wheat', false, 1))).toMatchObject({ n: 1 })
 
     const still = new PotStill(CELL)
-    expect(stillAccept(still, fruitOf('wheat', 'red-fife', 3))).toBe(3)
-    still.load = { kind: 'spirit', feed: [{ crop: 'wheat', variety: 'red-fife', quality: 0, count: 3 }] }
-    expect(stillAccept(still, fruitOf('wheat', 'base', 3))).toBe(3)
+    expect(stillAccept(still, fruitOf('wheat', true, 3))).toBe(3)
+    still.load = { kind: 'spirit', feed: [{ crop: 'wheat', named: true, quality: 0, count: 3 }] }
+    expect(stillAccept(still, fruitOf('wheat', false, 3))).toBe(3)
 
     const furnace = new Furnace(CELL)
-    expect(furnaceAccept(furnace, fruitOf('wheat', 'red-fife', 1, 1))).toBe(furnaceAccept(furnace, fruitOf('wheat', 'base', 1, 0)))
+    expect(furnaceAccept(furnace, fruitOf('wheat', true, 1, 1))).toBe(furnaceAccept(furnace, fruitOf('wheat', false, 1, 0)))
   })
 })
 
 describe('still.variety', () => {
-  test("On finish: every unit one crop and one variety → that crop's named spirit at that variety. Else `mixed` at `SPIRIT_SALE.vodka × MIXED_MUL × qualityMul(mean q)`, neutral rating. One variety or mixed.", () => {
-    expect(spiritKind([{ crop: 'potato', variety: 'bintje', count: STILL_CAP }])).toBe('vodka')
+  test("On finish: every unit one crop and one `named` → that crop's spirit, Plain or Named. Else `mixed` at `SPIRIT_SALE.vodka × MIXED_MUL × qualityMul(mean q)`, neutral rating.", () => {
+    expect(spiritKind([{ crop: 'potato', named: true, count: STILL_CAP }])).toBe('vodka')
     expect(
       spiritKind([
-        { crop: 'potato', variety: 'bintje', count: 5 },
-        { crop: 'potato', variety: 'base', count: 5 },
+        { crop: 'potato', named: true, count: 5 },
+        { crop: 'potato', named: false, count: 5 },
       ]),
     ).toBe('mixed')
     expect(
       spiritKind([
-        { crop: 'potato', variety: 'bintje', count: 5 },
-        { crop: 'wheat', variety: 'red-fife', count: 5 },
+        { crop: 'potato', named: true, count: 5 },
+        { crop: 'wheat', named: true, count: 5 },
       ]),
     ).toBe('mixed')
-    expect(bakeSpiritSale('vodka', 'bintje', 0)).toBe(SPIRIT_SALE.vodka * PURPOSE_MUL.variant.on)
-    expect(bakeSpiritSale('mixed', 'base', 0.5)).toBe(SPIRIT_SALE.vodka * MIXED_MUL * qualityMul(0.5))
+    expect(bakeSpiritSale('vodka', true, 0)).toBe(SPIRIT_SALE.vodka * NAMED_SALE)
+    expect(bakeSpiritSale('mixed', false, 0.5)).toBe(SPIRIT_SALE.vodka * MIXED_MUL * qualityMul(0.5))
   })
 })
 
 describe('machines.quality-carry', () => {
-  test("Output quality is the mean of what went in. Output sale takes `RATING_SALE` of the input variety on that machine's path × `qualityMul`.", () => {
+  test("Output quality is the mean of what went in. Output sale takes `NAMED_SALE` when a Named input's purpose is that machine's path, × `qualityMul`.", () => {
     expect(meanQuality([{ quality: 0, count: 3 }, { quality: 1, count: 1 }])).toBe(0.25)
 
-    const flour = millProduct('wheat', 'red-fife', 1)
-    expect(flour.kind === 'flour' && flour.unitSale).toBeCloseTo(FLOUR * PURPOSE_MUL.variant.on * qualityMul(1), 9)
+    const flour = millProduct('wheat', true, 1)
+    expect(flour.kind === 'flour' && flour.unitSale).toBeCloseTo(FLOUR * NAMED_SALE * qualityMul(1), 9)
     expect(flour.kind === 'flour' && flour.quality).toBe(1)
-    expect(millProduct('wheat', 'base', 0)).toMatchObject({ kind: 'flour', unitSale: FLOUR, quality: 0 })
+    expect(millProduct('wheat', false, 0)).toMatchObject({ kind: 'flour', unitSale: FLOUR, quality: 0 })
 
-    expect(jamSale('tomato', 'san-marzano', 0.5)).toBeCloseTo(JAM_SALE.tomato * PURPOSE_MUL.heirloom.on * qualityMul(0.5), 9)
-    expect(jamSale('tomato', 'base', 0)).toBe(JAM_SALE.tomato)
+    expect(jamSale('tomato', true, 0.5)).toBeCloseTo(JAM_SALE.tomato * NAMED_SALE * qualityMul(0.5), 9)
+    expect(jamSale('tomato', false, 0)).toBe(JAM_SALE.tomato)
 
-    expect(bakeSpiritSale('brandy', 'klosterneuburger', 0)).toBe(SPIRIT_SALE.brandy * PURPOSE_MUL.heirloom.on)
+    expect(bakeSpiritSale('brandy', true, 0)).toBe(SPIRIT_SALE.brandy * NAMED_SALE)
 
-    expect(bakeCaskSale('wine', 'keknyelu', 0, BARREL_MATURE)).toBe(CASK_SALE.wine * PURPOSE_MUL.heirloom.on)
-    expect(purposeMul('keknyelu', 'alcohol')).toBe(PURPOSE_MUL.heirloom.on)
+    expect(bakeCaskSale('wine', true, 0, BARREL_MATURE)).toBe(CASK_SALE.wine * NAMED_SALE)
+    expect(purposeMul('grape', true, 'alcohol')).toBe(NAMED_SALE)
 
     const w = new World(1)
     const mill = new Mill(CELL)
@@ -829,10 +829,10 @@ describe('machines.quality-carry', () => {
     w.setCell(west, new Chest({ shape: 'rect', col: west.col, row: west.row, w: 1, h: 1 }))
     const chest = w.cell(west)
     if (chest.kind !== 'chest') throw new Error('chest')
-    chest.slots[0] = { kind: 'hold', item: fruitOf('wheat', 'red-fife', 3, 1) }
-    chest.slots[1] = { kind: 'hold', item: fruitOf('wheat', 'red-fife', 1, 0) }
+    chest.slots[0] = { kind: 'hold', item: fruitOf('wheat', true, 3, 1) }
+    chest.slots[1] = { kind: 'hold', item: fruitOf('wheat', true, 1, 0) }
     ticks(w, BIG_TICK)
-    expect(mill.variety).toBe('red-fife')
+    expect(mill.named).toBe(true)
     expect(mill.quality).toBe(0.75)
   })
 })
@@ -845,12 +845,12 @@ describe('machines.barrel', () => {
     expect(caskAgeMul(BARREL_MATURE, 1)).toBe(1)
     expect(caskAgeMul(BARREL_MATURE + BARREL_AGE, 1)).toBe(CASK_AGE_MAX)
     const age = BARREL_MATURE + BARREL_AGE / 2
-    expect(caskMulOf({ cask: 'wine', quality: 0.5, unitSale: bakeCaskSale('wine', 'base', 0.5, age) })).toBeCloseTo(
+    expect(caskMulOf({ cask: 'wine', quality: 0.5, unitSale: bakeCaskSale('wine', false, 0.5, age) })).toBeCloseTo(
       caskAgeMul(age, 0.5),
       9,
     )
-    expect(caskMulOf({ cask: 'wine', quality: 0.5, unitSale: bakeCaskSale('wine', 'keknyelu', 0.5, age) })).toBeCloseTo(
-      PURPOSE_MUL.heirloom.on * caskAgeMul(age, 0.5),
+    expect(caskMulOf({ cask: 'wine', quality: 0.5, unitSale: bakeCaskSale('wine', true, 0.5, age) })).toBeCloseTo(
+      NAMED_SALE * caskAgeMul(age, 0.5),
       9,
     )
   })
@@ -859,7 +859,7 @@ describe('machines.barrel', () => {
 describe('station.cut', () => {
   test('Fruit `cut: boolean` required, `false` from the field. Cut fruit is otherwise ordinary. Illegal: optional `cut`.', () => {
     const w = new World(1)
-    w.setCell(AT, { kind: 'ripe', soil: new Soil(SOIL_WATER_MID, 1, WEED_CHANCE), plant: new Plant('wheat', 'red-fife', 0) })
+    w.setCell(AT, { kind: 'ripe', soil: new Soil(SOIL_WATER_MID, 1, WEED_CHANCE), plant: new Plant('wheat', true, 0) })
     w.seats[0].actor.x = AT.col + 0.5
     w.seats[0].actor.y = AT.row + 0.5
     w.enqueue({ act: 'harvest', at: AT })
@@ -867,46 +867,46 @@ describe('station.cut', () => {
     const hand = w.seats[0].hand
     expect(hand.kind === 'hold' && hand.item.kind === 'fruit' && hand.item.cut).toBe(false)
 
-    const cut = fruitOf('wheat', 'base', 2)
+    const cut = fruitOf('wheat', false, 2)
     cut.cut = true
-    const plain = fruitOf('wheat', 'base', 2)
+    const plain = fruitOf('wheat', false, 2)
     mergeInto(plain, cut, 2)
     expect(plain.cut).toBe(true)
     expect(plain.count).toBe(4)
 
     const mill = new Mill(CELL)
-    expect(millAccept(mill, cut)).toEqual(millAccept(mill, fruitOf('wheat', 'base', 2)))
-    expect(furnaceValue(cut)).toBe(furnaceValue(fruitOf('wheat', 'base', 2)))
+    expect(millAccept(mill, cut)).toEqual(millAccept(mill, fruitOf('wheat', false, 2)))
+    expect(furnaceValue(cut)).toBe(furnaceValue(fruitOf('wheat', false, 2)))
   })
 })
 
 describe('machines.barrel aging look', () => {
-  test('With `expert-brewer`, an aging barrel names the cask, the variety it was made from, the days it can still age and the sale multiplier at the top. Without it, a matured barrel reads Collect.', () => {
+  test('With `expert-brewer`, an aging barrel names the cask, the Variety it was made from, the days it can still age and the sale multiplier at the top. Without it, a matured barrel reads Collect.', () => {
     const w = new World(1)
     w.family.owned.set('expert-brewer', 1)
     const barrel = new Barrel(CELL)
     barrel.crop = 'grape'
-    barrel.feed = [{ variety: 'keknyelu', quality: 1, count: barrelNeed('grape') }]
+    barrel.feed = [{ named: true, quality: 1, count: barrelNeed('grape') }]
     barrel.age = BARREL_MATURE
     w.setCell(AT, barrel)
     const lines = lookText(w, { kind: 'cell', at: AT }, false).split('\n')
     const top = lines.find(l => l.includes(String(Math.round(BARREL_AGE / DAY_SECONDS))))
     expect(top).toBeDefined()
-    expect(top).toContain(caskName('wine', 'keknyelu'))
-    expect(caskName('wine', 'keknyelu')).not.toBe(m.names_cask_wine())
-    expect(caskName('wine', 'concord')).toBe(m.names_cask_wine())
+    expect(top).toContain(caskName('wine', true))
+    expect(caskName('wine', true)).not.toBe(m.names_cask_wine())
+    expect(caskName('wine', false)).toBe(m.names_cask_wine())
     expect(top).toContain('Kéknyelű')
     expect(top).toContain(String(caskAgeTop(1)))
 
     barrel.age = BARREL_MATURE - 1
     const young = lookText(w, { kind: 'cell', at: AT }, false).split('\n')
-    expect(young.some(l => l.includes(caskName('wine', 'keknyelu')))).toBe(false)
+    expect(young.some(l => l.includes(caskName('wine', true)))).toBe(false)
 
     w.family.owned.delete('expert-brewer')
     barrel.age = BARREL_MATURE
     const plain = lookText(w, { kind: 'cell', at: AT }, false).split('\n')
     expect(plain.some(l => l.includes(String(caskAgeTop(1))))).toBe(false)
-    expect(plain.some(l => l.includes(m.prompt_collect({ name: caskName('wine', 'keknyelu').toLowerCase() })))).toBe(true)
+    expect(plain.some(l => l.includes(m.prompt_collect({ name: caskName('wine', true).toLowerCase() })))).toBe(true)
   })
 })
 
@@ -914,7 +914,7 @@ describe('machines.expert-brewer', () => {
   function full(w: World): Barrel {
     const barrel = new Barrel(CELL)
     barrel.crop = 'grape'
-    barrel.feed = [{ variety: 'base', quality: 1, count: barrelNeed('grape') }]
+    barrel.feed = [{ named: false, quality: 1, count: barrelNeed('grape') }]
     w.setCell(AT, barrel)
     const east = { col: AT.col + 1, row: AT.row }
     w.setCell(east, new Chest({ shape: 'rect', col: east.col, row: east.row, w: 1, h: 1 }))
@@ -931,7 +931,7 @@ describe('machines.expert-brewer', () => {
     barrel.age = BARREL_MATURE - DT_MAX / 2
     w.tick(DT_MAX)
     expect(barrel.crop).toBe('none')
-    expect(bottles(w)).toMatchObject([{ kind: 'cask', cask: 'wine', count: 1, unitSale: bakeCaskSale('wine', 'base', 1, BARREL_MATURE) }])
+    expect(bottles(w)).toMatchObject([{ kind: 'cask', cask: 'wine', count: 1, unitSale: bakeCaskSale('wine', false, 1, BARREL_MATURE) }])
   })
 
   test('With `expert-brewer`, the Barrel keeps Aging past `BARREL_MATURE` and puts its bottle out at `BARREL_MATURE + BARREL_AGE`, at the top value.', () => {
@@ -944,39 +944,36 @@ describe('machines.expert-brewer', () => {
     barrel.age = BARREL_MATURE + BARREL_AGE - DT_MAX / 2
     w.tick(DT_MAX)
     expect(barrel.crop).toBe('none')
-    expect(bottles(w)).toMatchObject([{ kind: 'cask', cask: 'wine', count: 1, unitSale: bakeCaskSale('wine', 'base', 1, BARREL_MATURE + BARREL_AGE) }])
-    expect(bakeCaskSale('wine', 'base', 1, BARREL_MATURE + BARREL_AGE)).toBeCloseTo(bakeCaskSale('wine', 'base', 1, BARREL_MATURE) * caskAgeTop(1), 9)
+    expect(bottles(w)).toMatchObject([{ kind: 'cask', cask: 'wine', count: 1, unitSale: bakeCaskSale('wine', false, 1, BARREL_MATURE + BARREL_AGE) }])
+    expect(bakeCaskSale('wine', false, 1, BARREL_MATURE + BARREL_AGE)).toBeCloseTo(bakeCaskSale('wine', false, 1, BARREL_MATURE) * caskAgeTop(1), 9)
   })
 })
 
 describe('machines.cask-premium', () => {
-  test('`machines.cask-premium` — A cask from an Heirloom Variety reads Premium; every other Variety reads the plain cask name. The stall bin is a `CaskId` and keeps `CASK_NAME`.', () => {
+  test('`machines.cask-premium` — A cask from a Named Variety reads Premium; a Plain one reads the plain cask name. The stall bin is a `CaskId` and keeps `CASK_NAME`.', () => {
     CASK_IDS.forEach(cask => {
-      expect(caskName(cask, 'base')).toBe(CASK_NAME[cask]())
-      VARIETIES[CROP_OF_CASK[cask]].forEach(v => {
-        const premium = caskGroup(v) === 'heirloom'
-        expect(caskName(cask, v) === CASK_NAME[cask]()).toBe(!premium)
-        expect(caskName(cask, v).includes(CASK_NAME[cask]().toLowerCase())).toBe(premium)
-      })
+      expect(caskName(cask, false)).toBe(CASK_NAME[cask]())
+      expect(caskName(cask, true) === CASK_NAME[cask]()).toBe(false)
+      expect(caskName(cask, true).includes(CASK_NAME[cask]().toLowerCase())).toBe(true)
     })
   })
 })
 
 describe('station.io', () => {
-  test('Takes any fruit. First dump locks crop + variety; later dumps must match.', () => {
+  test('Takes any fruit. First dump locks crop + `named`; later dumps must match.', () => {
     const fresh = () => 0
     expect(stationWorking(new ResearchStation(CELL))).toBe(false)
     const st = new ResearchStation(CELL)
-    expect(stationAccept(st, fruitOf('tomato', 'base', 3), fresh)).toMatchObject({ crop: 'tomato', variety: 'base', n: 3 })
-    expect(stationAccept(st, fruitOf('tomato', 'san-marzano', 3), fresh)).toMatchObject({ variety: 'san-marzano', n: 3 })
+    expect(stationAccept(st, fruitOf('tomato', false, 3), fresh)).toMatchObject({ crop: 'tomato', named: false, n: 3 })
+    expect(stationAccept(st, fruitOf('tomato', true, 3), fresh)).toMatchObject({ named: true, n: 3 })
 
-    stationApply(st, { crop: 'tomato', variety: 'san-marzano', quality: 0.4, n: 1 })
+    stationApply(st, { crop: 'tomato', named: true, quality: 0.4, n: 1 })
     expect(st.crop).toBe('tomato')
-    expect(stationAccept(st, fruitOf('tomato', 'green-zebra', 1), fresh)).toBeUndefined()
-    expect(stationAccept(st, fruitOf('raspberry', 'black-raspberry', 1), fresh)).toBeUndefined()
-    expect(stationAccept(st, fruitOf('tomato', 'san-marzano', 1), fresh)).toMatchObject({ n: 1 })
+    expect(stationAccept(st, fruitOf('tomato', false, 1), fresh)).toBeUndefined()
+    expect(stationAccept(st, fruitOf('raspberry', true, 1), fresh)).toBeUndefined()
+    expect(stationAccept(st, fruitOf('tomato', true, 1), fresh)).toMatchObject({ n: 1 })
 
-    stationApply(st, { crop: 'tomato', variety: 'san-marzano', quality: 0, n: 1 })
+    stationApply(st, { crop: 'tomato', named: true, quality: 0, n: 1 })
     expect(st.quality).toBeCloseTo(0.2, 9)
     expect(stationWorking(st)).toBe(true)
     st.inn = 1
@@ -989,7 +986,7 @@ describe('station.io', () => {
     const cell = w.cell(AT)
     if (cell.kind !== 'station') throw new Error('station')
     cell.crop = 'wheat'
-    cell.variety = 'red-fife'
+    cell.named = true
     cell.units = 2
     ticks(w, stationSeconds(0) + DT_MAX)
     const one = w.cell(AT)
@@ -1004,15 +1001,13 @@ describe('station.io', () => {
 })
 
 describe('familiarity.gain', () => {
-  test('A new farm knows nothing. One fruit adds its tier — base 1, variant 2, heirloom 3 — and the crop stops at `familiarityMax`.', () => {
+  test('A new farm knows nothing. One fruit adds its `FAMILIARITY_GAIN` — Plain 1, Named 2 — and the crop stops at `familiarityMax`.', () => {
     const w = new World(1)
     expect(GROWN_IDS.every(c => w.familiarity[c] === 0)).toBe(true)
-    w.learn('tomato', FAMILIARITY_GAIN.base)
+    w.learn('tomato', FAMILIARITY_GAIN.plain)
     expect(w.familiarity.tomato).toBe(1)
-    w.learn('tomato', FAMILIARITY_GAIN.variant)
+    w.learn('tomato', FAMILIARITY_GAIN.named)
     expect(w.familiarity.tomato).toBe(3)
-    w.learn('tomato', FAMILIARITY_GAIN.heirloom)
-    expect(w.familiarity.tomato).toBe(6)
     expect(w.points).toBe(0)
     w.learn('tomato', 999)
     expect(w.familiarity.tomato).toBe(familiarityMax('tomato'))
@@ -1022,36 +1017,36 @@ describe('familiarity.gain', () => {
     expect(w.familiarity.wheat).toBe(0)
   })
 
-  test('A crop with no Variety above base stops at one band; a crop with one stops at two; a crop with two stops at three.', () => {
+  test('A crop with no Named Variety stops at one band; a crop with one stops at two.', () => {
     const w = new World(1)
     w.learn('carrot', 999)
     w.learn('wheat', 999)
     w.learn('grape', 999)
     expect(w.familiarity.carrot).toBe(FAMILIARITY_PER_VARIETY)
     expect(w.familiarity.wheat).toBe(FAMILIARITY_PER_VARIETY * 2)
-    expect(w.familiarity.grape).toBe(FAMILIARITY_PER_VARIETY * 3)
+    expect(w.familiarity.grape).toBe(FAMILIARITY_PER_VARIETY * 2)
     expect(w.points).toBe(3 * FAMILIARITY_POINT)
   })
 
-  test('Each grown crop pays `FAMILIARITY_POINT` once when it reaches `familiarityMax`. There are 13.', () => {
+  test('Each grown crop pays `FAMILIARITY_POINT` once when it reaches `familiarityMax`. There are 16.', () => {
     const w = new World(1)
     GROWN_IDS.forEach(c => w.learn(c, familiarityMax(c)))
-    expect(GROWN_IDS).toHaveLength(13)
-    expect(w.points).toBe(13 * FAMILIARITY_POINT)
+    expect(GROWN_IDS).toHaveLength(16)
+    expect(w.points).toBe(16 * FAMILIARITY_POINT)
     GROWN_IDS.forEach(c => w.learn(c, 1))
-    expect(w.points).toBe(13 * FAMILIARITY_POINT)
+    expect(w.points).toBe(16 * FAMILIARITY_POINT)
   })
 
-  test('A fruit finishing at the station raises the locked crop by its variety tier and emits nothing.', () => {
+  test('A fruit finishing at the station raises the locked crop by its `FAMILIARITY_GAIN` and emits nothing.', () => {
     const w = new World(1)
     w.setCell(AT, new ResearchStation({ shape: 'rect', col: AT.col, row: AT.row, w: 1, h: 1 }))
     const cell = w.cell(AT)
     if (cell.kind !== 'station') throw new Error('station')
     cell.crop = 'wheat'
-    cell.variety = 'red-fife'
+    cell.named = true
     cell.units = 1
     ticks(w, stationSeconds(0) + DT_MAX)
-    expect(w.familiarity.wheat).toBe(FAMILIARITY_GAIN.variant)
+    expect(w.familiarity.wheat).toBe(FAMILIARITY_GAIN.named)
   })
 
   test('Each level makes the next fruit slower: `stationSeconds` rises by `STATION_SECONDS_STEP` a level.', () => {
@@ -1082,24 +1077,24 @@ describe('familiarity.refuse', () => {
   test('A crop at its cap is refused, and the station takes only as many fruit as can still count.', () => {
     const st = new ResearchStation(CELL)
     const cap = familiarityMax('tomato')
-    expect(stationAccept(st, fruitOf('tomato', 'base', 5), () => cap)).toBeUndefined()
-    expect(stationAccept(st, fruitOf('tomato', 'base', 5), () => cap - 2)).toMatchObject({ n: 2 })
-    expect(stationAccept(st, fruitOf('tomato', 'san-marzano', 5), () => cap - 2)).toMatchObject({ n: 1 })
+    expect(stationAccept(st, fruitOf('tomato', false, 5), () => cap)).toBeUndefined()
+    expect(stationAccept(st, fruitOf('tomato', false, 5), () => cap - 2)).toMatchObject({ n: 2 })
+    expect(stationAccept(st, fruitOf('tomato', true, 5), () => cap - 2)).toMatchObject({ n: 1 })
   })
 })
 
 describe('graft.attach', () => {
-  test('A graft attaching copies its variety and quality onto the target.', () => {
+  test('A graft attaching copies its `named` and quality onto the target.', () => {
     const w = new World(1)
-    w.setCell(AT, { kind: 'growing', soil: new Soil(SOIL_WATER_MID, 1, WEED_CHANCE), plant: new Plant('wheat', 'base', 0) })
+    w.setCell(AT, { kind: 'growing', soil: new Soil(SOIL_WATER_MID, 1, WEED_CHANCE), plant: new Plant('wheat', false, 0) })
     w.seats[0].actor.x = AT.col + 0.5
     w.seats[0].actor.y = AT.row + 0.5
-    w.seats[0].hand = { kind: 'hold', item: { kind: 'graft', crop: 'wheat', variety: 'red-fife', quality: 0.75, count: 1 } }
+    w.seats[0].hand = { kind: 'hold', item: { kind: 'graft', crop: 'wheat', named: true, quality: 0.75, count: 1 } }
     expect(w.canGraft(AT)).toBe(true)
     w.enqueue({ act: 'graft', at: AT })
     ticks(w, GRAFT_WORK + DT_MAX)
     const cell = w.cell(AT)
-    expect(cell.kind === 'growing' && cell.plant.variety).toBe('red-fife')
+    expect(cell.kind === 'growing' && cell.plant.named).toBe(true)
     expect(cell.kind === 'growing' && cell.plant.quality).toBe(0.75)
     expect(w.seats[0].hand.kind).toBe('empty')
   })
@@ -1152,7 +1147,7 @@ describe('machines.grinder-io', () => {
     expect(grinder.padGoods('in')).toEqual(allSlots('fruit'))
     expect(grinder.padGoods('out')).toEqual(allSlots('seed'))
     grinder.crop = 'wheat'
-    grinder.variety = 'base'
+    grinder.named = false
     grinder.units = 1
     grinder.inn = 1
     grinder.tick(w, at, 1)
@@ -1174,7 +1169,7 @@ describe('machines.refuel-feed', () => {
     const cane = (count: number): Item => ({
       kind: 'fruit',
       crop: 'sugar-cane',
-      variety: 'base',
+      named: false,
       quality: 0.8,
       count,
       unitSale: 3,
@@ -1184,7 +1179,7 @@ describe('machines.refuel-feed', () => {
     const spirit = (infused: boolean): Item => ({
       kind: 'spirit',
       spirit: 'vodka',
-      variety: 'base',
+      named: false,
       quality: 0.2,
       count: 1,
       unitSale: 4,
@@ -1193,7 +1188,7 @@ describe('machines.refuel-feed', () => {
     const cask = (infused: boolean): Item => ({
       kind: 'cask',
       cask: 'wine',
-      variety: 'base',
+      named: false,
       quality: 0.9,
       count: 1,
       unitSale: 5,
@@ -1212,8 +1207,8 @@ describe('machines.refuel-feed', () => {
     expect(station.units).toBe(10 + 20 + 15 + 15 + 6)
     station.units = 0
     expect(station.accept({ kind: 'sugar', liters: 4, capacityLiters: 4, unitSale: 1, quality: 0 })).toBe(0)
-    expect(station.accept({ kind: 'seeds', crop: 'carrot', variety: 'base', quality: 0, count: 3 })).toBe(0)
-    expect(station.accept({ kind: 'jam', crop: 'grape', variety: 'base', quality: 0, count: 1, unitSale: 1, infused: false })).toBe(0)
+    expect(station.accept({ kind: 'seeds', crop: 'carrot', named: false, quality: 0, count: 3 })).toBe(0)
+    expect(station.accept({ kind: 'jam', crop: 'grape', named: false, quality: 0, count: 1, unitSale: 1, infused: false })).toBe(0)
     expect(station.accept(makeShovel('shovel'))).toBe(0)
     station.units = FURNACE_CAP - 5
     expect(station.accept(wood(2))).toBe(0)
@@ -1340,10 +1335,10 @@ describe('still.spray', () => {
     expect(stillAccept(still, rotten(STILL_SPRAY_IN + 2))).toBe(STILL_SPRAY_IN)
     still.apply(rotten(2), 2)
     expect(still.load).toEqual({ kind: 'spray', count: 2 })
-    expect(stillAccept(still, fruitOf('potato', 'base', 3))).toBe(0)
+    expect(stillAccept(still, fruitOf('potato', false, 3))).toBe(0)
     expect(stillAccept(still, rotten(STILL_SPRAY_IN))).toBe(STILL_SPRAY_IN - 2)
     const fruit = new PotStill(CELL)
-    fruit.apply(fruitOf('potato', 'base', 3), 3)
+    fruit.apply(fruitOf('potato', false, 3), 3)
     expect(stillAccept(fruit, rotten(1))).toBe(0)
     expect(stillProduct({ kind: 'spray', count: STILL_SPRAY_IN })).toEqual({
       kind: 'weed-spray',

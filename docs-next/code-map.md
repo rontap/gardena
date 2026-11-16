@@ -21,7 +21,7 @@ Game state and game rules. No React or Pixi imports.
 - `item.ts` — items, stacking, item names and descriptions.
 - `drop.ts` — items lying on the ground.
 - `actor.ts`, `seat.ts`, `player.ts` — the gardener, a player's seat, the local player's name and id.
-- `modifiers.ts` — skill and research modifiers, `statsOf`.
+- `modifiers.ts` — research and difficulty modifiers, `statsOf`.
 - `rng.ts`, `noise.ts`, `gen.ts` — seeded streams, ground noise, chunk generation.
 - `util.ts`, `settings.ts`, `version.ts`.
 
@@ -76,3 +76,4 @@ Picture effects stay here: `vfx.ts`, `layers/vfx.ts`. Sound is `sim/feature-soun
 - `public/` — the browser icons, linked from `index.html`: `favicon.svg`, and `apple-touch-icon.png` and `icon-512.png` rendered from it ([[art/svg]]).
 - Tests: unit tests sit next to the code as `*.test.ts`; e2e tests are `e2e/*.spec.ts`, one per feature.
 - `scripts/no-defensive.mjs` runs before dev, lint and build and rejects defensive code; test and e2e run it through lint.
+- `scripts/art/` — Python that draws SVGs from pixel grids ([[art/_index]]). `designs.py` holds the drawings in `FILES`; `gen.py` writes each one as an SVG plus a preview page to a folder given on the command line, and the SVGs are copied into `src/assets/` from there; `sheet.py` renders a PNG of every group at map scale and enlarged (needs Pillow).

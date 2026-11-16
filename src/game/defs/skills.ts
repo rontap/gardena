@@ -1,7 +1,7 @@
 import { m } from '../../paraglide/messages.js'
-import type { CropId, ResearchId, SkillId } from '../sim/ids.ts'
+import { isTreeId, type CropId, type ExpertId, type GrownCrop, type ResearchId, type SkillId } from '../sim/ids.ts'
 import {BULK_UP_CRAFTED_STEP, BULK_UP_STEP, STACK_MAX, STACK_MAX_CRAFTED} from './items.ts'
-import {BETTER_QUALITY} from './varieties.ts'
+import {EXPERT_QUALITY} from './varieties.ts'
 import {HAPPY_MAX} from './crops.ts'
 import {mushroomChance} from './mushroom.ts'
 import {burrowDayChance} from './burrow.ts'
@@ -19,11 +19,11 @@ export const SKILL_IDS: readonly SkillId[] = [
     'tending',
     'grafting',
     'seed-bank',
-    'better-wheat',
-    'better-potato',
-    'better-tomato',
-    'better-grape',
-    'better-raspberry',
+    'rose-expert',
+    'tropical-expert',
+    'nightshade-expert',
+    'dry-warm-expert',
+    'careless-expert',
     'mycologist',
     'bulk-up',
     'machinery',
@@ -38,27 +38,38 @@ export const SKILL_IDS: readonly SkillId[] = [
     'jam',
 ]
 
-export const DEPRECATED_SKILL_IDS: readonly SkillId[] = ['driving-classes', 'heirloom']
+export const DEPRECATED_SKILL_IDS: readonly SkillId[] = ['driving-classes']
 
-export type BetterCrop = 'potato' | 'wheat' | 'tomato' | 'raspberry' | 'grape'
+export const EXPERT_IDS: readonly ExpertId[] = [
+    'rose-expert',
+    'tropical-expert',
+    'nightshade-expert',
+    'dry-warm-expert',
+    'careless-expert',
+]
 
-export const BETTER_IDS = {
-    potato: 'better-potato',
-    wheat: 'better-wheat',
-    tomato: 'better-tomato',
-    raspberry: 'better-raspberry',
-    grape: 'better-grape',
-} as const satisfies { readonly [K in BetterCrop]: SkillId }
-
-export function experiencedTier(crop: CropId, tierOf: (id: SkillId) => number): number {
-    if (!(crop in BETTER_IDS)) return 0
-    return tierOf(BETTER_IDS[crop as BetterCrop])
+export const EXPERT_CROPS: { readonly [K in ExpertId]: readonly GrownCrop[] } = {
+    'rose-expert': ['raspberry', 'apple', 'cherry'],
+    'tropical-expert': ['coffee', 'vanilla', 'sugar-cane'],
+    'nightshade-expert': ['tomato', 'chilli', 'potato'],
+    'dry-warm-expert': ['grape', 'olive', 'apricot'],
+    'careless-expert': ['wheat', 'soybean', 'lavender'],
 }
 
-export function betterGain(crop: CropId, h: number, tierOf: (id: SkillId) => number): number {
-    const t = experiencedTier(crop, tierOf)
-    if (t <= 0) return 0
-    return BETTER_QUALITY * t * (h / HAPPY_MAX)
+export const EXPERT_TREE_CHANCE = 0.05
+
+export function expertCropsOf(id: SkillId): readonly GrownCrop[] {
+    const expert = EXPERT_IDS.find(e => e === id)
+    return expert === undefined ? [] : EXPERT_CROPS[expert]
+}
+
+export function expertTier(crop: CropId, tierOf: (id: SkillId) => number): number {
+    const id = EXPERT_IDS.find(e => EXPERT_CROPS[e].some(c => c === crop))
+    return id === undefined ? 0 : tierOf(id)
+}
+
+export function expertGain(crop: CropId, h: number, tierOf: (id: SkillId) => number): number {
+    return EXPERT_QUALITY * expertTier(crop, tierOf) * (h / HAPPY_MAX)
 }
 
 export const JAM_ROT = 0.15
@@ -83,9 +94,8 @@ export type SkillEffect =
     | { kind: 'industrial' }
     | { kind: 'inherit-land' }
     | { kind: 'saleswoman'; mul: 1.02 }
-    | { kind: 'heirloom'; mul: 1.05 }
     | { kind: 'specialty'; mul: 1.05 }
-    | { kind: 'better'; crop: CropId; saleMul: number }
+    | { kind: 'expert' }
     | { kind: 'jam' }
     | { kind: 'grafting' }
     | { kind: 'mycologist' }
@@ -116,11 +126,24 @@ function row(
     return {id, name, blurb, maxTier, parent, gate, effect}
 }
 
+function expertBlurb(id: ExpertId): string {
+    return [
+        m.skills_expert_quality(),
+        ...(EXPERT_CROPS[id].some(c => isTreeId(c))
+            ? [m.skills_expert_season({pct: Math.round(EXPERT_TREE_CHANCE * 100)})]
+            : []),
+        m.skills_expert_contracts(),
+    ].join(' ')
+}
+
+function expert(id: ExpertId, name: string): SkillDef {
+    return row(id, name, expertBlurb(id), 1, 'seed-bank', {kind: 'expert'}, {kind: 'research', id: 'unlock-advanced-plants'})
+}
+
 const WALK_PCT = 5
 const DRIVE_PCT = 5
 const MACHINE_PCT = 5
 const SALE_PCT = 2
-const HEIRLOOM_PCT = 5
 const SPECIALTY_PCT = 5
 const INDUSTRIAL_PCT = 3
 const JAM_PCT = Math.round(JAM_ROT * 100)
@@ -136,51 +159,11 @@ export const SKILLS: { readonly [K in SkillId]: SkillDef } = {
         'boots',
         {kind: 'seed-bank'},
     ),
-    'better-wheat': row(
-        'better-wheat',
-        m.skills_better_wheat_name(),
-        m.skills_better_wheat_blurb(),
-        1,
-        'seed-bank',
-        {kind: 'better', crop: 'wheat', saleMul: 1},
-        {kind: 'research', id: 'unlock-crop-variants'},
-    ),
-    'better-potato': row(
-        'better-potato',
-        m.skills_better_potato_name(),
-        m.skills_better_potato_blurb(),
-        1,
-        'seed-bank',
-        {kind: 'better', crop: 'potato', saleMul: 1},
-        {kind: 'research', id: 'unlock-crop-variants'},
-    ),
-    'better-tomato': row(
-        'better-tomato',
-        m.skills_better_tomato_name(),
-        m.skills_better_tomato_blurb(),
-        1,
-        'seed-bank',
-        {kind: 'better', crop: 'tomato', saleMul: 1},
-        {kind: 'research', id: 'unlock-advanced-plants'},
-    ),
-    'better-grape': row(
-        'better-grape',
-        m.skills_better_grape_name(),
-        m.skills_better_grape_blurb(),
-        1,
-        'seed-bank',
-        {kind: 'better', crop: 'grape', saleMul: 1},
-        {kind: 'research', id: 'unlock-advanced-plants'},
-    ),
-    'better-raspberry': row(
-        'better-raspberry',
-        m.skills_better_raspberry_name(),
-        m.skills_better_raspberry_blurb(),
-        1,
-        'seed-bank',
-        {kind: 'better', crop: 'raspberry', saleMul: 1},
-        {kind: 'research', id: 'unlock-raspberry'},
-    ),
+    'rose-expert': expert('rose-expert', m.skills_rose_expert_name()),
+    'tropical-expert': expert('tropical-expert', m.skills_tropical_expert_name()),
+    'nightshade-expert': expert('nightshade-expert', m.skills_nightshade_expert_name()),
+    'dry-warm-expert': expert('dry-warm-expert', m.skills_dry_warm_expert_name()),
+    'careless-expert': expert('careless-expert', m.skills_careless_expert_name()),
     grafting: row('grafting', m.skills_grafting_name(), m.skills_grafting_blurb(), 1, 'boots', {kind: 'grafting'}),
     mycologist: row('mycologist', m.skills_mycologist_name(), m.skills_mycologist_blurb(), 3, 'boots', {kind: 'mycologist'}),
     'bulk-up': row(
@@ -242,15 +225,6 @@ export const SKILLS: { readonly [K in SkillId]: SkillDef } = {
         3,
         'market-research',
         {kind: 'jam'},
-    ),
-    heirloom: row(
-        'heirloom',
-        m.skills_heirloom_name(),
-        m.skills_heirloom_blurb({pct: HEIRLOOM_PCT}),
-        3,
-        'saleswoman',
-        {kind: 'heirloom', mul: 1.05},
-        {kind: 'research', id: 'unlock-heirloom'},
     ),
     specialty: row(
         'specialty',
@@ -329,8 +303,6 @@ export function skillBlurb(id: SkillId, tier: number): string {
             return m.skills_broker_skillblurb({n: tier})
         case 'saleswoman':
             return m.skills_saleswoman_skillblurb({pct: SALE_PCT * tier})
-        case 'heirloom':
-            return m.skills_heirloom_skillblurb({pct: HEIRLOOM_PCT * tier})
         case 'specialty':
             return m.skills_specialty_skillblurb({pct: SPECIALTY_PCT * tier})
         case 'seed-bank':

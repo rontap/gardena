@@ -1,5 +1,3 @@
-import type { VarietyId } from '../defs/varieties.ts'
-
 export type AnnualId =
   | 'carrot'
   | 'potato'
@@ -10,6 +8,9 @@ export type AnnualId =
   | 'vanilla'
   | 'chilli'
   | 'sugar-cane'
+  | 'soybean'
+  | 'lavender'
+  | 'coffee'
   | 'grass'
 
 export type PlantCrop = Exclude<AnnualId, 'grass'>
@@ -30,6 +31,9 @@ export const ANNUAL_IDS: readonly AnnualId[] = [
   'vanilla',
   'chilli',
   'sugar-cane',
+  'soybean',
+  'lavender',
+  'coffee',
   'grass',
 ]
 
@@ -50,6 +54,9 @@ export function emptyFamiliarity(): { [K in GrownCrop]: number } {
     vanilla: 0,
     chilli: 0,
     'sugar-cane': 0,
+    soybean: 0,
+    lavender: 0,
+    coffee: 0,
     apple: 0,
     apricot: 0,
     olive: 0,
@@ -107,9 +114,9 @@ export type MillRecipe = 'sugar-cane' | 'olive' | 'wheat' | 'grass' | 'vanilla' 
 export type FurnaceRecipe = 'none' | 'ash' | 'bread'
 
 export type Infusable =
-  | { kind: 'jam'; crop: JamCrop; variety: VarietyId }
-  | { kind: 'cask'; cask: CaskId; variety: VarietyId }
-  | { kind: 'spirit'; spirit: Exclude<SpiritKind, 'mixed'>; variety: VarietyId }
+  | { kind: 'jam'; crop: JamCrop; named: boolean }
+  | { kind: 'cask'; cask: CaskId; named: boolean }
+  | { kind: 'spirit'; spirit: Exclude<SpiritKind, 'mixed'>; named: boolean }
   | { kind: 'spirit'; spirit: 'mixed' }
   | { kind: 'oil' }
   | { kind: 'extract' }
@@ -148,11 +155,11 @@ export type SkillId =
   | 'boots'
   | 'tending'
   | 'seed-bank'
-  | 'better-wheat'
-  | 'better-potato'
-  | 'better-tomato'
-  | 'better-grape'
-  | 'better-raspberry'
+  | 'rose-expert'
+  | 'tropical-expert'
+  | 'nightshade-expert'
+  | 'dry-warm-expert'
+  | 'careless-expert'
   | 'grafting'
   | 'mycologist'
   | 'bulk-up'
@@ -162,12 +169,13 @@ export type SkillId =
   | 'inherit-land'
   | 'saleswoman'
   | 'jam'
-  | 'heirloom'
   | 'specialty'
   | 'broker'
   | 'market-research'
   | 'export-contracts'
   | 'expert-brewer'
+
+export type ExpertId = Extract<SkillId, `${string}-expert`>
 
 export type ResearchId =
   | 'unlock-multi-crop'
@@ -175,8 +183,8 @@ export type ResearchId =
   | 'unlock-hardened-tools'
   | 'unlock-advanced-plants'
   | 'unlock-raspberry'
+  | 'unlock-lavender'
   | 'unlock-crop-variants'
-  | 'unlock-heirloom'
   | 'unlock-irrigation'
   | 'unlock-auto-irrigation'
   | 'unlock-adv-irrigation'
@@ -209,6 +217,9 @@ export type SkuId =
   | 'pack-grape'
   | 'pack-sugar-cane'
   | 'pack-chilli'
+  | 'pack-soybean'
+  | 'pack-lavender'
+  | 'pack-coffee'
   | 'buy-shovel'
   | 'buy-better-shovel'
   | 'buy-pickaxe'

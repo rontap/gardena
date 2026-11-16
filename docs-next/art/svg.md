@@ -53,7 +53,7 @@ A file with several states draws each as a sibling `<g id>`. The atlas makes one
 |---|---|---|
 | growth | `sprout`, `grow`, `dead`, then one ripe group per variety | `crop-*` |
 | tree growth | `trunk` (stump), `grow` (sapling), `unripe`, then one ripe group per variety | `prop-*-tree` |
-| variety | `base`, `variant`, `heirloom` | `fruit-*`, `item-graft-*`, wine and cider faces |
+| variety | `base`, `named` | `fruit-*`, `item-graft-*`, wine and cider faces |
 | working | `off`, `on` | furnace, infuser, research station, refueling station, Necronomicon, postbox, most sensors |
 | reading | `red` / `blue`, `red` / `ok` | water sensor, fertilizer sensor |
 | count | `s0` … `s4` | Counter |

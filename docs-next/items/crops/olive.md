@@ -11,11 +11,11 @@
 A fruit tree with the longest juvenile period and the lowest fertilizer use of the four species; grown for [[items/produce/oil]].
 ## Varieties
 
-| | Plain | Named | Heirloom |
-|---|---|---|---|
-| name | Olive | Arbequina | — |
-| purpose | — | Preserving | — |
-| placement need | — | — | — |
+| | Plain | Named |
+|---|---|---|
+| name | Olive | Arbequina |
+| purpose | — | Preserving |
+| placement need | — | — |
 
 Planting: a soft untilled tile whose upper neighbour is also soft untilled (bare or grass). Variety comes from the seed or a graft on the young tree ([[features/trees]]).
 
@@ -25,7 +25,11 @@ Fields of `TREES.olive` (`juvenileSeconds`, `fruitSeconds`) and `CROPS.olive` (`
 
 ## Selling
 
-Fruit at the Market for `CROPS.olive.sale` × `freshMul(freshness)` × `qualityMul(quality)` × `purposeMul(variety, 'produce')` × the `saleswoman` skill × the `heirloom` skill for an Heirloom variety, then the price drop. Tree fruit has quality 0 ([[features/market]]).
+Fruit at the Market for `CROPS.olive.sale` × `freshMul(freshness)` × `qualityMul(quality)` × `purposeMul(crop, named, 'produce')` × the `saleswoman` skill, then the price drop. Tree fruit has quality 0 ([[features/market]]).
+
+## Affected by
+
+- `dry-warm-expert` skill ([[features/family]]).
 
 ## Art
 

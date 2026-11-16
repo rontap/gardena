@@ -1,9 +1,10 @@
 // COMMANDMENT: never test specifically for versions, ever. expect(GAME_VERSION).toBe is disallowed.
 import { describe, expect, test } from 'vitest'
 import { CROPS } from '../../defs/crops.ts'
-import { FAMILIARITY_RECOVER, VARIETIES, familiarityMax, tierOf } from '../../defs/varieties.ts'
+import { FAMILIARITY_RECOVER, familiarityMax, hasNamed } from '../../defs/varieties.ts'
 import { COMPANY_PRIZES, PRIZE_BAND_MIN, prizeBandOf } from '../../defs/companies.ts'
-import { ANNUAL_IDS, TREE_IDS, isAnnualId, type GrownCrop } from '../ids.ts'
+import { EXPERT_CROPS, EXPERT_IDS } from '../../defs/skills.ts'
+import { ANNUAL_IDS, TREE_IDS, isAnnualId, type ExpertId, type GrownCrop, type StallGoodId } from '../ids.ts'
 import { PAD, WAREHOUSE_BASE } from '../building.ts'
 import { Act } from '../log.ts'
 import { permit } from '../mp.ts'
@@ -45,8 +46,6 @@ import {
   PRIZE_SLOTS,
   CEO_ODDS,
   FRUIT_ANNUAL_POOL,
-  HEIRLOOM_ANNUAL_POOL,
-  HEIRLOOM_TREE_POOL,
   NAMED_ANNUAL_POOL,
   NAMED_TREE_POOL,
   PLAIN_TREE_POOL,
@@ -64,6 +63,10 @@ import {
   saleUnits,
   rollBoard as rollBoardAtRate,
   rollBoardAtD as rollBoardAtDRate,
+  EXPERT_CROP_SHARE,
+  EXPERT_PRODUCT_SHARE,
+  sharesAt,
+  tuningOf,
 } from './market.ts'
 import { Rng } from '../rng.ts'
 import { STALL_IDS, isCropStall } from '../stall.ts'
@@ -101,9 +104,9 @@ describe('contracts', () => {
     b.done.add('unlock-multi-crop')
     b.seats[0].inventory[0] = {
       kind: 'hold',
-      item: { kind: 'fruit', crop: 'carrot', variety: 'base', quality: 0, count: 9, unitSale: 4, freshness: 1, cut: false },
+      item: { kind: 'fruit', crop: 'carrot', named: false, quality: 0, count: 9, unitSale: 4, freshness: 1, cut: false },
     }
-    b.setCell(AT, { kind: 'growing', soil: new Soil(1, 1, WEED_CHANCE), plant: new Plant('potato', 'base', 0) })
+    b.setCell(AT, { kind: 'growing', soil: new Soil(1, 1, WEED_CHANCE), plant: new Plant('potato', false, 0) })
     expect(a.clock.day).toBe(b.clock.day)
     expect(rollBoard(a.rng, a.clock.day, CONTRACT_OFFERS, 0)).toEqual(rollBoard(b.rng, b.clock.day, CONTRACT_OFFERS, 0))
     expect(rollBoard(a.rng, a.clock.day, CONTRACT_OFFERS, 0)).toEqual(rollBoard(new Rng(seed), a.clock.day, CONTRACT_OFFERS, 0))
@@ -153,16 +156,16 @@ describe('contracts', () => {
     expect(w.contracts.active[0].bins[0].filled).toBe(2)
     w.cancelContract(0)
     expect(worthOf(w, 'carrot')).toBe(0)
-    expect(w.stall.carrot.stock.base.plain).toBe(0)
+    expect(w.stall.carrot.stock.plain.plain).toBe(0)
     expect(w.stall.carrot.sat).toBeGreaterThan(0)
     const afterCancel = w.money
     w.seats[0].hand = {
       kind: 'hold',
-      item: { kind: 'fruit', crop: 'potato', variety: 'base', quality: 0, count: 1, unitSale: CROPS.potato.sale, freshness: 1, cut: false },
+      item: { kind: 'fruit', crop: 'potato', named: false, quality: 0, count: 1, unitSale: CROPS.potato.sale, freshness: 1, cut: false },
     }
     w.enqueue({ act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } })
     w.tick(DT_MAX)
-    const potato = saleUnits(0, 1, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.base, CROPS.potato.sale, 0).paid
+    const potato = saleUnits(0, 1, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.plain, CROPS.potato.sale, 0).paid
     expect(w.money - afterCancel).toBeCloseTo(potato, 9)
     expect(worthOf(w, 'carrot')).toBe(0)
     const miss = new World(1)
@@ -173,12 +176,12 @@ describe('contracts', () => {
     miss.contracts.active[0].dueDay = miss.nowDay() + 1e-12
     miss.tick(DT_MAX)
     expect(worthOf(miss, 'carrot')).toBe(0)
-    expect(miss.stall.carrot.stock.base.plain).toBe(0)
+    expect(miss.stall.carrot.stock.plain.plain).toBe(0)
     expect(miss.stall.carrot.sat).toBeGreaterThan(0)
     const afterMiss = miss.money
     miss.seats[0].hand = {
       kind: 'hold',
-      item: { kind: 'fruit', crop: 'potato', variety: 'base', quality: 0, count: 1, unitSale: CROPS.potato.sale, freshness: 1, cut: false },
+      item: { kind: 'fruit', crop: 'potato', named: false, quality: 0, count: 1, unitSale: CROPS.potato.sale, freshness: 1, cut: false },
     }
     miss.enqueue({ act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } })
     miss.tick(DT_MAX)
@@ -195,10 +198,10 @@ describe('contracts', () => {
     const infBefore = inf.money
     inf.contracts.active[0].dueDay = inf.nowDay() + 1e-12
     inf.tick(DT_MAX)
-    expect(inf.stall['jam-grape'].worth.base.infused).toBe(0)
-    expect(inf.stall['jam-grape'].stock.base.infused).toBe(0)
+    expect(inf.stall['jam-grape'].worth.plain.infused).toBe(0)
+    expect(inf.stall['jam-grape'].stock.plain.infused).toBe(0)
     expect(inf.stall['jam-grape'].sat).toBe(0)
-    const jamPaid = 2 * cleanUnit(jamDemand) * mul(0, SAT_IMPACT_CRAFT.base, 0)
+    const jamPaid = 2 * cleanUnit(jamDemand) * mul(0, SAT_IMPACT_CRAFT.plain, 0)
     expect(inf.money).toBeCloseTo(infBefore + jamPaid - pen, 9)
     const loaded = dump(miss)
     expect(Object.keys(loaded.stall.carrot).sort()).toEqual(['sat', 'stock', 'worth'])
@@ -233,7 +236,7 @@ describe('contracts', () => {
   test('A contract whose prize is not cash pays the goods into the postbox and no money at all.', () => {
     const w = new World(1)
     const active = carrotActive(0, 10)
-    const offer = { ...active.offer, prize: { kind: 'tree-seed', tree: 'cherry', variety: 'base' } as const }
+    const offer = { ...active.offer, prize: { kind: 'tree-seed', tree: 'cherry', named: false, count: 1 } as const }
     w.contracts.active.push({ ...active, offer })
     const money = w.money
     dropFruit(w, 'carrot', 4)
@@ -241,7 +244,7 @@ describe('contracts', () => {
     expect(w.money).toBe(money)
     expect(w.postbox.slots[0]).toEqual({
       kind: 'hold',
-      item: { kind: 'tree-seed', tree: 'cherry', variety: 'base', quality: 0 },
+      item: { kind: 'tree-seed', tree: 'cherry', named: false, quality: 0 },
     })
   })
 
@@ -286,7 +289,7 @@ describe('contracts', () => {
     })
     const before = w.money
     dropFruit(w, 'carrot', 1)
-    const spare = saleUnits(1, 1, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.base, CROPS.carrot.sale, 0).paid
+    const spare = saleUnits(1, 1, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.plain, CROPS.carrot.sale, 0).paid
     expect(w.money).toBeCloseTo(before + offer.reward + spare, 9)
     expect(w.contracts.active).toHaveLength(0)
     const clean = new World(1)
@@ -298,7 +301,7 @@ describe('contracts', () => {
     })
     const cleanBefore = clean.money
     dropFruit(clean, 'carrot', 1)
-    const cleanSpare = saleUnits(0, 1, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.base, CROPS.carrot.sale, 0).paid
+    const cleanSpare = saleUnits(0, 1, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.plain, CROPS.carrot.sale, 0).paid
     expect(clean.money - cleanBefore - cleanSpare).toBeCloseTo(offer.reward, 9)
   })
 
@@ -450,7 +453,7 @@ describe('contracts', () => {
     const unit = cleanUnit(a.offer.lines[0])
     const penalty = missPenalty(w.contracts.active[0])
     expect(penalty).toBe(Math.round(a.offer.penalty * 0.5))
-    const sold = saleUnits(0, 2, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.base, unit, 0).paid
+    const sold = saleUnits(0, 2, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.plain, unit, 0).paid
     const before = w.money
     w.contracts.active[0].dueDay = w.nowDay() + 1e-12
     w.tick(DT_MAX)
@@ -495,11 +498,11 @@ describe('contracts', () => {
     expect(w.contracts.active[0].bins[1]?.filled).toBe(0)
     expect(w.contracts.active[1].bins[0].filled).toBe(2)
     expect(worthOf(w, 'carrot')).toBe(0)
-    expect(Accepts(carrot, 'carrot', lineItem('carrot', 'base', 1))).toBe(true)
-    expect(Accepts(carrot, 'potato', lineItem('potato', 'base', 1))).toBe(false)
+    expect(Accepts(carrot, 'carrot', lineItem('carrot', false, 1))).toBe(true)
+    expect(Accepts(carrot, 'potato', lineItem('potato', false, 1))).toBe(false)
     dropFruit(w, 'carrot', 1, 0)
     expect(w.contracts.active[1].bins[0].filled).toBe(2)
-    expect(w.stall.carrot.stock.base.plain).toBe(1)
+    expect(w.stall.carrot.stock.plain.plain).toBe(1)
   })
 
   test('Host and guest: Accept / Cancel / Reorder. Guest consign fills bins.', () => {
@@ -514,7 +517,7 @@ describe('contracts', () => {
     w.seats[1].actor.y = PAD.row + 0.5
     w.seats[1].hand = {
       kind: 'hold',
-      item: { kind: 'fruit', crop: 'carrot', variety: 'base', quality: 0, count: 2, unitSale: CROPS.carrot.sale, freshness: 1, cut: false },
+      item: { kind: 'fruit', crop: 'carrot', named: false, quality: 0, count: 2, unitSale: CROPS.carrot.sale, freshness: 1, cut: false },
     }
     w.apply({ a: Act.enqueue, t: 0, p: 1, i: { act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } } })
     w.tick(DT_MAX)
@@ -546,13 +549,13 @@ describe('contracts', () => {
     w.contracts.active.push({ offer, dueDay: 10, bins: [{ demand, filled: 0, infusedFilled: 0 }] })
     w.seats[0].hand = {
       kind: 'hold',
-      item: { kind: 'jam', crop: 'grape', variety: 'base', quality: 0, count: 4, unitSale: 72, infused: true },
+      item: { kind: 'jam', crop: 'grape', named: false, quality: 0, count: 4, unitSale: 72, infused: true },
     }
     w.enqueue({ act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } })
     w.tick(DT_MAX)
     expect(w.contracts.active).toHaveLength(0)
     expect(w.contracts.rep).toBeCloseTo(REP_DONE[1] * 1.25, 9)
-    expect(Accepts(demand, 'jam-grape', lineItem('jam-grape', 'base', 1))).toBe(true)
+    expect(Accepts(demand, 'jam-grape', lineItem('jam-grape', false, 1))).toBe(true)
   })
 })
 
@@ -582,11 +585,10 @@ describe('conditions', () => {
             expect(within(first.need.freshness, t.freshnessRange)).toBe(true)
           } else expect(first.need.freshness).toBe(0)
           if (o.conditions.includes('variety')) {
-            const v = first.need.variety
-            expect(first.kind === 'plain' && v.kind === 'exact').toBe(true)
-            if (first.kind !== 'plain' || v.kind !== 'exact') return
+            expect(first.kind === 'plain' && first.need.variety.kind === 'named').toBe(true)
+            if (first.kind !== 'plain') return
             expect(['carrot', 'vanilla', 'chilli', 'sugar-cane']).not.toContain(first.good)
-            expect(VARIETY_GOODS.some(g => g.good === first.good && g.variety === v.variety)).toBe(true)
+            expect(VARIETY_GOODS.includes(first.good)).toBe(true)
           } else expect(first.need.variety).toEqual({ kind: 'any' })
         })
       }
@@ -608,7 +610,7 @@ describe('conditions', () => {
       w.seats[0].actor.y = PAD.row + 0.5
       w.seats[0].hand = {
         kind: 'hold',
-        item: { kind: 'fruit', crop: 'carrot', variety: 'base', quality, count: n, unitSale: CROPS.carrot.sale, freshness: 1, cut: false },
+        item: { kind: 'fruit', crop: 'carrot', named: false, quality, count: n, unitSale: CROPS.carrot.sale, freshness: 1, cut: false },
       }
       w.enqueue({ act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } })
       w.tick(DT_MAX)
@@ -622,11 +624,11 @@ describe('conditions', () => {
     expect(w.contracts.active[0].bins[0].filled).toBe(0)
     expect(w.contracts.active[1].bins[0].filled).toBe(3)
     expect(w.money).toBeGreaterThan(start)
-    const pinkLady: Demand = { kind: 'plain', good: 'apple', amount: 2, need: { ...ANY_NEED, variety: { kind: 'exact', variety: 'pink-lady' } } }
-    expect(Accepts(pinkLady, 'apple', lineItem('apple', 'pink-lady', 1))).toBe(true)
-    expect(Accepts(pinkLady, 'apple', lineItem('apple', 'base', 1))).toBe(false)
+    const named: Demand = { kind: 'plain', good: 'apple', amount: 2, need: { ...ANY_NEED, variety: { kind: 'named' } } }
+    expect(Accepts(named, 'apple', lineItem('apple', true, 1))).toBe(true)
+    expect(Accepts(named, 'apple', lineItem('apple', false, 1))).toBe(false)
     const fresh: Demand = { kind: 'plain', good: 'carrot', amount: 2, need: { ...ANY_NEED, freshness: 0.6 } }
-    const stale = { kind: 'fruit' as const, crop: 'carrot' as const, variety: 'base' as const, quality: 0, count: 1, unitSale: 3, freshness: 0.5, cut: false }
+    const stale = { kind: 'fruit' as const, crop: 'carrot' as const, named: false, quality: 0, count: 1, unitSale: 3, freshness: 0.5, cut: false }
     expect(Accepts(fresh, 'carrot', stale)).toBe(false)
     expect(Accepts(fresh, 'carrot', { ...stale, freshness: 0.6 })).toBe(true)
   })
@@ -697,6 +699,55 @@ describe('contracts.ceo', () => {
   })
 })
 
+const MADE_FROM: { readonly [K in ExpertId]: readonly StallGoodId[] } = {
+  'rose-expert': ['jam-raspberry', 'jam-cherry', 'cider'],
+  'tropical-expert': [],
+  'nightshade-expert': ['vodka', 'jam-tomato'],
+  'dry-warm-expert': ['wine', 'jam-grape', 'oil', 'brandy', 'jam-apricot'],
+  'careless-expert': ['beer', 'bread'],
+}
+
+describe('contracts.expert', () => {
+  test('an owned Expert raises both ends of the shares of each of its crops by `EXPERT_CROP_SHARE` and of the jam, spirit, cask, oil and bread made from them by `EXPERT_PRODUCT_SHARE`; no other good moves', () => {
+    expect(tuningOf(new Set(), []).goods).toEqual(CONTRACT_TUNING.goods)
+    EXPERT_IDS.forEach(id => {
+      const t = tuningOf(new Set(), [id])
+      STALL_IDS.forEach(good => {
+        const n = EXPERT_CROPS[id].some(c => c === good)
+          ? EXPERT_CROP_SHARE
+          : MADE_FROM[id].includes(good)
+            ? EXPERT_PRODUCT_SHARE
+            : 0
+        const [start, final] = CONTRACT_TUNING.goods[good].shares
+        expect(t.goods[good].shares, `${id} ${good}`).toEqual([start + n, final + n])
+      })
+    })
+  })
+
+  test('the Expert shares add before the shares are cut at 0: a good that starts below 0 appears no earlier than its raised shares pass 0', () => {
+    const t = tuningOf(new Set(), ['tropical-expert'])
+    expect(sharesAt(t, 'vanilla', 0)).toBe(0)
+    const [start, final] = CONTRACT_TUNING.goods.vanilla.shares
+    const D = (-start / (final - start)) * DIFFICULTY_CEILING
+    expect(sharesAt(CONTRACT_TUNING, 'vanilla', D)).toBeCloseTo(0, 9)
+    expect(sharesAt(t, 'vanilla', D)).toBeCloseTo(EXPERT_CROP_SHARE, 9)
+  })
+
+  test('the day change copies the owned Experts into `expertDay`; a pick during the day leaves today’s shares as they are; `expertDay` is saved', () => {
+    const w = new World(1)
+    w.family.owned.set('rose-expert', 1)
+    expect(w.contracts.expertDay).toEqual([])
+    expect(tuningOf(w.flags, w.contracts.expertDay).goods).toEqual(CONTRACT_TUNING.goods)
+    w.clock.t = DAY_SECONDS - 0.001
+    w.tick(0.002)
+    expect(w.contracts.expertDay).toEqual(['rose-expert'])
+    const out = parse(JSON.stringify(dump(w)))
+    expect(out.ok).toBe(true)
+    if (!out.ok) throw new Error('parse')
+    expect(out.world.contracts.expertDay).toEqual(['rose-expert'])
+  })
+})
+
 function carrotActive(filled: number, dueDay: number): Active {
   const offer = carrotOffer(4)
   return {
@@ -711,7 +762,7 @@ function dropFruit(w: World, crop: 'carrot', n: number, freshness = 1): void {
   w.seats[0].actor.y = PAD.row + 0.5
   w.seats[0].hand = {
     kind: 'hold',
-    item: { kind: 'fruit', crop, variety: 'base', quality: 0, count: n, unitSale: CROPS[crop].sale, freshness, cut: false },
+    item: { kind: 'fruit', crop, named: false, quality: 0, count: n, unitSale: CROPS[crop].sale, freshness, cut: false },
   }
   w.enqueue({ act: 'consign', at: { col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row } })
   w.tick(DT_MAX)
@@ -719,16 +770,16 @@ function dropFruit(w: World, crop: 'carrot', n: number, freshness = 1): void {
 
 function worthOf(w: World, id: 'carrot'): number {
   return STALL_IDS.includes(id)
-    ? w.stall[id].worth.base.plain + w.stall[id].worth.base.infused
+    ? w.stall[id].worth.plain.plain + w.stall[id].worth.plain.infused
     : 0
 }
 
 describe('familiarity.market', () => {
-  test('Each familiarity level adds `FAMILIARITY_RECOVER` to that crop stall\'s daily recovery. A crop that reaches three bands doubles a `0.15` row; a crop that stops at two gains less; crafted goods never move.', () => {
+  test('Each familiarity level adds `FAMILIARITY_RECOVER` to that crop stall\'s daily recovery. A crop with a Named Variety reaches two bands; crafted goods never move.', () => {
     const none = () => 0
     const studied = (crop: GrownCrop) => () => familiarityMax(crop)
     expect(recoverPerDay('apple', none)).toBeCloseTo(SAT_RECOVER.apple, 9)
-    expect(recoverPerDay('apple', studied('apple'))).toBeCloseTo(SAT_RECOVER.apple * 2, 9)
+    expect(recoverPerDay('apple', studied('apple'))).toBeCloseTo(SAT_RECOVER.apple + 20 * FAMILIARITY_RECOVER, 9)
     expect(recoverPerDay('wheat', studied('wheat'))).toBeCloseTo(SAT_RECOVER.wheat + 20 * FAMILIARITY_RECOVER, 9)
     expect(recoverPerDay('vodka', studied('grape'))).toBeCloseTo(SAT_RECOVER.vodka, 9)
     expect(recover('apple', 1, DAY_SECONDS, studied('apple'))).toBeLessThan(recover('apple', 1, DAY_SECONDS, none))
@@ -753,7 +804,7 @@ describe('familiarity.market', () => {
     expect(perLevel).toBeCloseTo(0.25, 9)
     expect(perLevel * familiarityMax('carrot')).toBeCloseTo(2.5, 9)
     expect(perLevel * familiarityMax('wheat')).toBeCloseTo(5, 9)
-    expect(perLevel * familiarityMax('tomato')).toBeCloseTo(7.5, 9)
+    expect(perLevel * familiarityMax('tomato')).toBeCloseTo(5, 9)
   })
 })
 
@@ -795,13 +846,13 @@ describe('saturation', () => {
     })
     expect(seam.stall.potato.sat).toBeCloseTo(potato, 9)
     const dump = new World(1)
-    dump.stall.potato.take('base', 200, 1)
+    dump.stall.potato.take(false, 200, 1)
     dump.sellAll()
     expect(dump.stall.potato.sat).toBe(1)
   })
 
   test('Sell all of `n` units at `sat` pays the unit trapezoid, unit `i` cut `min(cap, sat * SAT_MAX_CUT + i * step)`, then `sat = min(1, sat + n * step / SAT_MAX_CUT)`. `n` singles with no recover pay the same total as one sale of `n`.', () => {
-    const cap = SAT_IMPACT_FRUIT.base
+    const cap = SAT_IMPACT_FRUIT.plain
     const rate = SAT_STEP_FRUIT
     const avg = 5
     const n = 10
@@ -817,7 +868,7 @@ describe('saturation', () => {
     expect(drip).toBeCloseTo(one.paid, 9)
     expect(dripSat).toBeCloseTo(one.after, 9)
     const wOne = new World(1)
-    wOne.stall.potato.take('base', n, 1)
+    wOne.stall.potato.take(false, n, 1)
     wOne.stall.potato.sat = sat
     const onePaid = wOne.marketGain()
     wOne.sellAll()
@@ -825,7 +876,7 @@ describe('saturation', () => {
     wTen.stall.potato.sat = sat
     let tenPaid = 0
     for (let i = 0; i < n; i++) {
-      wTen.stall.potato.take('base', 1, 1)
+      wTen.stall.potato.take(false, 1, 1)
       tenPaid += wTen.marketGain()
       wTen.sellAll()
     }
@@ -840,18 +891,18 @@ describe('saturation', () => {
 describe('market.sell', () => {
   test("Drop-off at the Produce Warehouse sells what the contracts did not take, at the same price Sell all pays. `marketOpen` is always true. No phase hours. No weather close. Consign always. Clean subtotal: freshness + quality + path rating (`worth`), saleswoman `(1 + 0.02 × tier)`, heirloom `(1 + 0.05 × tier)` on variety tier `heirloom` of crop fruit, spirit, wine, better skill `saleMul`; flood/drought fruit stall goods × `WEATHER_FRUIT_SALE` after skills before sat; `{ kind: 'rotten' }` `$1` iff `unlock-fermentation` in `done`, paid at drop-off, sat exempt, saleswoman / heirloom / weather do not apply. Crop stall stock/worth per variety. Consign: fruit (incl. sugar-cane, chilli), sugar, spirit, cask, jam, oil, flour, extract, bread; `{ kind: 'rotten' }` iff `unlock-fermentation` in `done`. Flakes and vanilla-extract illegal. Without that row: consign refused. Seeds and grafts illegal. Consign fills `contracts.active` in array order, then the stall. Contract-bound units skip `worth` and `sat`. Rotten never `Accepts`. Sugar / jam / oil / flour / extract / bread: baked `unitSale`, saleswoman only. Spirit / wine: baked `unitSale`, saleswoman, heirloom if variety tier `heirloom`. Cider: baked `unitSale`, saleswoman only. Infused jam / cask / spirit / oil: same skills, `InfusedKey` bin. No berry. Sat last; infused pays `mul(sat)` and does not raise `sat` — [[mechanics/saturation]] [[mechanics/infusion]] [[mechanics/weather]].", () => {
     const w = new World(1)
-    w.stall.potato.take('base', 10, 1)
-    w.stall.carrot.take('base', 5, 1)
+    w.stall.potato.take(false, 10, 1)
+    w.stall.carrot.take(false, 5, 1)
     expect(w.marketQuote().clean).toBe(65)
     expect(w.marketGain()).toBeCloseTo(
-      saleUnits(0, 10, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.base, 5, 0).paid +
-        saleUnits(0, 5, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.base, 3, 0).paid,
+      saleUnits(0, 10, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.plain, 5, 0).paid +
+        saleUnits(0, 5, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.plain, 3, 0).paid,
       9,
     )
     w.stall.potato.sat = 0.4
     expect(w.marketGain()).toBeCloseTo(
-      saleUnits(0.4, 10, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.base, 5, 0).paid +
-        saleUnits(0, 5, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.base, 3, 0).paid,
+      saleUnits(0.4, 10, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.plain, 5, 0).paid +
+        saleUnits(0, 5, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.plain, 3, 0).paid,
       9,
     )
     expect(w.marketOpen()).toBe(true)
@@ -878,9 +929,9 @@ describe('market.sell', () => {
     const mixed = new World(1)
     mixed.done.add('unlock-fermentation')
     mixed.clearance = 5
-    mixed.stall.potato.take('base', 10, 1)
+    mixed.stall.potato.take(false, 10, 1)
     mixed.stall.potato.sat = 0.3
-    expect(mixed.marketGain()).toBeCloseTo(saleUnits(0.3, 10, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.base, 5, 0).paid + 5, 9)
+    expect(mixed.marketGain()).toBeCloseTo(saleUnits(0.3, 10, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.plain, 5, 0).paid + 5, 9)
     mixed.sellAll()
     expect(mixed.clearance).toBe(0)
     expect(mixed.stall.potato.sat).toBeCloseTo(Math.min(1, 0.3 + 10 * SAT_STEP_FRUIT / SAT_MAX_CUT), 9)
@@ -900,23 +951,12 @@ describe('market.sell', () => {
   })
 })
 
-  test("heirloom: `rarity === 'heirloom'` of crop fruit, spirit, wine × `(1 + 0.05 × tier)`. Not cider.", () => {
-    const wine = new World(1)
-    wine.family.owned.set('heirloom', 1)
-    wine.stall.wine.takeSpirit('keknyelu', 1, 100, false)
-    const cider = new World(1)
-    cider.family.owned.set('heirloom', 1)
-    cider.stall.cider.takeSpirit('base', 1, 100, false)
-    expect(wine.marketQuote().clean).toBe(105)
-    expect(cider.marketQuote().clean).toBe(100)
-  })
-
   test('Infused clean `V_inf` pays `V_inf × mul(sat, cap, weatherAdd)` at sat at the start of that good and does not raise `sat`. Plain unit trapezoid from that same sat still raises `sat` by `n * step / SAT_MAX_CUT`. Infused miss / cancel remainders do not raise `sat`.', () => {
     const w = new World(1)
-    w.stall.oil.takeSpirit('base', 1, 100, false)
-    w.stall.oil.takeSpirit('base', 2, 100, true)
+    w.stall.oil.takeSpirit(false, 1, 100, false)
+    w.stall.oil.takeSpirit(false, 2, 100, true)
     w.stall.oil.sat = 0.5
-    const cap = SAT_IMPACT_CRAFT.base
+    const cap = SAT_IMPACT_CRAFT.plain
     expect(w.marketGain()).toBeCloseTo(
       saleUnits(0.5, 1, SAT_STEP_CRAFT, cap, 100, 0).paid + 200 * mul(0.5, cap),
       9,
@@ -946,7 +986,11 @@ describe('prizes', () => {
             if (o.prize.kind === 'tool') tools.add(o.prize.tool)
             return
           }
-          if (cell.kind === 'tree-seed' || cell.kind === 'fertilizer' || cell.kind === 'freezer' || cell.kind === 'expansion-slot' || cell.kind === 'skill-points') {
+          if (cell.kind === 'tree-seed') {
+            expect(o.prize).toEqual({ kind: 'tree-seed', tree: cell.tree, named: false, count: 1 })
+            return
+          }
+          if (cell.kind === 'fertilizer' || cell.kind === 'freezer' || cell.kind === 'expansion-slot' || cell.kind === 'skill-points') {
             expect(o.prize).toEqual(cell)
             return
           }
@@ -957,13 +1001,13 @@ describe('prizes', () => {
           if (cell.kind === 'trees') {
             expect(o.prize.kind).toBe('tree-seed')
             if (o.prize.kind === 'tree-seed') {
-              expect(o.prize.variety).toBe('base')
+              expect(o.prize.named).toBe(false)
               expect(cell.trees.includes(o.prize.tree)).toBe(true)
             }
             return
           }
           expect(
-            (o.prize.kind === 'seeds' && o.prize.crop === 'vanilla' && o.prize.variety === 'base' && o.prize.count === cell.vanilla) ||
+            (o.prize.kind === 'seeds' && o.prize.crop === 'vanilla' && !o.prize.named && o.prize.count === cell.vanilla) ||
               inPool(cell.pool, o.prize, cell.count, o.reward),
           ).toBe(true)
         })
@@ -980,19 +1024,14 @@ describe('prizes', () => {
   })
 
   test('contracts.prize-pool', () => {
-    expect(PLAIN_TREE_POOL.map(m => m.tree)).toEqual([...TREE_IDS])
-    expect(PLAIN_TREE_POOL.every(m => m.variety === 'base')).toBe(true)
-    expect(NAMED_TREE_POOL.map(m => m.tree).sort()).toEqual(TREE_IDS.filter(t => hasTier(t, 'variant')).slice().sort())
-    expect(HEIRLOOM_TREE_POOL.map(m => m.tree).sort()).toEqual(TREE_IDS.filter(t => hasTier(t, 'heirloom')).slice().sort())
-    const namedAnnuals = ANNUAL_IDS.filter(c => isAnnualId(c) && hasTier(c, 'variant'))
-    const heirloomAnnuals = ANNUAL_IDS.filter(c => isAnnualId(c) && hasTier(c, 'heirloom'))
-    expect(NAMED_ANNUAL_POOL.map(m => m.crop).sort()).toEqual(namedAnnuals.slice().sort())
-    expect(HEIRLOOM_ANNUAL_POOL.map(m => m.crop).sort()).toEqual(heirloomAnnuals.slice().sort())
-    expect(NAMED_ANNUAL_POOL.map(m => m.crop).sort()).toEqual(['grape', 'potato', 'tomato', 'wheat'])
-    expect(FRUIT_ANNUAL_POOL.map(m => m.crop).sort()).toEqual(
+    expect(PLAIN_TREE_POOL).toEqual([...TREE_IDS])
+    expect(NAMED_TREE_POOL.slice().sort()).toEqual(TREE_IDS.filter(hasNamed).slice().sort())
+    expect(NAMED_ANNUAL_POOL.slice().sort()).toEqual(ANNUAL_IDS.filter(hasNamed).slice().sort())
+    expect(NAMED_ANNUAL_POOL.slice().sort()).toEqual(['grape', 'potato', 'raspberry', 'tomato', 'wheat'])
+    expect(FRUIT_ANNUAL_POOL.slice().sort()).toEqual(
       ANNUAL_IDS.filter(c => c !== 'grass' && c !== 'vanilla' && CROPS[c].cls === 'fruit').slice().sort(),
     )
-    expect(STARTER_CROP_POOL.map(m => m.crop)).toEqual([...STARTER_CROPS])
+    expect(STARTER_CROP_POOL).toEqual([...STARTER_CROPS])
     for (const seed of [1, 7, 99, 12345, 555]) {
       for (const day of [0, 8, 24, 40, 80]) {
         for (const D of [0, 8, 20, 30, 40]) {
@@ -1002,8 +1041,8 @@ describe('prizes', () => {
             }
             if (o.prize.kind === 'seeds' && o.prize.crop !== 'vanilla') {
               const p = o.prize
-              const pools = [...NAMED_ANNUAL_POOL, ...HEIRLOOM_ANNUAL_POOL, ...FRUIT_ANNUAL_POOL, ...STARTER_CROP_POOL]
-              expect(pools.some(m => m.crop === p.crop && m.variety === p.variety)).toBe(true)
+              const pools = p.named ? NAMED_ANNUAL_POOL : [...FRUIT_ANNUAL_POOL, ...STARTER_CROP_POOL]
+              expect(pools.includes(p.crop)).toBe(true)
             }
           })
         }
@@ -1017,13 +1056,10 @@ describe('prizes', () => {
       for (const D of [30, 32, 36, 40, 50, 60]) {
         rollBoardAtD(new Rng(seed), D, CONTRACT_OFFERS).forEach(o => {
           if (o.prize.kind !== 'seeds' || o.prize.crop !== 'vanilla') return
-          expect(o.prize.variety).toBe('base')
+          expect(o.prize.named).toBe(false)
           expect(bandOf(o.difficulty)).toBe(3)
-          if (o.company === 'whole-cart') expect(o.prize.count).toBe(1)
-          else {
-            expect(o.company).toBe('intercrop')
-            expect(o.prize.count).toBe(2)
-          }
+          expect(o.company).toBe('intercrop')
+          expect(o.prize.count).toBe(3)
           seen.push({ company: o.company, count: o.prize.count, reward: o.reward })
         })
       }
@@ -1031,12 +1067,11 @@ describe('prizes', () => {
         rollBoard(new Rng(seed), day, CONTRACT_OFFERS, 0).forEach(o => {
           if (o.prize.kind !== 'seeds' || o.prize.crop !== 'vanilla') return
           expect(bandOf(o.difficulty)).toBe(3)
-          expect(o.company === 'whole-cart' || o.company === 'intercrop').toBe(true)
+          expect(o.company).toBe('intercrop')
         })
       }
     }
-    expect(seen.some(s => s.company === 'whole-cart' && s.count === 1)).toBe(true)
-    expect(seen.some(s => s.company === 'intercrop' && s.count === 2)).toBe(true)
+    expect(seen.some(s => s.company === 'intercrop' && s.count === 3)).toBe(true)
   })
 
   test('contracts.prize-item', () => {
@@ -1045,14 +1080,14 @@ describe('prizes', () => {
         for (const D of [0, 8, 20, 30, 40]) {
           ;[...rollBoard(new Rng(seed), day, CONTRACT_OFFERS, 0), ...rollBoardAtD(new Rng(seed), D, CONTRACT_OFFERS)].forEach(o => {
             if (o.prize.kind === 'tree-seed') {
-              expect(o.prize.variety).toBeDefined()
-              expect(VARIETIES[o.prize.tree].includes(o.prize.variety)).toBe(true)
+              expect(!o.prize.named || hasNamed(o.prize.tree)).toBe(true)
+              expect(o.prize.count).toBeGreaterThan(0)
             }
             if (o.prize.kind === 'seeds') {
               expect(isAnnualId(o.prize.crop)).toBe(true)
-              expect(VARIETIES[o.prize.crop].includes(o.prize.variety)).toBe(true)
+              expect(!o.prize.named || hasNamed(o.prize.crop)).toBe(true)
               expect(o.prize.count).toBeGreaterThan(0)
-              if (o.prize.crop !== 'vanilla' && o.prize.variety === 'base') {
+              if (o.prize.crop !== 'vanilla' && !o.prize.named) {
                 expect(o.prize.count).toBe(Math.ceil(o.reward / CROPS[o.prize.crop].seed))
               }
             }
@@ -1064,24 +1099,24 @@ describe('prizes', () => {
     const treeActive = carrotActive(0, 10)
     tree.contracts.active.push({
       ...treeActive,
-      offer: { ...treeActive.offer, prize: { kind: 'tree-seed', tree: 'apple', variety: 'pink-lady' } },
+      offer: { ...treeActive.offer, prize: { kind: 'tree-seed', tree: 'apple', named: true, count: 1 } },
     })
     dropFruit(tree, 'carrot', 4)
     expect(tree.postbox.slots[0]).toEqual({
       kind: 'hold',
-      item: { kind: 'tree-seed', tree: 'apple', variety: 'pink-lady', quality: 0 },
+      item: { kind: 'tree-seed', tree: 'apple', named: true, quality: 0 },
     })
     const seeds = new World(1)
     const seedActive = carrotActive(0, 10)
     seeds.contracts.active.push({
       ...seedActive,
-      offer: { ...seedActive.offer, prize: { kind: 'seeds', crop: 'potato', variety: 'bintje', count: 4 } },
+      offer: { ...seedActive.offer, prize: { kind: 'seeds', crop: 'potato', named: true, count: 4 } },
     })
-    const before = seeds.silo.seeds.find(st => st.crop === 'potato' && st.variety === 'bintje')
+    const before = seeds.silo.seeds.find(st => st.crop === 'potato' && st.named)
     const had = before === undefined ? 0 : before.count
     dropFruit(seeds, 'carrot', 4)
-    const st = seeds.silo.seeds.find(s => s.crop === 'potato' && s.variety === 'bintje')
-    if (st === undefined) throw new Error('bintje')
+    const st = seeds.silo.seeds.find(s => s.crop === 'potato' && s.named)
+    if (st === undefined) throw new Error('named potato')
     expect(st.count).toBe(had + 4)
   })
 
@@ -1186,24 +1221,13 @@ describe('rules.cancel', () => {
   })
 })
 
-function hasTier(crop: (typeof ANNUAL_IDS)[number] | (typeof TREE_IDS)[number], tier: 'variant' | 'heirloom'): boolean {
-  return VARIETIES[crop].some(v => tierOf(v) === tier)
-}
-
 function inPool(pool: PrizePool, prize: Prize, count: number | 'cash', reward: number): boolean {
-  if (pool === 'plain-trees' || pool === 'named-trees' || pool === 'heirloom-trees') {
-    const xs = pool === 'plain-trees' ? PLAIN_TREE_POOL : pool === 'named-trees' ? NAMED_TREE_POOL : HEIRLOOM_TREE_POOL
-    return prize.kind === 'tree-seed' && xs.some(m => m.tree === prize.tree && m.variety === prize.variety)
+  if (pool === 'plain-trees' || pool === 'named-trees') {
+    const xs = pool === 'plain-trees' ? PLAIN_TREE_POOL : NAMED_TREE_POOL
+    return prize.kind === 'tree-seed' && xs.includes(prize.tree) && prize.named === (pool === 'named-trees') && prize.count === count
   }
-  const xs =
-    pool === 'named-annuals'
-      ? NAMED_ANNUAL_POOL
-      : pool === 'heirloom-annuals'
-        ? HEIRLOOM_ANNUAL_POOL
-        : pool === 'fruit-annuals'
-          ? FRUIT_ANNUAL_POOL
-          : STARTER_CROP_POOL
+  const xs = pool === 'named-annuals' ? NAMED_ANNUAL_POOL : pool === 'fruit-annuals' ? FRUIT_ANNUAL_POOL : STARTER_CROP_POOL
   if (prize.kind !== 'seeds') return false
   const n = count === 'cash' ? Math.ceil(reward / CROPS[prize.crop].seed) : count
-  return xs.some(m => m.crop === prize.crop && m.variety === prize.variety) && prize.count === n
+  return xs.includes(prize.crop) && prize.named === (pool === 'named-annuals') && prize.count === n
 }

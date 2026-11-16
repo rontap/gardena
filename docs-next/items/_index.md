@@ -13,7 +13,7 @@ An item page says what the thing is, how the player gets it, how it sells, and w
 
 ## Crops
 
-- Annual: [[items/crops/carrot]], [[items/crops/potato]], [[items/crops/wheat]], [[items/crops/tomato]], [[items/crops/raspberry]], [[items/crops/grape]], [[items/crops/vanilla]], [[items/crops/chilli]], [[items/crops/sugar-cane]], [[items/crops/grass]]
+- Annual: [[items/crops/carrot]], [[items/crops/potato]], [[items/crops/wheat]], [[items/crops/tomato]], [[items/crops/raspberry]], [[items/crops/grape]], [[items/crops/vanilla]], [[items/crops/chilli]], [[items/crops/sugar-cane]], [[items/crops/soybean]], [[items/crops/lavender]], [[items/crops/coffee]], [[items/crops/grass]]
 - Trees: [[items/crops/apple]], [[items/crops/apricot]], [[items/crops/olive]], [[items/crops/cherry]]
 
 ## Buildings

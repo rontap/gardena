@@ -28,19 +28,18 @@ import {
 import { SKUS } from '../defs/research.ts'
 import { TREE_OFF_MUL, TREE_YIELD_DAYS, TREE_YIELD_MUL, TREES } from '../defs/trees.ts'
 import {
-  PURPOSE_MUL,
+  NAMED_GROW,
+  NAMED_ROT,
+  NAMED_SALE,
+  NAMED_TOL,
   QUALITY_TOP,
   TOL_MIN,
-  VARIETIES,
-  VARIETY,
-  VARIETY_GROW,
-  VARIETY_ROT,
-  VARIETY_TOL,
-  caskGroup,
+  byNamed,
+  namedOf,
+  namedOptions,
   purposeOf,
+  type ByNamed,
   type Purpose,
-  type VarietyId,
-  type VarietyTier,
 } from '../defs/varieties.ts'
 import { DAY_SECONDS } from '../sim/clock.ts'
 import {
@@ -77,8 +76,6 @@ export const CROP_IDS: readonly GrownCrop[] = [...PLANT_CROPS, ...TREE_IDS]
 export const OFF_CHANCE_START = -0.2
 export const OFF_CHANCE_STEP = 0.2
 
-export type PurposePair = { on: number; off: number }
-
 export type Globals = {
   daySeconds: number
   soilWaterMid: number
@@ -112,10 +109,10 @@ export type Globals = {
   qualityTop: number
   quality: number
   tolMin: number
-  purpose: { variant: PurposePair; heirloom: PurposePair }
-  varietyGrow: { base: number; variant: number; heirloom: number }
-  varietyTol: { base: number; variant: number; heirloom: number }
-  varietyRot: { base: number; variant: number; heirloom: number }
+  namedSale: number
+  varietyGrow: ByNamed<number>
+  varietyTol: ByNamed<number>
+  varietyRot: ByNamed<number>
   buyClicks: number
   plantClicks: number
   harvestClicks: number
@@ -134,6 +131,7 @@ export type CropEdit = {
   juvenileSeconds: number | null
   sale: number
   waterTolerance: number
+  waterMidMul: number
   rotSeconds: number
   saleMul: number
   jamSale: number | null
@@ -154,8 +152,8 @@ export type BalanceState = {
 export type Row = {
   id: GrownCrop
   tree: boolean
-  variety: VarietyId
-  purpose: Purpose | 'base'
+  named: boolean
+  purpose: Purpose | undefined
   packPrice: number | null
   packUnits: number | null
   costSeed: number | null
@@ -286,13 +284,10 @@ export function snapshot(): BalanceState {
       qualityTop: QUALITY_TOP,
       quality: 0,
       tolMin: TOL_MIN,
-      purpose: {
-        variant: { on: PURPOSE_MUL.variant.on, off: PURPOSE_MUL.variant.off },
-        heirloom: { on: PURPOSE_MUL.heirloom.on, off: PURPOSE_MUL.heirloom.off },
-      },
-      varietyGrow: { base: VARIETY_GROW.base, variant: VARIETY_GROW.variant, heirloom: VARIETY_GROW.heirloom },
-      varietyTol: { base: VARIETY_TOL.base, variant: VARIETY_TOL.variant, heirloom: VARIETY_TOL.heirloom },
-      varietyRot: { base: VARIETY_ROT.base, variant: VARIETY_ROT.variant, heirloom: VARIETY_ROT.heirloom },
+      namedSale: NAMED_SALE,
+      varietyGrow: { plain: 1, named: NAMED_GROW },
+      varietyTol: { plain: 1, named: NAMED_TOL },
+      varietyRot: { plain: 1, named: NAMED_ROT },
       buyClicks: 1,
       plantClicks: 1,
       harvestClicks: 1,
@@ -318,6 +313,7 @@ export function snapshot(): BalanceState {
         juvenileSeconds: tree === null ? null : tree.juvenileSeconds,
         sale: def.sale,
         waterTolerance: def.waterTolerance,
+        waterMidMul: def.waterMidMul,
         rotSeconds: def.rotSeconds,
         saleMul: def.saleMul === undefined ? 1 : def.saleMul,
         jamSale: jam === null ? null : JAM_SALE[jam],
@@ -339,20 +335,12 @@ export function sameState(a: BalanceState, b: BalanceState): boolean {
   return JSON.stringify(a) === JSON.stringify(b)
 }
 
-function tierOf(variety: VarietyId): VarietyTier {
-  if (variety === 'base') return 'base'
-  return VARIETY[variety].tier
-}
-
 function qualityMulAt(q: number, top: number): number {
   return 1 + (top - 1) * q
 }
 
-function purposeMulAt(variety: VarietyId, path: Purpose, g: Globals): number {
-  if (variety === 'base') return 1
-  const { tier, purpose } = VARIETY[variety]
-  const mul = g.purpose[tier]
-  return purpose === path ? mul.on : mul.off
+function purposeMulAt(crop: GrownCrop, named: boolean, path: Purpose, g: Globals): number {
+  return named && namedOf(crop).purpose === path ? g.namedSale : 1
 }
 
 function daysAt(s: number, g: Globals): number {
@@ -393,8 +381,8 @@ function poursUnrounded(totalUse: number, mid: number, tol: number, max: number)
   return totalUse / pourSpan(mid, tol, max)
 }
 
-function jamSugarAt(crop: JamCrop, variety: VarietyId, g: Globals): number {
-  if (variety === 'san-marzano') return 0
+function jamSugarAt(crop: JamCrop, named: boolean, g: Globals): number {
+  if (crop === 'tomato' && named) return 0
   if (crop === 'tomato') return g.ketchupSugar
   return g.jamSugar
 }
@@ -406,7 +394,7 @@ function millInAt(recipe: Exclude<MillRecipe, 'grass'>, g: Globals): number {
 }
 
 function growUnitCost(c: CropEdit, g: Globals): number {
-  const growSeconds = c.fruitSeconds * g.varietyGrow.base
+  const growSeconds = c.fruitSeconds * g.varietyGrow.plain
   const fertL = g.fertDraw * growSeconds
   const fertUnit = g.fertPaid ? (fertL / g.fertBagLiters) * g.fertCost : 0
   const seedUnit = c.packPrice === null || c.packUnits === null ? 0 : c.packPrice / c.packUnits
@@ -418,8 +406,8 @@ function millSugarGrowPerL(cane: CropEdit, g: Globals): number {
   return (inn * growUnitCost(cane, g)) / g.sugarBag
 }
 
-function liveMillSale(recipe: Exclude<MillRecipe, 'grass'>, variety: VarietyId, quality: number): number {
-  const p = millProduct(recipe, variety, quality)
+function liveMillSale(recipe: Exclude<MillRecipe, 'grass'>, named: boolean, quality: number): number {
+  const p = millProduct(recipe, named, quality)
   if (p.kind === 'sugar') return p.liters * p.unitSale
   if (p.kind === 'oil' || p.kind === 'flour') return p.count * p.unitSale
   return 0
@@ -460,23 +448,22 @@ export function compute(state: BalanceState): { rows: Row[]; offDays: number; tr
   const sugarPrice =
     g.sugarFromMill && cane !== undefined ? millSugarGrowPerL(cane, g) : g.sugarShop
   const rows = state.crops.flatMap(c =>
-    VARIETIES[c.id].map(variety => {
+    namedOptions(c.id).map(named => {
     const tree = isTreeId(c.id)
-    const tier = tierOf(variety)
     const growSeconds = tree
       ? (c.juvenileSeconds === null ? c.fruitSeconds : c.juvenileSeconds)
-      : c.fruitSeconds * g.varietyGrow[tier]
+      : c.fruitSeconds * byNamed(g.varietyGrow, named)
     const F = tree ? treeF : 1
     const fruitPeriod = tree ? c.fruitSeconds / F : growSeconds
-    const tol = Math.max(g.tolMin, c.waterTolerance * g.varietyTol[tier])
+    const tol = Math.max(g.tolMin, c.waterTolerance * byNamed(g.varietyTol, named))
     const totalWater = c.waterUsePerSec * growSeconds
     const pours = poursUnrounded(
       totalWater,
-      tree ? TREE_WATER_MID : g.soilWaterMid,
+      (tree ? TREE_WATER_MID : g.soilWaterMid) * c.waterMidMul,
       tol,
       tree ? TREE_WATER_MAX : SOIL_WATER_MAX,
     )
-    const fruitSale = c.sale * qMul * purposeMulAt(variety, 'produce', g) * c.saleMul
+    const fruitSale = c.sale * qMul * purposeMulAt(c.id, named, 'produce', g) * c.saleMul
     const fertL = g.fertDraw * c.fertUseMul * growSeconds
     const fertCost = (fertL / g.fertBagLiters) * g.fertCost
     const fertUnit = g.fertPaid ? fertCost : 0
@@ -501,9 +488,9 @@ export function compute(state: BalanceState): { rows: Row[]; offDays: number; tr
     let jamSugarLive: number | null = null
     if (c.jamCrop !== null && c.jamSale !== null) {
       const inn = g.jamIn
-      const jamBatch = c.jamSale * purposeMulAt(variety, 'processed', g) * qMul
+      const jamBatch = c.jamSale * purposeMulAt(c.id, named, 'processed', g) * qMul
       jamSale = jamBatch / inn
-      jamSugarL = jamSugarAt(c.jamCrop, variety, g)
+      jamSugarL = jamSugarAt(c.jamCrop, named, g)
       jamNet = jamBatch - jamSugarL * sugarPrice - inn * unitCost
       const jamTime = inn * fruitPeriod + g.jamSeconds
       jamCpm = perMin(jamNet, jamTime)
@@ -512,8 +499,8 @@ export function compute(state: BalanceState): { rows: Row[]; offDays: number; tr
       jamClicks = machineClicksJam / inn
       const jamPathClicks = produceClicks + jamClicks
       coinPerClickJam = jamPathClicks === 0 ? null : jamNet / inn / jamPathClicks
-      jamSaleLive = liveJamSale(c.jamCrop, variety, g.quality) / inn
-      jamSugarLive = liveJamSugar(c.jamCrop, variety)
+      jamSaleLive = liveJamSale(c.jamCrop, named, g.quality) / inn
+      jamSugarLive = liveJamSugar(c.jamCrop, named)
     }
 
     let millSale: number | null = null
@@ -523,7 +510,7 @@ export function compute(state: BalanceState): { rows: Row[]; offDays: number; tr
     let millSaleLive: number | null = null
     let machineClicksProcess: number | null = null
     if (c.millRecipe !== null && c.millSale !== null) {
-      const millBatch = c.millSale * purposeMulAt(variety, 'processed', g) * qMul
+      const millBatch = c.millSale * purposeMulAt(c.id, named, 'processed', g) * qMul
       const inn = millInAt(c.millRecipe, g)
       millSale = millBatch / inn
       const millNet = millBatch - inn * unitCost
@@ -533,7 +520,7 @@ export function compute(state: BalanceState): { rows: Row[]; offDays: number; tr
       millClicks = g.machineClicks / inn
       const millPathClicks = produceClicks + millClicks
       coinPerClickMill = millPathClicks === 0 ? null : millNet / inn / millPathClicks
-      millSaleLive = liveMillSale(c.millRecipe, variety, g.quality) / inn
+      millSaleLive = liveMillSale(c.millRecipe, named, g.quality) / inn
       machineClicksProcess = g.machineClicks
     }
 
@@ -548,7 +535,7 @@ export function compute(state: BalanceState): { rows: Row[]; offDays: number; tr
     let coinPerClickAlcoholAged: number | null = null
     let alcoholAgedSaleLive: number | null = null
     if (c.alcoholSale !== null && c.stillKind !== null) {
-      const alcoholBatch = c.alcoholSale * purposeMulAt(variety, 'alcohol', g) * qMul
+      const alcoholBatch = c.alcoholSale * purposeMulAt(c.id, named, 'alcohol', g) * qMul
       const inn = g.stillCap
       alcoholSale = alcoholBatch / inn
       const extra = g.stillSeconds
@@ -558,10 +545,10 @@ export function compute(state: BalanceState): { rows: Row[]; offDays: number; tr
       alcoholClicks = g.machineClicks / inn
       const stillPathClicks = produceClicks + alcoholClicks
       coinPerClickAlcohol = stillPathClicks === 0 ? null : alcoholNet / inn / stillPathClicks
-      alcoholSaleLive = bakeSpiritSale(c.stillKind, variety, g.quality) / inn
+      alcoholSaleLive = bakeSpiritSale(c.stillKind, named, g.quality) / inn
       machineClicksProcess = g.machineClicks
     } else if (c.alcoholSale !== null && c.caskKind !== null && c.barrelIn !== null) {
-      const alcoholBatch = c.alcoholSale * purposeMulAt(variety, 'alcohol', g) * qMul
+      const alcoholBatch = c.alcoholSale * purposeMulAt(c.id, named, 'alcohol', g) * qMul
       const inn = c.barrelIn
       alcoholSale = alcoholBatch / inn
       const extra = g.barrelMature
@@ -571,11 +558,10 @@ export function compute(state: BalanceState): { rows: Row[]; offDays: number; tr
       alcoholClicks = g.machineClicks / inn
       const caskPathClicks = produceClicks + alcoholClicks
       coinPerClickAlcohol = caskPathClicks === 0 ? null : alcoholNet / inn / caskPathClicks
-      alcoholSaleLive = bakeCaskSale(c.caskKind, variety, g.quality, BARREL_MATURE) / inn
+      alcoholSaleLive = bakeCaskSale(c.caskKind, named, g.quality, BARREL_MATURE) / inn
       machineClicksProcess = g.machineClicks
-      const heirloomCask = caskGroup(variety) === 'heirloom'
-      const agedMul = heirloomCask ? g.caskAgeMax : g.caskAgeMin
-      const extraWait = heirloomCask ? (g.barrelAge * g.caskAgeMax) / g.caskAgeMin : g.barrelAge
+      const agedMul = named ? g.caskAgeMax : g.caskAgeMin
+      const extraWait = named ? (g.barrelAge * g.caskAgeMax) / g.caskAgeMin : g.barrelAge
       const agedBatch = alcoholBatch * agedMul
       alcoholAgedSale = agedBatch / inn
       const agedNet = agedBatch - inn * unitCost
@@ -583,16 +569,14 @@ export function compute(state: BalanceState): { rows: Row[]; offDays: number; tr
       alcoholAgedCpm = perMin(agedNet, agedTime)
       alcoholAgedClicks = alcoholClicks
       coinPerClickAlcoholAged = caskPathClicks === 0 ? null : agedNet / inn / caskPathClicks
-      alcoholAgedSaleLive = heirloomCask
-        ? null
-        : bakeCaskSale(c.caskKind, variety, g.quality, BARREL_MATURE + BARREL_AGE) / inn
+      alcoholAgedSaleLive = named ? null : bakeCaskSale(c.caskKind, named, g.quality, BARREL_MATURE + BARREL_AGE) / inn
     }
 
     return {
       id: c.id,
       tree,
-      variety,
-      purpose: purposeOf(variety),
+      named,
+      purpose: purposeOf(c.id, named),
       packPrice: c.packPrice,
       packUnits: c.packUnits,
       costSeed,
@@ -605,7 +589,7 @@ export function compute(state: BalanceState): { rows: Row[]; offDays: number; tr
       fruitDays: daysAt(fruitPeriod, g),
       totalWater,
       pours,
-      rotDays: daysAt(c.rotSeconds * g.varietyRot[tier], g),
+      rotDays: daysAt(c.rotSeconds * byNamed(g.varietyRot, named), g),
       saleBase: c.sale,
       fruitSale,
       fertL,
@@ -635,7 +619,7 @@ export function compute(state: BalanceState): { rows: Row[]; offDays: number; tr
       coinPerClickAlcoholAged,
       F,
       offDays: tree ? offDays : null,
-      fruitSaleLive: statsOf(c.id, variety, g.quality, []).sale,
+      fruitSaleLive: statsOf(c.id, named, g.quality, []).sale,
       jamSaleLive,
       millSaleLive,
       alcoholSaleLive,
@@ -700,7 +684,7 @@ export function toCsv(rows: Row[], g: Globals): string {
     [
       r.id,
       r.tree ? 'tree' : 'annual',
-      r.variety,
+      r.named ? 'named' : 'plain',
       g.quality,
       r.packPrice,
       r.packUnits,
@@ -821,7 +805,7 @@ export function handCurve(
   sat: HandSat,
   fertPaid: boolean,
 ): HandLine[] {
-  const base = rows.filter(r => r.variety === 'base')
+  const base = rows.filter(r => !r.named)
   return base.map(r => ({
     id: r.id,
     tree: r.tree,

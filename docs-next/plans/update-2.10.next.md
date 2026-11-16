@@ -37,7 +37,7 @@ Rejected, with the reason:
 
 | value | Peaceful | Normal | Hard | today |
 |---|---|---|---|---|
-| plant fertilizer use per second, × the crop's `fertUseMul` | 0.00080 | 0.00085 | 0.00090 | 0.00085 |
+| plant fertilizer use per second, × the crop's `fertUseMul` | 0.000775 | 0.000875 | 0.000975 | 0.00085 |
 | full-price freshness (`FRESH_FULL`) | 70% | **75%** | 80% | 80% |
 | rot time | crop × 1.1 | crop × 1 | crop × 0.9 | crop × 1 |
 | happiness loss, full to 0, wilting (`HAPPY_WILT_SECONDS`) | 260 s | 240 s | 220 s | 240 s |
@@ -54,7 +54,7 @@ Rejected, with the reason:
 | grandma's support (`STIPEND`), ended day 1–3 / 4–6 / 7–10 | 16 / 8 / 4 | 12 / 6 / 3 | 10 / 5 / 2 | 12 / 6 / 3 |
 | loan payback | none | `LOAN_PAYBACK` for `LOAN_DAYS` | `LOAN_PAYBACK` for `LOAN_DAYS` | `LOAN_PAYBACK` for `LOAN_DAYS` |
 
-Rot time multiplies each crop's own `rotSeconds`, for annual crops and tree fruit alike, on the plant and after picking. Fertilizer use is the level's base times `fertUseMul`, for crops and for trees. Tree factors: olive 0.44, apricot 0.59, cherry 0.81, apple 0.88. A tree's wilting, drowning and starving clocks are half the crop clocks at that level. Crops and trees share the gain clock. `HAPPY_START` stays 0.5. Tree starting happiness stays `TREE_HAPPY_START`.
+Rot time multiplies each crop's own `rotSeconds`, for annual crops and tree fruit alike, on the plant and after picking. Fertilizer use is the level's base times `fertUseMul`, for crops and for trees. Tree factors: olive 0.5, apricot 0.66, cherry 0.81, apple 0.88. A tree's wilting, drowning and starving clocks are half the crop clocks at that level. Crops and trees share the gain clock. `HAPPY_START` stays 0.5. Tree starting happiness stays `TREE_HAPPY_START`.
 
 Peaceful loan: the loan is given as today (`LOAN_PACKS` packs of `LOAN_PACK` into the Seed silo and `LOAN_CASH`), but `loanDays` does not rise, so nothing is paid back and the end-of-day summary shows no **Loan payback** and no **Days of payback left**.
 
@@ -68,7 +68,7 @@ The same on every level, as today: `PENALTY_FLOOR`, `HAPPY_START`, `TREE_HAPPY_S
 | a new tree (happiness 0.33) in red reaches 0 after: wilting / drowning / starving | 42.9 / 33 / 62.7 s | 39.6 / 29.7 / 56.1 s | 36.3 / 26.4 / 49.5 s | 39.6 / 29.7 / 66 s |
 | Plain raspberry at full price after ripening | 53 s | 40 s | 29 s | 32 s |
 | Plain carrot at full price after ripening | 139 s | 105 s | 76 s | 84 s |
-| a full plot keeps a Plain carrot in the green fertilizer band | 1125 s | 1059 s | 1000 s | 1059 s |
+| a full plot keeps a Plain carrot in the green fertilizer band | 1161 s | 1029 s | 923 s | 1059 s |
 | grandma's support, days 1–10 in total | 88 | 66 | 53 | 66 |
 
 ## Weeds
@@ -150,7 +150,7 @@ These replace `FRESH_FULL`, `HAPPY_WILT_SECONDS`, `HAPPY_DROWN_SECONDS`, `HAPPY_
 
 - `readonly rules: Rules`. Constructor `(seed?: number, sink?: LogSink, rules: Rules = RULES_NORMAL)`; the `HYDRATE` branch reads `Hydrate.rules`. The rules are set before `generateChunk` runs in the constructor.
 - `get hard(): Hardness` returns `HARDNESS[this.rules.difficulty]`. `get pace(): number` returns `GAME_SPEED[this.rules.speed]`. `realSeconds(s)` returns `s / this.pace`.
-- `modifiers` holds `difficultyModifier(this.rules.difficulty)` from construction: pushed in the new-game branch, and in the `HYDRATE` branch after `this.modifiers.length = 0` and before `rebuildSkillModifiers`, which keeps modifiers that are not skills.
+- `modifiers` holds `difficultyModifier(this.rules.difficulty)` from construction: pushed in the new-game branch, and in the `HYDRATE` branch after `this.modifiers.length = 0`.
 - `track`: a cell goes into `recover` when `recovers(cell)` and `cell.soil.weedChance < this.hard.weedChance`.
 
 ### Save

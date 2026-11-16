@@ -18,7 +18,6 @@
   "sensors_and": "AND",
   "sensors_base": "Plain",
   "sensors_variant": "Named",
-  "sensors_heirloom": "Heirloom",
   "sensors_vehicle": "Vehicle",
   "sensors_player": "You",
   "sensors_item": "On the ground",

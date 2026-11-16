@@ -5,7 +5,7 @@ Unlocked: research `unlock-contracts` ([[features/research]]). The skills `broke
 
 ## Purpose
 
-A contract is an order from a company: a set amount of one or two goods, delivered within a number of days. It pays more than the Market would for the same goods and leaves Market prices as they are, and two of each day's offers pay an item instead of money. Some of those items cannot be bought: Named and Heirloom tree seeds, vanilla seeds, the Large freezer, the Beehive in a game with Birds&Bees ([[features/bees]]), the Rotary shovel and Diamond pickaxe, expansion permits, and Dinner with CEO while the Necronomicon asks for it ([[features/necronomicon]]). Contracts give the player a reason to plan what to plant and make, and to deliver on time: a missed or cancelled contract costs money and reputation, and reputation makes later contracts larger.
+A contract is an order from a company: a set amount of one or two goods, delivered within a number of days. It pays more than the Market would for the same goods and leaves Market prices as they are, and two of each day's offers pay an item instead of money. Some of those items cannot be bought: Named tree seeds, vanilla seeds, the Large freezer, the Beehive in a game with Birds&Bees ([[features/bees]]), the Rotary shovel and Diamond pickaxe, expansion permits, and Dinner with CEO while the Necronomicon asks for it ([[features/necronomicon]]). Contracts give the player a reason to plan what to plant and make, and to deliver on time: a missed or cancelled contract costs money and reputation, and reputation makes later contracts larger.
 
 Goals. Generation is judged against these four:
 
@@ -18,14 +18,15 @@ Goals. Generation is judged against these four:
 
 ### Today's contracts
 
-Each day has a fixed list of offers. `rollBoard(rng, day, slots, repDay, ceoDay, penaltyRate, t)` builds it from the world seed, the day number, the number of positions, the reputation at the start of the day and whether Dinner with CEO can be a prize that day, and from these alone; `penaltyRate` sets only the penalty. The Contracts panel, the accept command and the play API each call it and get the same list.
+Each day has a fixed list of offers. `rollBoard(rng, day, slots, repDay, ceoDay, penaltyRate, t)` builds it from the world seed, the day number, the number of positions, the reputation at the start of the day, whether Dinner with CEO can be a prize that day and the Experts owned at the start of the day (inside `t`), and from these alone; `penaltyRate` sets only the penalty. The Contracts panel, the accept command and the play API each call it and get the same list.
 
-- **Settings.** Every number generation reads comes from `t: ContractTuning`, never from a constant. The game passes `tuningOf(World.flags)`: `CONTRACT_TUNING`, or `BNB_TUNING` when `DLC_BnB` is on ([[systems/world]]). `CONTRACT_TUNING` is built from the constants this page names: `goods[good]` from `GOOD_SHARES`, `unitOf` and `STARTER_CROPS`, with `on` for every Market good in neither `CONTRACT_OFF` nor `BNB_GOODS`; `groupShares` from `GROUP_SHARES`; `deadlines[kind]` from `DEADLINE_DAYS` and `MARKUP_BAND`; `conditionWeight` from `CONDITION_WEIGHT`; `conditionDays` from `CONDITION_DAYS`; `orderFruit` from `ORDER_FRUIT`; `beehivePrize` false; the rest one field per constant. `BNB_TUNING` is `CONTRACT_TUNING` with `on` set for the `BNB_GOODS` (honey) and `beehivePrize` true. `#debug-contracts-balance` passes an edited copy of `CONTRACT_TUNING`.
+- **Settings.** Every number generation reads comes from `t: ContractTuning`, never from a constant. The game passes `tuningOf(World.flags, World.contracts.expertDay)`: `CONTRACT_TUNING`, or `BNB_TUNING` when `DLC_BnB` is on ([[systems/world]]), with the Expert shares added (**Experts used**, below). `CONTRACT_TUNING` is built from the constants this page names: `goods[good]` from `GOOD_SHARES`, `unitOf` and `STARTER_CROPS`, with `on` for every Market good in neither `CONTRACT_OFF` nor `BNB_GOODS`; `groupShares` from `GROUP_SHARES`; `deadlines[kind]` from `DEADLINE_DAYS` and `MARKUP_BAND`; `conditionWeight` from `CONDITION_WEIGHT`; `conditionDays` from `CONDITION_DAYS`; `orderFruit` from `ORDER_FRUIT`; `beehivePrize` false; the rest one field per constant. `BNB_TUNING` is `CONTRACT_TUNING` with `on` set for the `BNB_GOODS` (honey) and `beehivePrize` true. `#debug-contracts-balance` passes an edited copy of `CONTRACT_TUNING`.
 
 - **Positions.** `contractSlots()` = `CONTRACT_OFFERS` + the `broker` rank. Offer ids are `day × CONTRACT_SLOT_MAX + slot`. A `broker` rank taken during the day adds positions at the end; positions `0` to `CONTRACT_OFFERS` − 1 stay the same.
 - **Lifetime.** An offer that is not accepted is gone at the end of the day, when the day number changes. An accepted offer's id goes into `takenToday`, and the list hides it for the rest of the day, also after the contract is cancelled.
 - **Reputation used.** `repDay` is the reputation copied at the end of the previous day. Reputation gained or lost during the day changes tomorrow's list, not today's.
 - **Dinner with CEO used.** `ceoDay` is copied at the end of the previous day: true while `World.ceo` is `unlocked` ([[features/necronomicon]] Dinner with CEO). A change to `World.ceo` during the day changes tomorrow's list, not today's.
+- **Experts used.** `expertDay` is copied at the end of the previous day: the `EXPERT_IDS` with a rank in `World.family`. An Expert picked during the day changes tomorrow's list, not today's. `tuningOf` adds `EXPERT_CROP_SHARE` to both ends of the `shares` of each crop of an owned Expert (`EXPERT_CROPS`), and `EXPERT_PRODUCT_SHARE` to both ends of the `shares` of each good made from that crop: its jam, spirit and cask (`productsOf`), olive oil for Olive and bread for Wheat (`MILLED`). Each raised good is made from one crop, so no good takes two additions. The Any groups and Mixed spirit belong to no crop and take nothing. The addition comes before the cut at 0 (`sharesAt`): a good whose shares start below 0 first appears at a lower difficulty, and a good still below 0 at difficulty 0 is not offered there.
 
 ### How an offer is generated
 
@@ -92,7 +93,7 @@ An offer is one good at a normal deadline, plus the conditions it carries (`offe
 | `pair` | two lines; the offer's fruit is split between them | a good fits line 2 |
 | `freshness` | line 1 takes only units at or above a minimum freshness | line 1 is fruit |
 | `quality` | line 1 takes only units at or above a minimum quality | line 1 is not honey, which has no quality |
-| `variety` | line 1 asks for one Named or Heirloom variety and takes only that variety | line 1's good has a `VARIETY_GOODS` entry of positive weight |
+| `variety` | line 1 asks for the Named variety (`{ kind: 'named' }`) and takes only Named units | line 1's good is in `VARIETY_GOODS` |
 | `short` | the deadline kind is `short` | always |
 | `large` | the offer's fruit is multiplied by `LARGE_MUL` | always |
 
@@ -110,10 +111,9 @@ The conditions apply to line 1 only. Line 2 takes any unit of its good (`ANY_NEE
 ```
 freshness = round(lerp(FRESHNESS_RANGE, x), to hundredths)
 quality   = round(lerp(QUALITY_RANGE, x), to hundredths)
-heirloom  = lerp(HEIRLOOM_RANGE, x)              the weight of each Heirloom entry; Named entries weigh 1 − heirloom
 ```
 
-`VARIETY_GOODS` lists the goods the variety condition can ask for. They are every Named or Heirloom variety of every crop, as fruit and as the jam, spirit and cask of that crop, kept when `is(lineItem(good, variety, 1))` matches one of the `defs/contracts.ts` groups `NamedProduce`, `OfftypeNamedProduce`, `SpecialtyAlcohol` and `SpecialtyProcessed`. That gives the 13 fruit varieties plus Kingston Black cider, Barackpálinka, Kéknyelű wine, Black raspberry jam, Passata and Grape jelly. With `variety`, `askedVariety` takes the entries of line 1's good, leaves out those of weight 0, and picks one by weight with `k` 9. Carrot, Vanilla, Chilli, Sugar cane and the Any groups have no entry, so the condition never applies to them.
+`VARIETY_GOODS` lists the goods the variety condition can ask for: the products of every crop with a Named variety, as fruit and as the jam, spirit and cask of that crop, kept when `is(lineItem(good, true, 1))` matches one of the `defs/contracts.ts` groups `NamedProduce`, `OfftypeNamedProduce`, `SpecialtyAlcohol` and `SpecialtyProcessed`. That gives the 9 Named fruits plus Barackpálinka, Premium wine, Black raspberry jam and Passata. With `variety`, `askedVariety` asks for Named when line 1's good is in that list. Carrot, Vanilla, Chilli, Sugar cane and the Any groups are not in it, so the condition never applies to them.
 
 #### Deadline
 
@@ -152,7 +152,7 @@ share  = solo ÷ 2 when the offer carries `pair`, else solo
 
 #### Goods
 
-`contractGoods(t)` is every Market good whose `t.goods[good].on` is set; at `CONTRACT_TUNING`, every Market good except those in `CONTRACT_OFF` (sugar, beer and flour) and in `BNB_GOODS` (honey); at `BNB_TUNING`, honey as well. Honey's `GOOD_SHARES` start below 0 and reach 0 at difficulty 30, so it is a candidate only above that, with shares that grow slowly with `D`. Bread is a contract good. Extract is not a Market good, so no contract asks for it. A line picks from these goods and the two Any groups (`GROUP_IDS`: **Any jam**, **Any spirit**). One of them is a candidate when:
+`contractGoods(t)` is every Market good whose `t.goods[good].on` is set; at `CONTRACT_TUNING`, every Market good except those in `CONTRACT_OFF` (sugar, beer and flour) and in `BNB_GOODS` (honey, soybean and coffee); at `BNB_TUNING`, those as well. Honey's `GOOD_SHARES` start below 0 and reach 0 at difficulty 30, so it is a candidate only above that, with shares that grow slowly with `D`; the coffee share starts below 0 in the same way. Bread is a contract good. Extract is not a Market good, so no contract asks for it. A line picks from these goods and the two Any groups (`GROUP_IDS`: **Any jam**, **Any spirit**). One of them is a candidate when:
 
 - its shares at `D` are above 0;
 - `AMOUNT_MIN` units fit the line's fruit: `fruitPer × AMOUNT_MIN ≤ share`;
@@ -162,6 +162,8 @@ share  = solo ÷ 2 when the offer carries `pair`, else solo
 shares(D) = start + (final − start) × D ÷ DIFFICULTY_CEILING, at least 0
             start, final = t.goods[good].shares (GOOD_SHARES), or t.groupShares[group] (GROUP_SHARES)
 ```
+
+With an owned Expert, `t.goods[good].shares` already holds the raised ends (**Experts used**).
 
 `spendLine` picks one candidate with chance shares ÷ the candidates' total shares. An Any group becomes an **Any jam** or **Any spirit** line. A good gets its variety from `variety` when the offer carries it (Conditions, above), else any variety. A good with a negative `start` first appears at the difficulty where its shares pass 0.
 
@@ -211,17 +213,17 @@ The company's item is `COMPANY_PRIZES[company][prizeBandOf(t.prizeBandMin, eff)]
 
 | company | from `PRIZE_BAND_MIN[0]` | from `PRIZE_BAND_MIN[1]` | from `PRIZE_BAND_MIN[2]` | from `PRIZE_BAND_MIN[3]` |
 |---|---|---|---|---|
-| Whole Cart | Cherry tree seed | Apricot tree seed | one Named tree seed | one Heirloom tree seed, or 1 Vanilla seed |
+| Whole Cart | Cherry tree seed | Apricot tree seed | one Named tree seed | two Named tree seeds |
 | Little Lid | Apple tree seed | one Plain Olive or Cherry tree seed | one Plain tree seed | one Named tree seed |
 | Trade Jo | Apple tree seed | 1 skill point | 1 skill point | a tool |
 | Mercanova | fertilizer | Large freezer | 1 skill point | expansion permit |
-| Halbert Eijn | Plain fruit seeds, count from the reward | 2 Named annual seeds | 1 Heirloom annual seed | a tool |
-| Intercrop | `STARTER_CROPS` seeds, count from the reward | Plain fruit seeds, count from the reward | 4 Named annual seeds | 2 Heirloom annual seeds, or 2 Vanilla seeds |
+| Halbert Eijn | Plain fruit seeds, count from the reward | 1 Named annual seed | 2 Named annual seeds | a tool |
+| Intercrop | `STARTER_CROPS` seeds, count from the reward | Plain fruit seeds, count from the reward | 2 Named annual seeds | 3 Named annual seeds, or 3 Vanilla seeds |
 
 Where an entry names a group, value `k` 32 picks one member uniformly:
 
-- Tree seeds: Plain is every tree at its Plain variety; Named and Heirloom are every tree variety of that tier (`PLAIN_TREE_POOL`, `NAMED_TREE_POOL`, `HEIRLOOM_TREE_POOL`). A tree seed prize is always one seed.
-- Annual seeds: Named and Heirloom are every annual variety of that tier, grass excluded (`NAMED_ANNUAL_POOL`, `HEIRLOOM_ANNUAL_POOL`). Plain fruit is every annual of class `fruit` except vanilla, at its Plain variety (`FRUIT_ANNUAL_POOL`).
+- Tree seeds: Plain is every tree, Plain (`PLAIN_TREE_POOL`); Named is every tree with a Named variety, Named (`NAMED_TREE_POOL`). A tree seed prize pays the entry's count of seeds of the one species drawn; a fixed species pays one.
+- Annual seeds: Named is every annual with a Named variety, Named, grass excluded (`NAMED_ANNUAL_POOL`). Plain fruit is every annual of class `fruit` except vanilla, Plain (`FRUIT_ANNUAL_POOL`).
 - "or Vanilla seeds": the Vanilla seeds are one more member beside the group's members.
 - A tool: the Rotary shovel, the Diamond pickaxe or the Electric chainsaw, one in three (`PRIZE_TOOLS`).
 - Little Lid at `PRIZE_BAND_MIN[1]`: one Plain tree seed, olive or cherry (`trees`), equal chance on the same `k` 32.
@@ -334,9 +336,9 @@ A guest can accept, cancel and reorder contracts, and a guest's drop-offs fill t
 
 ## Save and sync
 
-Saved in `contracts`: `active` (each with its copy of the offer, `dueDay`, and each line's `filled` and `infusedFilled`), `takenToday`, `history` (the last `CONTRACT_HISTORY_MAX` entries), `book` and `ceoDay`; `rep` and `repDay` are saved at the top level; the day tally's `contracts` and each end-of-day summary's contract lines are saved with them. Today's offers are computed from the seed on load.
+Saved in `contracts`: `active` (each with its copy of the offer, `dueDay`, and each line's `filled` and `infusedFilled`), `takenToday`, `history` (the last `CONTRACT_HISTORY_MAX` entries), `book`, `ceoDay` and `expertDay`; `rep` and `repDay` are saved at the top level; the day tally's `contracts` and each end-of-day summary's contract lines are saved with them. Today's offers are computed from the seed on load.
 
-The digest carries `World.ceo`, `ceoDay`, `takenToday` and, for each running contract, its id, `dueDay` and each line's `filled` ([[systems/net]]).
+The digest carries `World.ceo`, `ceoDay`, `expertDay`, `takenToday` and, for each running contract, its id, `dueDay` and each line's `filled` ([[systems/net]]).
 
 ## Art
 
@@ -346,7 +348,8 @@ The digest carries `World.ceo`, `ceoDay`, `takenToday` and, for each running con
 
 | id | rule | test |
 |---|---|---|
-| `contracts.board` | position *i* on day *d* depends only on the seed, *d*, *i*, `repDay` and `ceoDay` | `market.test.ts` |
+| `contracts.board` | position *i* on day *d* depends only on the seed, *d*, *i*, `repDay`, `ceoDay` and `expertDay` | `market.test.ts` |
+| `contracts.expert` | an owned Expert raises both ends of the shares of each crop of its group by `EXPERT_CROP_SHARE` and of the jam, spirit, cask, oil and bread made from it by `EXPERT_PRODUCT_SHARE`, and no other good; the addition comes before the cut at 0; `expertDay` is copied at the day change and saved, so a pick changes tomorrow's list | `market.test.ts` |
 | `contracts.id` | `ContractId = day × CONTRACT_SLOT_MAX + slot`; `broker` positions do not change positions below `CONTRACT_OFFERS` | `market.test.ts` |
 | `contracts.not-cmd` | generating the list is not a command | `market.test.ts` |
 | `contracts.sat` | delivered units skip the Market's stock and price drop; a miss or cancel pays them at the Market price, and units that are not infused raise the price drop | `market.test.ts` |
@@ -368,10 +371,10 @@ The digest carries `World.ceo`, `ceoDay`, `takenToday` and, for each running con
 | `contracts.conditions` | conditions are distinct and at most `CONDITIONS_MAX`; `short` exactly when the kind is `short`; `pair` exactly when there are two lines; line 2 has `ANY_NEED`; quality and freshness minimums lie in their ranges and are 0 without their condition; `freshness` only when line 1 is fruit; `variety` only when line 1 names a `VARIETY_GOODS` entry, never Carrot, Vanilla, Chilli, Sugar cane or an Any group | `market.test.ts` |
 | `contracts.need` | a stack below a line's minimum quality, freshness or variety does not fill it, fills the next running contract it meets, else goes to the Market | `market.test.ts` |
 | `infusion.rep` | completion reputation is `REP_DONE[stars] × (1 + 0.25 × infused ÷ required)`; miss and cancel do not use it | `infusion.test.ts` |
-| `contracts.get` | `get(pattern)` gives the item identity a good pattern stands for; a pattern that names no variety stands for Plain | `contracts.test.ts` |
-| `contracts.is` | `is(item)(pattern)`: a crop pattern matches every variety unless it names one; oil and bread match by kind; `Alcohol` matches every spirit and cask and `Alcohol(crop)` that crop's spirit of any variety; `Infused` matches infused goods only, while `Jam` matches plain and infused; `NamedProduce` is Named and Heirloom fruit whose purpose is fresh, `OfftypeNamedProduce` those of another purpose | `contracts.test.ts` |
+| `contracts.get` | `get(pattern)` gives the item identity a good pattern stands for; a pattern that names neither `Plain` nor `Named` stands for Plain | `contracts.test.ts` |
+| `contracts.is` | `is(item)(pattern)`: a crop pattern matches Plain and Named unless it names one; oil and bread match by kind; `Alcohol` matches every spirit and cask and `Alcohol(crop)` that crop's spirit, Plain or Named; `Infused` matches infused goods only, while `Jam` matches plain and infused; `NamedProduce` is Named fruit whose purpose is fresh, `OfftypeNamedProduce` Named fruit of another purpose | `contracts.test.ts` |
 | `contracts.prize` | `PRIZE_SLOTS` of the first `CONTRACT_OFFERS` positions pay a prize from `COMPANY_PRIZES[company][prizeBandOf(PRIZE_BAND_MIN, eff)]`; `broker` positions pay money | `market.test.ts`, `e2e/contracts-prize.spec.ts` |
-| `contracts.prize-pool` | the tree and annual groups are built from `VARIETIES`; vanilla is in no group | `market.test.ts` |
+| `contracts.prize-pool` | the Named tree and annual groups are the crops with a `NAMED` entry; vanilla is in no group | `market.test.ts` |
 | `contracts.prize-vanilla` | Vanilla seeds appear only in the last entries of Whole Cart and Intercrop, as one extra choice | `market.test.ts` |
 | `contracts.prize-item` | a paid tree seed carries its variety at quality 0; paid seeds carry crop, variety and count; count from the reward is `ceil(reward ÷ CROPS[crop].seed)` | `market.test.ts` |
 | — | a prize offer pays its item and no money | `market.test.ts` |
@@ -383,6 +386,7 @@ The digest carries `World.ceo`, `ceoDay`, `takenToday` and, for each running con
 ## When you change this
 
 - New Market good: its rows in `GOOD_SHARES` and `SAT_RECOVER`; `unitOf`; its case in `fruitPer` when one unit is not one fruit; `demandItem` and `demandName` for the cards; if it should not be ordered, add it to `CONTRACT_OFF` ([[features/market]]).
+- A new good made from a crop in `EXPERT_CROPS`: add it to `productsOf` or `MILLED`, or its Expert does not raise its shares.
 - New company: `CompanyId`, `COMPANY_IDS`, `COMPANIES`, a `COMPANY_PRIZES` row, `emptyBook`, an icon in `COMPANY`, its name string. The number of companies decides how many positions have different companies.
 - New prize kind: `Prize`, `PrizeTemplate`, `prizeFor`, `payPrize`, `prizeName`, `prizeItem` or `PRIZE_ART`, and its save handling ([[systems/save]]).
 - More `broker` ranks or offers: `SLOT_BANDS` needs a row and `CONTRACT_SLOT_MAX` must cover every position, or ids of two days collide.
@@ -392,7 +396,8 @@ The digest carries `World.ceo`, `ceoDay`, `takenToday` and, for each running con
 
 ## Decisions
 
-- The list of offers reads reputation and `ceoDay`, and no other player state. A generator that reads what the player planted or owns can be steered by planting one seed; reputation is earned by delivering, and `ceoDay` by closing Necronomicon pages.
+- The list of offers reads reputation, `ceoDay` and `expertDay`, and no other player state. A generator that reads what the player planted or owns can be steered by planting one seed; reputation is earned by delivering, `ceoDay` by closing Necronomicon pages, and `expertDay` by spending skill points on an Expert.
+- The player has slight control over what is offered, through the Experts ([[features/family]]). An Expert adds a fixed amount to the shares of three crops and of what is made from them (`EXPERT_CROP_SHARE` for the crop, `EXPERT_PRODUCT_SHARE` for each product), so those goods are picked a little more often and a late good appears a little earlier. It does not choose the goods, the amounts or the difficulty. Both amounts are first values, to be tuned by play.
 - The deadline counts from acceptance.
 - Contracts state a good; any variety and quality fills it unless the offer carries a freshness, quality or variety condition.
 - Difficulty is paid out as a count of conditions: about one more per `1 ÷ CONDITIONS_PER_LEVEL` difficulty points, with a random spread, so offers of one difficulty still differ.

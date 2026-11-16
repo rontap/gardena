@@ -3,7 +3,6 @@ import { useState, type ReactNode } from 'react'
 import { COMPANIES } from '../../defs/companies.ts'
 import { cropVariety } from '../../defs/crops.ts'
 import { FERT_BAG_LITERS } from '../../defs/items.ts'
-import type { VarietyId } from '../../defs/varieties.ts'
 import { JAM_CROPS } from '../../sim/ids.ts'
 import type { Item } from '../../sim/item.ts'
 import { DAY_SECONDS } from '../../sim/clock.ts'
@@ -33,7 +32,7 @@ export function Contracts({ world, onClose }: { world: World; onClose: () => voi
   const [tip, setTip] = useState<Tip>(undefined)
   const slots = world.contractSlots()
   const cap = world.contractCap()
-  const board = rollBoard(world.rng, world.clock.day, slots, world.contracts.repDay, world.contracts.ceoDay, world.hard.penaltyRate, tuningOf(world.flags)).filter(
+  const board = rollBoard(world.rng, world.clock.day, slots, world.contracts.repDay, world.contracts.ceoDay, world.hard.penaltyRate, tuningOf(world.flags, world.contracts.expertDay)).filter(
     o => !world.contracts.takenToday.includes(o.id),
   )
   const nowDay = world.clock.day - 1 + world.clock.t / DAY_SECONDS
@@ -185,8 +184,11 @@ function Rule() {
 
 export function prizeName(prize: Prize): string {
   if (prize.kind === 'cash') return m.market_cash()
-  if (prize.kind === 'tree-seed') return m.market_tree_seed({ tree: cropVariety(prize.tree, prize.variety) })
-  if (prize.kind === 'seeds') return m.market_crop_seeds({ crop: cropVariety(prize.crop, prize.variety) })
+  if (prize.kind === 'tree-seed') {
+    const tree = cropVariety(prize.tree, prize.named)
+    return prize.count === 1 ? m.market_tree_seed({ tree }) : m.market_tree_seeds({ n: prize.count, tree })
+  }
+  if (prize.kind === 'seeds') return m.market_crop_seeds({ crop: cropVariety(prize.crop, prize.named) })
   if (prize.kind === 'fertilizer') return m.market_prize_fertilizer()
   if (prize.kind === 'freezer') return m.names_sku_buy_freezer_large()
   if (prize.kind === 'beehive') return m.names_sku_buy_beehive()
@@ -199,8 +201,8 @@ export function prizeName(prize: Prize): string {
 }
 
 function prizeItem(prize: Prize): Item | undefined {
-  if (prize.kind === 'tree-seed') return { kind: 'tree-seed', tree: prize.tree, variety: prize.variety, quality: 0 }
-  if (prize.kind === 'seeds') return { kind: 'seeds', crop: prize.crop, variety: prize.variety, quality: 0, count: prize.count }
+  if (prize.kind === 'tree-seed') return { kind: 'tree-seed', tree: prize.tree, named: prize.named, quality: 0 }
+  if (prize.kind === 'seeds') return { kind: 'seeds', crop: prize.crop, named: prize.named, quality: 0, count: prize.count }
   if (prize.kind === 'fertilizer') {
     return { kind: 'fertilizer', liters: FERT_BAG_LITERS, capacityLiters: FERT_BAG_LITERS }
   }
@@ -320,8 +322,8 @@ function AmountRow({ demand, count }: { demand: Demand; count: number }) {
   )
 }
 
-function needVariety(need: Need): VarietyId {
-  return need.variety.kind === 'exact' ? need.variety.variety : 'base'
+function needNamed(need: Need): boolean {
+  return need.variety.kind === 'named'
 }
 
 function needText(need: Need): readonly string[] {
@@ -333,12 +335,12 @@ function needText(need: Need): readonly string[] {
 
 function demandName(demand: Demand): string {
   if (demand.kind === 'group') return demand.group === 'jam' ? m.market_any_jam() : m.market_any_spirit()
-  return stallGoodName(demand.good, needVariety(demand.need))
+  return stallGoodName(demand.good, needNamed(demand.need))
 }
 
 function AnyJamFace({ count }: { count: number }) {
   const stage = useCycle(JAM_CROPS.length)
-  return <ItemFace item={{ kind: 'jam', crop: JAM_CROPS[stage], variety: 'base', quality: 0, count, unitSale: 1, infused: false }} />
+  return <ItemFace item={{ kind: 'jam', crop: JAM_CROPS[stage], named: false, quality: 0, count, unitSale: 1, infused: false }} />
 }
 
 function demandFace(demand: Demand, count: number) {
@@ -357,9 +359,9 @@ function anyJamAsJar(demand: Demand): Demand {
 }
 
 export function demandItem(demand: Demand, count: number): Item {
-  if (demand.kind === 'plain') return lineItem(demand.good, needVariety(demand.need), count)
+  if (demand.kind === 'plain') return lineItem(demand.good, needNamed(demand.need), count)
   if (demand.group === 'spirit') {
-    return { kind: 'spirit', spirit: 'vodka', variety: 'base', quality: 0, count, unitSale: 1, infused: false }
+    return { kind: 'spirit', spirit: 'vodka', named: false, quality: 0, count, unitSale: 1, infused: false }
   }
   throw new Error('demandItem')
 }

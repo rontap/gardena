@@ -72,7 +72,7 @@ function grow(
   water: number,
   fert = 1,
 ): void {
-  w.setCell(at, { kind, soil: new Soil(water, fert, WEED_CHANCE), plant: new Plant('carrot', 'base', 0) })
+  w.setCell(at, { kind, soil: new Soil(water, fert, WEED_CHANCE), plant: new Plant('carrot', false, 0) })
 }
 
 describe('1.6 sensors', () => {
@@ -458,7 +458,7 @@ describe('1.6 sensors', () => {
     const cells = new Map([
       [
         '5,5',
-        { kind: 'growing' as const, soil: new Soil(0, 1, WEED_CHANCE), plant: new Plant('carrot', 'base', 0) },
+        { kind: 'growing' as const, soil: new Soil(0, 1, WEED_CHANCE), plant: new Plant('carrot', false, 0) },
       ],
     ])
     const at = (c: { col: number; row: number }) => cells.get(`${c.col},${c.row}`)
@@ -473,7 +473,7 @@ describe('1.6 sensors', () => {
       { col: 6, row: 6 },
     ]
     expect(readerRaw(s, around, at, [])).toBe(0)
-    cells.set('7,5', { kind: 'growing', soil: new Soil(0, 1, WEED_CHANCE), plant: new Plant('carrot', 'base', 0) })
+    cells.set('7,5', { kind: 'growing', soil: new Soil(0, 1, WEED_CHANCE), plant: new Plant('carrot', false, 0) })
     expect(readerRaw(s, around, at, [])).toBe(0)
     const w = new World(1)
     ready(w)
@@ -826,7 +826,7 @@ describe('1.6 sensors', () => {
     unwired.buy('buy-sprinkler')
     unwired.placeSprinkler({ variant: 'basic', at: v, tune: { kind: 'flat' }, inn: 0, hold: 0 })
     const soilU = new Soil(0.5, 1, WEED_CHANCE)
-    unwired.setCell(cropAt, { kind: 'growing', soil: soilU, plant: new Plant('carrot', 'base', 0) })
+    unwired.setCell(cropAt, { kind: 'growing', soil: soilU, plant: new Plant('carrot', false, 0) })
     unwired.tick(DT_MAX)
     expect(soilU.water).toBeGreaterThan(0.5)
     expect(unwired.rate(v)).toBeCloseTo(SPRINKLER_TILE_RATE, 9)
@@ -854,7 +854,7 @@ describe('1.6 sensors', () => {
     wired.placeWire({ kind: 'cell', at: A, port: 'out' }, { kind: 'sprinkler', at: v, port: 'in' })
     expect(wired.wires).toHaveLength(1)
     const soilOff = new Soil(0.5, 1, WEED_CHANCE)
-    wired.setCell(cropAt, { kind: 'growing', soil: soilOff, plant: new Plant('carrot', 'base', 0) })
+    wired.setCell(cropAt, { kind: 'growing', soil: soilOff, plant: new Plant('carrot', false, 0) })
     wired.tick(DT_MAX)
     expect(soilOff.water).toBeLessThan(0.5)
     expect(wired.rate(v)).toBe(0)
@@ -870,7 +870,7 @@ describe('1.6 sensors', () => {
     twin.placePipe(PUMP_EDGE)
     twin.buy('buy-sprinkler')
     twin.placeSprinkler({ variant: 'basic', at: v, tune: { kind: 'flat' }, inn: 0, hold: 0 })
-    twin.setCell(cropAt, { kind: 'growing', soil: new Soil(0.5, 1, WEED_CHANCE), plant: new Plant('carrot', 'base', 0) })
+    twin.setCell(cropAt, { kind: 'growing', soil: new Soil(0.5, 1, WEED_CHANCE), plant: new Plant('carrot', false, 0) })
     twin.tick(DT_MAX)
     const clone = new World(1)
     ready(clone)
@@ -883,7 +883,7 @@ describe('1.6 sensors', () => {
     clone.placeSprinkler({ variant: 'basic', at: v, tune: { kind: 'flat' }, inn: 0, hold: 0 })
     clone.armWire({ kind: 'cell', at: A, port: 'out' })
     clone.placeWire({ kind: 'cell', at: A, port: 'out' }, { kind: 'sprinkler', at: v, port: 'in' })
-    clone.setCell(cropAt, { kind: 'growing', soil: new Soil(0.5, 1, WEED_CHANCE), plant: new Plant('carrot', 'base', 0) })
+    clone.setCell(cropAt, { kind: 'growing', soil: new Soil(0.5, 1, WEED_CHANCE), plant: new Plant('carrot', false, 0) })
     clone.tick(DT_MAX)
     expect(clone.sprinklerAt(v)?.inn).toBe(0)
     expect(twin.sprinklerAt(v)?.inn).toBe(0)
@@ -899,7 +899,7 @@ describe('1.6 sensors', () => {
     expect(sprOn.inn).toBe(1)
     wired.tuneSprinkler(v, { kind: 'crop', crop: 'carrot' })
     expect(sprOn.tune).toEqual({ kind: 'crop', crop: 'carrot' })
-    expect(wired.demand(sprOn)).toBe(statsOf('carrot', 'base', 0, wired.modifiers).waterUsePerSec)
+    expect(wired.demand(sprOn)).toBe(statsOf('carrot', false, 0, wired.modifiers).waterUsePerSec)
     const s = dump(wired)
     expect(s.sprinklers[0].inn).toBe(1)
     expect(s.sprinklers[0].hold).toBe(SENSOR_HOLD)
@@ -1064,7 +1064,7 @@ describe('1.6 sensors', () => {
     if (chest.kind !== 'chest') return
     expect(chest.out).toBe(0)
     for (let i = 0; i < 9; i++) {
-      chest.slots[i] = { kind: 'hold', item: { kind: 'tree-seed', tree: 'apple', variety: 'base', quality: 0 } }
+      chest.slots[i] = { kind: 'hold', item: { kind: 'tree-seed', tree: 'apple', named: false, quality: 0 } }
     }
     w.tick(DT_MAX)
     expect(chest.out).toBe(1)
@@ -1084,7 +1084,7 @@ describe('1.6 sensors', () => {
     const add = w.additives
     expect(silo.out).toBe(0)
     expect(add.out).toBe(0)
-    silo.seeds.push({ crop: 'carrot', variety: 'base', quality: 0, count: silo.cap - silo.used })
+    silo.seeds.push({ crop: 'carrot', named: false, quality: 0, count: silo.cap - silo.used })
     add.held.push({ id: 'fertilizer', liters: add.cap - add.used })
     w.tick(DT_MAX)
     expect(silo.out).toBe(1)
@@ -1476,8 +1476,7 @@ describe('sensors.variety', () => {
     if (s.kind !== 'sensor-variety') return
     expect(s.fenceable).toBe(true)
     expect(s.baseOn).toBe(true)
-    expect(s.variant).toBe(false)
-    expect(s.heirloom).toBe(false)
+    expect(s.named).toBe(false)
     w.setCell(
       B,
       new Tree(
@@ -1492,7 +1491,7 @@ describe('sensors.variety', () => {
     )
     w.tick(DT_MAX)
     expect(s.out).toBe(1)
-    w.tuneSensor({ k: 'variety', at: A, base: false, variant: false, heirloom: false })
+    w.tuneSensor({ k: 'variety', at: A, base: false, named: false })
     s.hold = 0
     w.tick(DT_MAX)
     expect(s.out).toBe(0)
@@ -1500,8 +1499,8 @@ describe('sensors.variety', () => {
     ready(v)
     v.done.add('unlock-crop-variants')
     put(v, 'buy-sensor-variety', A)
-    v.setCell(B, { kind: 'growing', soil: new Soil(1, 1, WEED_CHANCE), plant: new Plant('potato', 'bintje', 0) })
-    v.tuneSensor({ k: 'variety', at: A, base: false, variant: true, heirloom: false })
+    v.setCell(B, { kind: 'growing', soil: new Soil(1, 1, WEED_CHANCE), plant: new Plant('potato', true, 0) })
+    v.tuneSensor({ k: 'variety', at: A, base: false, named: true })
     v.tick(DT_MAX)
     const vs = v.cell(A)
     if (vs.kind !== 'sensor-variety') throw new Error('variety')

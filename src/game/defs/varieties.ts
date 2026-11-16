@@ -1,76 +1,54 @@
-import type { CropId, GrownCrop } from '../sim/ids.ts'
-
-export type VarietyTier = 'base' | 'variant' | 'heirloom'
-
-export const VARIETY_TIERS: readonly VarietyTier[] = ['base', 'variant', 'heirloom']
-
-export type VarietyId =
-  | 'base'
-  | 'bintje'
-  | 'red-fife'
-  | 'green-zebra'
-  | 'san-marzano'
-  | 'black-raspberry'
-  | 'concord'
-  | 'keknyelu'
-  | 'kingston-black'
-  | 'pink-lady'
-  | 'klosterneuburger'
-  | 'blenheim'
-  | 'arbequina'
-  | 'bing'
+import type { AnnualId, CropId, PlantCrop, TreeId } from '../sim/ids.ts'
 
 export type Purpose = 'produce' | 'processed' | 'alcohol'
 
-export const VARIETY_IDS: readonly VarietyId[] = [
-  'base',
-  'bintje',
-  'red-fife',
-  'green-zebra',
-  'san-marzano',
-  'black-raspberry',
-  'concord',
-  'keknyelu',
-  'kingston-black',
-  'pink-lady',
-  'klosterneuburger',
-  'blenheim',
-  'arbequina',
-  'bing',
-]
+export type NamedDef = { purpose: Purpose; neighbour: boolean }
 
-export const PURPOSE_MUL: {
-  readonly [K in Exclude<VarietyTier, 'base'>]: { readonly on: number; readonly off: number }
-} = {
-  variant: { on: 1.4, off: 0.8 },
-  heirloom: { on: 1.8, off: 0.6 },
+export const NAMED: { readonly [K in CropId]: NamedDef | undefined } = {
+  carrot: undefined,
+  potato: { purpose: 'alcohol', neighbour: false },
+  wheat: { purpose: 'processed', neighbour: false },
+  tomato: { purpose: 'processed', neighbour: false },
+  raspberry: { purpose: 'processed', neighbour: false },
+  grape: { purpose: 'alcohol', neighbour: true },
+  vanilla: undefined,
+  chilli: undefined,
+  'sugar-cane': undefined,
+  soybean: undefined,
+  lavender: undefined,
+  coffee: undefined,
+  grass: undefined,
+  apple: { purpose: 'produce', neighbour: true },
+  apricot: { purpose: 'alcohol', neighbour: false },
+  olive: { purpose: 'processed', neighbour: false },
+  cherry: { purpose: 'produce', neighbour: true },
 }
 
-export const VARIETY_GROW: { readonly [K in VarietyTier]: number } = {
-  base: 1,
-  variant: (1 / 1.05 + 1 / 1.1) / 2,
-  heirloom: 1,
+export type NamedKey = 'plain' | 'named'
+
+export const NAMED_KEYS: readonly NamedKey[] = ['plain', 'named']
+
+export function namedKey(named: boolean): NamedKey {
+  return named ? 'named' : 'plain'
 }
 
-export const VARIETY_TOL: { readonly [K in VarietyTier]: number } = {
-  base: 1,
-  variant: (0.92 + 0.8) / 2,
-  heirloom: 0.65,
+export type ByNamed<T> = { readonly [K in NamedKey]: T }
+
+export function byNamed<T>(table: ByNamed<T>, named: boolean): T {
+  return table[namedKey(named)]
 }
 
-export const VARIETY_ROT: { readonly [K in VarietyTier]: number } = {
-  base: 1,
-  variant: (1 + 1 / 1.1) / 2,
-  heirloom: 1 / 1.25,
-}
+export const NAMED_SALE = 1.5
+export const NAMED_GROW = 0.93
+export const NAMED_TOL = 0.75
+export const NAMED_ROT = (1 + 1 / 1.1) / 2
 
-export const QUALITY_TOP = 3.5
+export const QUALITY_TOP = 2
 export const QUALITY_STEP = 0.25
-export const BETTER_QUALITY = 0.04
+export const EXPERT_QUALITY = 0.04
 export const TOL_MIN = 0.25
 
 export const MAX_QUALITY_VAR_IMPACT = 0.015
-export const EXPERIENCED_VAR_BONUS = 0.005
 export const CROSSBREED_VAR_BONUS = 0.01
 export const CROSSBREED_REACH = 1
 export const FAMILIARITY_VAR_BONUS = 0.001
@@ -88,86 +66,38 @@ export const ALMANAC_AT: readonly { level: number; entry: AlmanacEntry }[] = [
   { level: 8, entry: 'fresh' },
 ]
 
-export const VARIANT_AT = 10
-export const VARIANT_PURPOSE_AT = 12
-export const HEIRLOOM_AT = 14
-export const HEIRLOOM_PLACE_AT = 16
-export const HEIRLOOM_PURPOSE_AT = 18
+export const NAMED_AT = 10
+export const NAMED_PURPOSE_AT = 12
+export const NAMED_PLACE_AT = 16
 
 export function almanacEntries(n: number): readonly AlmanacEntry[] {
   return ALMANAC_AT.filter(a => n >= a.level).map(a => a.entry)
 }
 
-export function tierVariety(crop: CropId, tier: Exclude<VarietyTier, 'base'>): Exclude<VarietyId, 'base'> | undefined {
-  return VARIETIES[crop].find((v): v is Exclude<VarietyId, 'base'> => v !== 'base' && VARIETY[v].tier === tier)
+export function hasNamed(crop: CropId): boolean {
+  return NAMED[crop] !== undefined
 }
 
-export const VARIETY: {
-  readonly [K in Exclude<VarietyId, 'base'>]: {
-    crop: GrownCrop
-    tier: Exclude<VarietyTier, 'base'>
-    purpose: Purpose
-  }
-} = {
-  bintje: { crop: 'potato', tier: 'variant', purpose: 'alcohol' },
-  'red-fife': { crop: 'wheat', tier: 'variant', purpose: 'processed' },
-  'green-zebra': { crop: 'tomato', tier: 'variant', purpose: 'produce' },
-  'san-marzano': { crop: 'tomato', tier: 'heirloom', purpose: 'processed' },
-  'black-raspberry': { crop: 'raspberry', tier: 'heirloom', purpose: 'processed' },
-  concord: { crop: 'grape', tier: 'variant', purpose: 'processed' },
-  keknyelu: { crop: 'grape', tier: 'heirloom', purpose: 'alcohol' },
-  'kingston-black': { crop: 'apple', tier: 'variant', purpose: 'alcohol' },
-  'pink-lady': { crop: 'apple', tier: 'heirloom', purpose: 'produce' },
-  klosterneuburger: { crop: 'apricot', tier: 'heirloom', purpose: 'alcohol' },
-  blenheim: { crop: 'apricot', tier: 'variant', purpose: 'produce' },
-  arbequina: { crop: 'olive', tier: 'variant', purpose: 'processed' },
-  bing: { crop: 'cherry', tier: 'heirloom', purpose: 'produce' },
+export function namedOptions(crop: CropId): readonly boolean[] {
+  return hasNamed(crop) ? [false, true] : [false]
 }
 
-export const VARIETIES: { readonly [K in CropId]: readonly VarietyId[] } = {
-  carrot: ['base'],
-  potato: ['base', 'bintje'],
-  wheat: ['base', 'red-fife'],
-  tomato: ['base', 'green-zebra', 'san-marzano'],
-  raspberry: ['base', 'black-raspberry'],
-  grape: ['base', 'concord', 'keknyelu'],
-  vanilla: ['base'],
-  chilli: ['base'],
-  'sugar-cane': ['base'],
-  grass: ['base'],
-  apple: ['base', 'kingston-black', 'pink-lady'],
-  apricot: ['base', 'blenheim', 'klosterneuburger'],
-  olive: ['base', 'arbequina'],
-  cherry: ['base', 'bing'],
+export function namedOf(crop: CropId): NamedDef {
+  const named = NAMED[crop]
+  if (named === undefined) throw new Error(crop)
+  return named
 }
 
-export const STARTER_VARIETY_PACKS: readonly Exclude<VarietyId, 'base'>[] = [
-  'bintje',
-  'red-fife',
-  'green-zebra',
-  'san-marzano',
-  'black-raspberry',
-  'concord',
-  'keknyelu',
-]
+export const STARTER_VARIETY_PACKS: readonly AnnualId[] = ['potato', 'wheat', 'tomato', 'raspberry', 'grape']
 
-export const STARTER_FRUIT: readonly Exclude<VarietyId, 'base'>[] = ['keknyelu', 'san-marzano']
+export const STARTER_FRUIT: readonly PlantCrop[] = ['grape', 'tomato']
 
 export const STARTER_FRUIT_N = 5
 
-export const STARTER_TREE_GRAFTS: readonly Exclude<VarietyId, 'base'>[] = [
-  'kingston-black',
-  'pink-lady',
-  'blenheim',
-  'klosterneuburger',
-  'arbequina',
-  'bing',
-]
+export const STARTER_TREE_GRAFTS: readonly TreeId[] = ['apple', 'apricot', 'olive', 'cherry']
 
-export const NEIGHBOUR_IDS: readonly VarietyId[] = ['keknyelu', 'pink-lady', 'bing']
-
-export function needsNeighbour(variety: VarietyId): boolean {
-  return NEIGHBOUR_IDS.includes(variety)
+export function needsNeighbour(crop: CropId, named: boolean): boolean {
+  return named && namedOf(crop).neighbour
 }
 
 export function qualityMul(q: number): number {
@@ -179,54 +109,30 @@ export function qualityGain(h: number, happyStart: number, happyMax: number): nu
   return (-QUALITY_STEP * (happyStart - h)) / happyStart
 }
 
-export function tierOf(variety: VarietyId): VarietyTier {
-  if (variety === 'base') return 'base'
-  return VARIETY[variety].tier
+export function canTurnNamed(crop: CropId, named: boolean): boolean {
+  return !named && hasNamed(crop)
 }
 
-export function nextVariety(crop: CropId, variety: VarietyId): VarietyId | undefined {
-  const tier = tierOf(variety)
-  if (tier === 'heirloom') return undefined
-  const list = VARIETIES[crop]
-  if (tier === 'base') {
-    const variant = list.find(v => tierOf(v) === 'variant')
-    if (variant !== undefined) return variant
-  }
-  return list.find(v => tierOf(v) === 'heirloom')
-}
-
-export function varietyChance(quality: number, experienced: boolean, crossbred: boolean, familiarity: number): number {
+export function varietyChance(quality: number, crossbred: boolean, familiarity: number): number {
   return (
     quality * quality * MAX_QUALITY_VAR_IMPACT +
-    (experienced ? EXPERIENCED_VAR_BONUS : 0) +
     (crossbred ? CROSSBREED_VAR_BONUS : 0) +
     familiarity * FAMILIARITY_VAR_BONUS
   )
 }
 
 export function familiarityMax(crop: CropId): number {
-  return FAMILIARITY_PER_VARIETY * VARIETIES[crop].length
+  return FAMILIARITY_PER_VARIETY * (hasNamed(crop) ? 2 : 1)
 }
 
-export function purposeOf(variety: VarietyId): Purpose | 'base' {
-  if (variety === 'base') return 'base'
-  return VARIETY[variety].purpose
+export function purposeOf(crop: CropId, named: boolean): Purpose | undefined {
+  return named ? namedOf(crop).purpose : undefined
 }
 
-export type CaskGroup = 'base' | 'heirloom'
-
-export function caskGroup(variety: VarietyId): CaskGroup {
-  return tierOf(variety) === 'heirloom' ? 'heirloom' : 'base'
+export function purposeMul(crop: CropId, named: boolean, path: Purpose): number {
+  return named && namedOf(crop).purpose === path ? NAMED_SALE : 1
 }
 
-export function purposeMul(variety: VarietyId, path: Purpose): number {
-  if (variety === 'base') return 1
-  const { tier, purpose } = VARIETY[variety]
-  const mul = PURPOSE_MUL[tier]
-  return purpose === path ? mul.on : mul.off
-}
-
-export function varietyFits(crop: CropId, variety: VarietyId): boolean {
-  if (variety === 'base') return true
-  return VARIETY[variety].crop === crop
+export function namedFits(crop: CropId, named: boolean): boolean {
+  return !named || hasNamed(crop)
 }

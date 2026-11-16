@@ -224,7 +224,7 @@ export function buyBody(w: World, id: SkuId, at: Coord): BuyFail | undefined {
     if (w.money < price) return 'Cannot afford'
     if (silo.free < made.count) return field ? 'Seeding silo full' : 'Seed silo full'
     w.money -= price
-    silo.put(made.crop, 'base', boughtSeedQuality(w, made.crop), made.count)
+    silo.put(made.crop, false, boughtSeedQuality(w, made.crop), made.count)
     w.ping()
     return undefined
   }
@@ -303,7 +303,7 @@ export function buyPacksBody(w: World, id: SkuId, at: Coord): void {
   const made = skuItem(id)
   if (made.kind !== 'seeds') return
   w.money -= packsPrice(w, id)
-  seedStoreAt(w, at).put(made.crop, 'base', boughtSeedQuality(w, made.crop), 5 * made.count)
+  seedStoreAt(w, at).put(made.crop, false, boughtSeedQuality(w, made.crop), 5 * made.count)
   w.ping()
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { m } from '../../paraglide/messages.js'
 import type { ResearchId, SkuId } from '../sim/ids.ts'
-import { SKILLS } from './skills.ts'
+import { EXPERT_IDS, SKILLS } from './skills.ts'
 import { RESEARCH, RESEARCH_IDS, SKUS } from './research.ts'
 import { PAD, WAREHOUSE_BASE } from '../sim/building.ts'
 import { DT_MAX, World } from '../sim/world.ts'
@@ -63,32 +63,25 @@ describe('research.tiles', () => {
   })
 })
 
-describe('research.better', () => {
-  test('Better crop is `better-*` `saleMul` and ripen `betterGain`; potato / wheat gated on `unlock-crop-variants`; tomato / grape gated on `unlock-advanced-plants`; raspberry gated on `unlock-raspberry`; Őstermelő gated on `unlock-heirloom`; no tree `better-*`.', () => {
-    expect(SKILLS['better-potato'].effect).toEqual({ kind: 'better', crop: 'potato', saleMul: 1 })
-    expect(SKILLS['better-potato'].gate).toEqual({ kind: 'research', id: 'unlock-crop-variants' })
-    expect(SKILLS['better-wheat'].gate).toEqual({ kind: 'research', id: 'unlock-crop-variants' })
-    expect(SKILLS['better-tomato'].gate).toEqual({ kind: 'research', id: 'unlock-advanced-plants' })
-    expect(SKILLS['better-grape'].gate).toEqual({ kind: 'research', id: 'unlock-advanced-plants' })
-    expect(SKILLS['better-raspberry'].gate).toEqual({ kind: 'research', id: 'unlock-raspberry' })
-    expect(SKILLS.heirloom.gate).toEqual({ kind: 'research', id: 'unlock-heirloom' })
-    expect('better-apple' in SKILLS).toBe(false)
-    expect('better-apricot' in SKILLS).toBe(false)
-    expect('better-olive' in SKILLS).toBe(false)
-    expect('better-cherry' in SKILLS).toBe(false)
+describe('research.expert', () => {
+  test('every Expert has effect `expert` and is gated on `unlock-advanced-plants` alone; no `better-*` skill exists', () => {
+    EXPERT_IDS.forEach(id => {
+      expect(SKILLS[id].effect).toEqual({ kind: 'expert' })
+      expect(SKILLS[id].gate).toEqual({ kind: 'research', id: 'unlock-advanced-plants' })
+    })
+    expect(Object.keys(SKILLS).some(id => id.startsWith('better-'))).toBe(false)
   })
 })
 
 describe('research.variants', () => {
-  test("`unlock-crop-variants` parent `unlock-multi-crop`, `effect` `feature`; ladder effects die: seed packs `'base'` quality 0 with or without it; ripen does not roll; silo does not hide columns; `buy-research-station` unlock and show that row; `unlock-heirloom` parent is it; both rows stay; earn path: [[plans/next-variant]].", () => {
+  test("`unlock-crop-variants` parent `unlock-multi-crop`, cost 30, 60s, `effect` `feature`; seed packs Plain quality 0 with or without it; ripen does not roll; silo does not hide columns; `buy-research-station` unlock and show that row.", () => {
     expect(RESEARCH['unlock-crop-variants']).toMatchObject({
       path: 'unlock-multi-crop',
       parent: 'unlock-multi-crop',
-      cost: 16,
-      seconds: 40,
+      cost: 30,
+      seconds: 60,
       effect: { kind: 'feature' },
     })
-    expect(RESEARCH['unlock-heirloom'].parent).toBe('unlock-crop-variants')
     expect(SKUS['buy-research-station']).toMatchObject({
       unlock: 'unlock-crop-variants',
       show: 'unlock-crop-variants',
@@ -102,10 +95,10 @@ describe('research.variants', () => {
     const locked = new World(1)
     locked.done.add('unlock-multi-crop')
     expect(locked.buy('pack-wheat')).toBeUndefined()
-    expect(locked.silo.seeds.find(st => st.crop === 'wheat' && st.variety === 'base')?.quality).toBe(0)
+    expect(locked.silo.seeds.find(st => st.crop === 'wheat' && !st.named)?.quality).toBe(0)
     locked.done.add('unlock-crop-variants')
     expect(locked.buy('pack-wheat')).toBeUndefined()
-    expect(locked.silo.seeds.find(st => st.crop === 'wheat' && st.variety === 'base')?.quality).toBe(0)
+    expect(locked.silo.seeds.find(st => st.crop === 'wheat' && !st.named)?.quality).toBe(0)
   })
 })
 
@@ -210,17 +203,8 @@ describe('research.reveal', () => {
 })
 
 describe('research.gates', () => {
-  test('`better-grape` gated on `unlock-advanced-plants`; no `better-apple` `better-apricot` `better-olive` `better-cherry`; no `better-carrot` `better-vanilla` `better-sugar-cane` `better-chilli` `better-grass`; no `unlock-olive`; no `unlock-chilli`; no `unlock-tomato`; no `unlock-grape`; `machinery` gated on `unlock-grinder`.', () => {
-    expect(SKILLS['better-grape'].gate).toEqual({ kind: 'research', id: 'unlock-advanced-plants' })
-    expect('better-apple' in SKILLS).toBe(false)
-    expect('better-apricot' in SKILLS).toBe(false)
-    expect('better-olive' in SKILLS).toBe(false)
-    expect('better-cherry' in SKILLS).toBe(false)
-    expect('better-carrot' in SKILLS).toBe(false)
-    expect('better-vanilla' in SKILLS).toBe(false)
-    expect('better-sugar-cane' in SKILLS).toBe(false)
-    expect('better-chilli' in SKILLS).toBe(false)
-    expect('better-grass' in SKILLS).toBe(false)
+  test('`dry-warm-expert` gated on `unlock-advanced-plants`; no `unlock-olive`; no `unlock-chilli`; no `unlock-tomato`; no `unlock-grape`; `machinery` gated on `unlock-grinder`.', () => {
+    expect(SKILLS['dry-warm-expert'].gate).toEqual({ kind: 'research', id: 'unlock-advanced-plants' })
     expect(Object.keys(RESEARCH).includes('unlock-olive')).toBe(false)
     expect(Object.keys(RESEARCH).includes('unlock-chilli')).toBe(false)
     expect(Object.keys(RESEARCH).includes('unlock-tomato')).toBe(false)

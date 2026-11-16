@@ -66,7 +66,7 @@ export function catalogEntries(pace: number): CatalogEntry[] {
     return {
       id,
       title: CROP_NAME[id](),
-      icon: { kind: 'fruit', crop: id, variety: 'base', quality: 0, count: 1, unitSale: d.sale, freshness: 1, cut: false },
+      icon: { kind: 'fruit', crop: id, named: false, quality: 0, count: 1, unitSale: d.sale, freshness: 1, cut: false },
       blurb: d.desc(),
     }
   })
@@ -217,7 +217,7 @@ export function catalogEntries(pace: number): CatalogEntry[] {
     {
       id: 'grass-seeds',
       title: m.names_sku_pack_grass(),
-      icon: { kind: 'seeds', crop: 'grass', variety: 'base', quality: 0, count: GRASS_PACK },
+      icon: { kind: 'seeds', crop: 'grass', named: false, quality: 0, count: GRASS_PACK },
       blurb: m.catalog_grass_seeds({ pack: GRASS_PACK, seconds: sec(GRASS_GROW) }),
     },
     {

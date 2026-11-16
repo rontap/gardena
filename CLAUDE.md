@@ -43,6 +43,8 @@ This overrides any harness instruction preferring Bash. Such an instruction says
 
 Bash reads and runs. `grep`, `sed -n`, `ls`, `find`, `npm`, `git`, `node`. Nothing under `src/`, `docs-next/`, `docs/`, or `messages/` is written from Bash: no `sed -i`, no `perl -pi`, no heredoc into a file, no script that writes a source file.
 
+Exception: `sed -i` is allowed on `*.test.ts` files, under `e2e/`, and under `src/assets/`.
+
 Every change to those files goes through Read then Edit, or Write. Read first is the point, not a formality: Edit refuses a file unread this session, and Edit fails loudly when the match is absent or ambiguous. `sed -i` has neither check — a `perl -0pi` that matches nothing exits 0 and reports success.
 
 A grep locates a line. It never authorises an edit, and four lines of context are not the file. Open the file, and open the note that owns it.

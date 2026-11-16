@@ -43,10 +43,10 @@ import {
   CASK_AGE_MIN,
   CASK_SALE,
 } from '../../defs/items.ts'
-import { familiarityMax, purposeMul, qualityMul, tierOf, type VarietyId } from '../../defs/varieties.ts'
+import { byNamed, familiarityMax, purposeMul, qualityMul } from '../../defs/varieties.ts'
 import { FAMILIARITY_GAIN } from '../../defs/items.ts'
 import type { BarrelCrop, CaskId, GrownCrop, Infusable, JamCrop, MillRecipe, Reagent, SkuId, SpiritKind, StillCrop } from '../ids.ts'
-import { CASK_OF, isAnnualId, SPIRIT_OF } from '../ids.ts'
+import { CASK_OF, CROP_OF_CASK, CROP_OF_SPIRIT, isAnnualId, SPIRIT_OF } from '../ids.ts'
 import type {
   Barrel,
   CompostBox,
@@ -131,8 +131,8 @@ export function barrelNeed(crop: BarrelCrop): number {
   return crop === 'apple' ? 4 : 5
 }
 
-export function millProduct(recipe: MillRecipe, variety: VarietyId, quality: number): Item {
-  const mul = purposeMul(variety, 'processed') * qualityMul(quality)
+export function millProduct(recipe: MillRecipe, named: boolean, quality: number): Item {
+  const mul = (recipe === 'truffle' ? 1 : purposeMul(recipe, named, 'processed')) * qualityMul(quality)
   if (recipe === 'sugar-cane') {
     return { kind: 'sugar', liters: SUGAR_BAG, capacityLiters: SUGAR_BAG, unitSale: SUGAR_MILL * mul, quality }
   }
@@ -154,9 +154,8 @@ export function fruitCount(item: Item): number {
   return 0
 }
 
-export function fruitVariety(item: Item): VarietyId | undefined {
-  if (item.kind === 'fruit') return item.variety
-  return undefined
+export function fruitNamed(item: Item): boolean {
+  return item.kind === 'fruit' && item.named
 }
 
 export function fruitQuality(item: Item): number {
@@ -188,10 +187,6 @@ export function millDumpUnits(item: Item, recipe: MillRecipe): number {
 
 export type MillTake = { recipe: MillRecipe; n: number }
 
-export function feedVarietyOf(item: Item): VarietyId {
-  return item.kind === 'fruit' ? item.variety : 'base'
-}
-
 export function millAccept(mill: Mill, item: Item): MillTake | undefined {
   const n = mill.accept(item)
   if (n <= 0) return undefined
@@ -200,28 +195,27 @@ export function millAccept(mill: Mill, item: Item): MillTake | undefined {
   return { recipe, n }
 }
 
-export type GrindTake = { crop: GrownCrop; variety: VarietyId; quality: number; n: number }
+export type GrindTake = { crop: GrownCrop; named: boolean; quality: number; n: number }
 
 export function grindAccept(g: Grinder, item: Item): GrindTake | undefined {
   const n = g.accept(item)
   if (n <= 0) return undefined
   const crop = fruitCrop(item)
-  const variety = fruitVariety(item)
-  if (crop === undefined || variety === undefined) return undefined
-  return { crop, variety, quality: fruitQuality(item), n }
+  if (crop === undefined) return undefined
+  return { crop, named: fruitNamed(item), quality: fruitQuality(item), n }
 }
 
 export function grindApply(g: Grinder, take: GrindTake): void {
-  g.applyTake(take.crop, take.variety, take.quality, take.n)
+  g.applyTake(take.crop, take.named, take.quality, take.n)
 }
 
 export function grindProduct(
-  g: { crop: GrownCrop | 'none'; variety: VarietyId; quality: number },
+  g: { crop: GrownCrop | 'none'; named: boolean; quality: number },
   count: number,
 ): Extract<Item, { kind: 'seeds' | 'tree-seed' }> {
   if (g.crop === 'none') throw new Error('grind')
-  if (!isAnnualId(g.crop)) return { kind: 'tree-seed', tree: g.crop, variety: 'base', quality: g.quality }
-  return { kind: 'seeds', crop: g.crop, variety: g.variety, quality: g.quality, count }
+  if (!isAnnualId(g.crop)) return { kind: 'tree-seed', tree: g.crop, named: false, quality: g.quality }
+  return { kind: 'seeds', crop: g.crop, named: g.named, quality: g.quality, count }
 }
 
 export function takeCount(item: Item, n: number): boolean {
@@ -272,54 +266,54 @@ export function feedUnits(feed: readonly { count: number }[]): number {
 }
 
 export function addStillFeed(
-  feed: { crop: StillCrop; variety: VarietyId; quality: number; count: number }[],
+  feed: { crop: StillCrop; named: boolean; quality: number; count: number }[],
   crop: StillCrop,
-  variety: VarietyId,
+  named: boolean,
   quality: number,
   n: number,
 ): void {
-  const hit = feed.find(f => f.crop === crop && f.variety === variety)
+  const hit = feed.find(f => f.crop === crop && f.named === named)
   if (hit !== undefined) {
     hit.quality = mixQuality(hit.quality, hit.count, quality, n)
     hit.count += n
     return
   }
-  feed.push({ crop, variety, quality, count: n })
+  feed.push({ crop, named, quality, count: n })
 }
 
 export function addBarrelFeed(
-  feed: { variety: VarietyId; quality: number; count: number }[],
-  variety: VarietyId,
+  feed: { named: boolean; quality: number; count: number }[],
+  named: boolean,
   quality: number,
   n: number,
 ): void {
-  const hit = feed.find(f => f.variety === variety)
+  const hit = feed.find(f => f.named === named)
   if (hit !== undefined) {
     hit.quality = mixQuality(hit.quality, hit.count, quality, n)
     hit.count += n
     return
   }
-  feed.push({ variety, quality, count: n })
+  feed.push({ named, quality, count: n })
 }
 
-export type BarrelTake = { crop: BarrelCrop; variety: VarietyId; quality: number; n: number }
+export type BarrelTake = { crop: BarrelCrop; named: boolean; quality: number; n: number }
 
 export function barrelAccept(barrel: Barrel, item: Item): BarrelTake | undefined {
   const crop = barrelCropOf(item)
   if (crop === undefined) return undefined
-  const variety = feedVarietyOf(item)
-  if (barrel.crop !== 'none' && (barrel.crop !== crop || feedVariety(barrel.feed) !== variety)) return undefined
+  const named = fruitNamed(item)
+  if (barrel.crop !== 'none' && (barrel.crop !== crop || feedNamed(barrel.feed) !== named)) return undefined
   const room = barrelNeed(barrel.crop === 'none' ? crop : barrel.crop) - feedUnits(barrel.feed)
   const n = fruitCount(item)
   if (room <= 0 || n <= 0) return undefined
-  return { crop, variety, quality: fruitQuality(item), n: n < room ? n : room }
+  return { crop, named, quality: fruitQuality(item), n: n < room ? n : room }
 }
 
-export function spiritKind(feed: readonly { crop: StillCrop; variety: VarietyId; count: number }[]): SpiritKind {
+export function spiritKind(feed: readonly { crop: StillCrop; named: boolean; count: number }[]): SpiritKind {
   const live = feed.filter(f => f.count > 0)
   const crops = new Set(live.map(f => f.crop))
-  const varieties = new Set(live.map(f => f.variety))
-  if (crops.size !== 1 || varieties.size !== 1) return 'mixed'
+  const named = new Set(live.map(f => f.named))
+  if (crops.size !== 1 || named.size !== 1) return 'mixed'
   return SPIRIT_OF[[...crops][0]]
 }
 
@@ -329,9 +323,8 @@ export function meanQuality(units: readonly { quality: number; count: number }[]
   return units.reduce((n, x) => n + x.quality * x.count, 0) / total
 }
 
-export function feedVariety(units: readonly { variety: VarietyId; count: number }[]): VarietyId {
-  const live = units.filter(x => x.count > 0)
-  return live.length === 0 ? 'base' : live[0].variety
+export function feedNamed(units: readonly { named: boolean; count: number }[]): boolean {
+  return units.some(x => x.count > 0 && x.named)
 }
 
 export function mixQuality(prevQ: number, prevN: number, addQ: number, addN: number): number {
@@ -340,9 +333,9 @@ export function mixQuality(prevQ: number, prevN: number, addQ: number, addN: num
   return (prevQ * prevN + addQ * addN) / t
 }
 
-export function bakeSpiritSale(kind: SpiritKind, variety: VarietyId, quality: number): number {
+export function bakeSpiritSale(kind: SpiritKind, named: boolean, quality: number): number {
   if (kind === 'mixed') return SPIRIT_SALE.vodka * MIXED_MUL * qualityMul(quality)
-  return SPIRIT_SALE[kind] * purposeMul(variety, 'alcohol') * qualityMul(quality)
+  return SPIRIT_SALE[kind] * purposeMul(CROP_OF_SPIRIT[kind], named, 'alcohol') * qualityMul(quality)
 }
 
 export function caskAgeTop(quality: number): number {
@@ -355,8 +348,8 @@ export function caskAgeMul(age: number, quality: number): number {
   return 1 + (caskAgeTop(quality) - 1) * u
 }
 
-export function bakeCaskSale(cask: CaskId, variety: VarietyId, quality: number, age: number): number {
-  return CASK_SALE[cask] * purposeMul(variety, 'alcohol') * qualityMul(quality) * caskAgeMul(age, quality)
+export function bakeCaskSale(cask: CaskId, named: boolean, quality: number, age: number): number {
+  return CASK_SALE[cask] * purposeMul(CROP_OF_CASK[cask], named, 'alcohol') * qualityMul(quality) * caskAgeMul(age, quality)
 }
 
 export function barrelTop(brewer: boolean): number {
@@ -365,28 +358,28 @@ export function barrelTop(brewer: boolean): number {
 
 export function barrelCask(
   crop: BarrelCrop,
-  feed: readonly { variety: VarietyId; quality: number; count: number }[],
+  feed: readonly { named: boolean; quality: number; count: number }[],
   age: number,
 ): Extract<Item, { kind: 'cask' }> {
-  const variety = feedVariety(feed)
+  const named = feedNamed(feed)
   const quality = meanQuality(feed)
   return {
     kind: 'cask',
     cask: CASK_OF[crop],
-    variety,
+    named,
     quality,
     count: 1,
-    unitSale: bakeCaskSale(CASK_OF[crop], variety, quality, age),
+    unitSale: bakeCaskSale(CASK_OF[crop], named, quality, age),
     infused: false,
   }
 }
 
-export function jamSale(crop: JamCrop, variety: VarietyId, quality: number): number {
-  return JAM_SALE[crop] * purposeMul(variety, 'processed') * qualityMul(quality)
+export function jamSale(crop: JamCrop, named: boolean, quality: number): number {
+  return JAM_SALE[crop] * purposeMul(crop, named, 'processed') * qualityMul(quality)
 }
 
-export function jamSugar(crop: JamCrop, variety: VarietyId): number {
-  if (variety === 'san-marzano') return 0
+export function jamSugar(crop: JamCrop, named: boolean): number {
+  if (crop === 'tomato' && named) return 0
   if (crop === 'tomato') return KETCHUP_SUGAR
   return JAM_SUGAR
 }
@@ -440,23 +433,23 @@ export function bakeBreadSale(quality: number): number {
 }
 
 export function infusableOf(item: Item): Infusable | undefined {
-  if (item.kind === 'jam' && !item.infused) return { kind: 'jam', crop: item.crop, variety: item.variety }
-  if (item.kind === 'cask' && !item.infused) return { kind: 'cask', cask: item.cask, variety: item.variety }
+  if (item.kind === 'jam' && !item.infused) return { kind: 'jam', crop: item.crop, named: item.named }
+  if (item.kind === 'cask' && !item.infused) return { kind: 'cask', cask: item.cask, named: item.named }
   if (item.kind === 'oil' && !item.infused) return { kind: 'oil' }
   if (item.kind === 'extract') return !item.infused && item.liters === item.capacityLiters ? { kind: 'extract' } : undefined
   if (item.kind !== 'spirit' || item.infused) return undefined
   if (item.spirit === 'mixed') return { kind: 'spirit', spirit: 'mixed' }
-  return { kind: 'spirit', spirit: item.spirit, variety: item.variety }
+  return { kind: 'spirit', spirit: item.spirit, named: item.named }
 }
 
 export function sameInfusable(a: Infusable, b: Infusable): boolean {
-  if (a.kind === 'jam' && b.kind === 'jam') return a.crop === b.crop && a.variety === b.variety
-  if (a.kind === 'cask' && b.kind === 'cask') return a.cask === b.cask && a.variety === b.variety
+  if (a.kind === 'jam' && b.kind === 'jam') return a.crop === b.crop && a.named === b.named
+  if (a.kind === 'cask' && b.kind === 'cask') return a.cask === b.cask && a.named === b.named
   if (a.kind === 'oil' && b.kind === 'oil') return true
   if (a.kind === 'extract' && b.kind === 'extract') return true
   if (a.kind === 'spirit' && b.kind === 'spirit') {
     if (a.spirit === 'mixed' || b.spirit === 'mixed') return a.spirit === b.spirit
-    return a.spirit === b.spirit && a.variety === b.variety
+    return a.spirit === b.spirit && a.named === b.named
   }
   return false
 }
@@ -479,7 +472,7 @@ export function infusedProduct(c: Infuser): Item {
     return {
       kind: 'jam',
       crop: lock.crop,
-      variety: lock.variety,
+      named: lock.named,
       quality: c.quality,
       count: 1,
       unitSale: c.unitSale,
@@ -490,7 +483,7 @@ export function infusedProduct(c: Infuser): Item {
     return {
       kind: 'cask',
       cask: lock.cask,
-      variety: lock.variety,
+      named: lock.named,
       quality: c.quality,
       count: 1,
       unitSale: c.unitSale,
@@ -501,12 +494,12 @@ export function infusedProduct(c: Infuser): Item {
     return { kind: 'oil', quality: c.quality, count: 1, unitSale: c.unitSale, infused: true }
   }
   if (lock.spirit === 'mixed') {
-    return { kind: 'spirit', spirit: 'mixed', variety: 'base', quality: c.quality, count: 1, unitSale: c.unitSale, infused: true }
+    return { kind: 'spirit', spirit: 'mixed', named: false, quality: c.quality, count: 1, unitSale: c.unitSale, infused: true }
   }
   return {
     kind: 'spirit',
     spirit: lock.spirit,
-    variety: lock.variety,
+    named: lock.named,
     quality: c.quality,
     count: 1,
     unitSale: c.unitSale,
@@ -570,12 +563,12 @@ export function furnaceMul(working: readonly Furnace[], target: RectBase): numbe
   return 1 + FURNACE_HASTE * working.filter(f => f.base !== target && furnaceCovers(f, target)).length
 }
 
-export type StationTake = { crop: GrownCrop; variety: VarietyId; quality: number; n: number }
+export type StationTake = { crop: GrownCrop; named: boolean; quality: number; n: number }
 
-export function stationRoom(st: ResearchStation, crop: GrownCrop, known: number, variety: VarietyId): number {
+export function stationRoom(st: ResearchStation, crop: GrownCrop, known: number, named: boolean): number {
   const left = familiarityMax(crop) - known
   if (left <= 0) return 0
-  return Math.ceil(left / FAMILIARITY_GAIN[tierOf(variety)]) - st.units
+  return Math.ceil(left / byNamed(FAMILIARITY_GAIN, named)) - st.units
 }
 
 export function stationAccept(
@@ -586,9 +579,9 @@ export function stationAccept(
   const n = st.accept(item)
   if (n <= 0) return undefined
   if (item.kind !== 'fruit') return undefined
-  const room = stationRoom(st, item.crop, familiarityOf(item.crop), item.variety)
+  const room = stationRoom(st, item.crop, familiarityOf(item.crop), item.named)
   if (room <= 0) return undefined
-  return { crop: item.crop, variety: item.variety, quality: item.quality, n: Math.min(n, room) }
+  return { crop: item.crop, named: item.named, quality: item.quality, n: Math.min(n, room) }
 }
 
 export function machineAccept(c: IoCell, item: Item, familiarityOf: (crop: GrownCrop) => number): number {
@@ -598,7 +591,7 @@ export function machineAccept(c: IoCell, item: Item, familiarityOf: (crop: Grown
 }
 
 export function stationApply(st: ResearchStation, take: StationTake): void {
-  st.applyTake(take.crop, take.variety, take.quality, take.n)
+  st.applyTake(take.crop, take.named, take.quality, take.n)
 }
 
 export function stationWorking(c: ResearchStation): boolean {
@@ -622,7 +615,7 @@ export function millWorking(c: Mill): c is Mill & { recipe: MillRecipe } {
 }
 
 export function jamWorking(c: JamMachine): c is JamMachine & { crop: JamCrop } {
-  return c.inn !== 1 && c.crop !== 'none' && c.fruit >= JAM_IN && c.sugar >= jamSugar(c.crop, c.variety)
+  return c.inn !== 1 && c.crop !== 'none' && c.fruit >= JAM_IN && c.sugar >= jamSugar(c.crop, c.named)
 }
 
 export function stillUnits(load: StillLoad): number {
@@ -642,9 +635,9 @@ export function stillFull(load: StillLoad): load is StillBatch {
 export function stillProduct(load: StillBatch): Item {
   if (load.kind === 'spray') return { kind: 'weed-spray', liters: WEED_SPRAY_BAG, capacityLiters: WEED_SPRAY_BAG }
   const kind = spiritKind(load.feed)
-  const variety = kind === 'mixed' ? 'base' : feedVariety(load.feed)
+  const named = kind !== 'mixed' && feedNamed(load.feed)
   const quality = meanQuality(load.feed)
-  return { kind: 'spirit', spirit: kind, variety, quality, count: 1, unitSale: bakeSpiritSale(kind, variety, quality), infused: false }
+  return { kind: 'spirit', spirit: kind, named, quality, count: 1, unitSale: bakeSpiritSale(kind, named, quality), infused: false }
 }
 
 export function copyStillLoad(load: StillLoad): StillLoad {

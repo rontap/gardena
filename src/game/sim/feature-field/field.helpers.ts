@@ -15,15 +15,7 @@ import {
   EXTRACT_SOIL_LITERS,
   NEIGHBOUR_REACH,
 } from '../../defs/items.ts'
-import { experiencedTier } from '../../defs/skills.ts'
-import {
-  CROSSBREED_REACH,
-  needsNeighbour,
-  nextVariety,
-  tierOf,
-  varietyChance,
-  type VarietyId,
-} from '../../defs/varieties.ts'
+import { canTurnNamed, CROSSBREED_REACH, needsNeighbour, varietyChance } from '../../defs/varieties.ts'
 import { chunkRect, occupiedCells, Tree, type Coord } from '../building.ts'
 import type { CropId } from '../ids.ts'
 import { Fruits, is } from '../../defs/contracts.ts'
@@ -55,9 +47,13 @@ type Harm = { kind: 'none' } | { kind: 'hurt'; by: Doom }
 type HappyClocks = { starve: number; drown: number; wilt: number; gain: number }
 
 export function pourTarget(c: Cell, mods: readonly Modifier[]): number {
-  if (c.kind === 'tree') return c.soil.waterMid + statsOf(c.species, c.variety, 0, mods).waterTolerance
+  if (c.kind === 'tree') {
+    const st = statsOf(c.species, c.named, 0, mods)
+    return c.soil.mid(st.waterMidMul) + st.waterTolerance
+  }
   if (c.kind !== 'growing' && c.kind !== 'ripe') return SOIL_WATER_MID
-  return SOIL_WATER_MID + c.plant.stats(mods).waterTolerance
+  const st = c.plant.stats(mods)
+  return c.soil.mid(st.waterMidMul) + st.waterTolerance
 }
 
 export function plotPick(c: Cell, day: number): Countable | undefined {
@@ -72,12 +68,12 @@ export function waterable(c: Cell, mods: readonly Modifier[]): boolean {
 }
 
 export function mood(soil: Soil, st: Stats): string {
-  return `${waterBand(soil.water, st.waterTolerance, soil.waterMid)}-${fertBand(soil.fertilizer, st.fertTolerance, soil.fertMax)}`
+  return `${waterBand(soil.water, st.waterTolerance, soil.mid(st.waterMidMul))}-${fertBand(soil.fertilizer, st.fertTolerance, soil.fertMax)}`
 }
 
 function ageHappiness(
   target: { happiness: number },
-  soil: Soil,
+  drowning: boolean,
   water: Band,
   fert: Band,
   dt: number,
@@ -89,7 +85,7 @@ function ageHappiness(
     harm = { kind: 'hurt', by: 'starve' }
   }
   if (water === 'red') {
-    const by: Doom = soil.drowning ? 'drown' : 'wilt'
+    const by: Doom = drowning ? 'drown' : 'wilt'
     target.happiness -= dt / (by === 'drown' ? clocks.drown : clocks.wilt)
     harm = { kind: 'hurt', by }
   }
@@ -101,13 +97,13 @@ function ageHappiness(
   return harm
 }
 
-export function age(w: World, plant: Plant, soil: Soil, water: Band, fert: Band, dt: number): Harm {
-  return ageHappiness(plant, soil, water, fert, dt, w.hard.happy)
+export function age(w: World, plant: Plant, drowning: boolean, water: Band, fert: Band, dt: number): Harm {
+  return ageHappiness(plant, drowning, water, fert, dt, w.hard.happy)
 }
 
-export function ageTree(w: World, tree: Tree, soil: Soil, water: Band, fert: Band, dt: number): Harm {
+export function ageTree(w: World, tree: Tree, drowning: boolean, water: Band, fert: Band, dt: number): Harm {
   const happy = w.hard.happy
-  return ageHappiness(tree, soil, water, fert, dt, {
+  return ageHappiness(tree, drowning, water, fert, dt, {
     starve: happy.starve / 2,
     drown: happy.drown / 2,
     wilt: happy.wilt / 2,
@@ -145,14 +141,14 @@ export function goodNeighbour(w: World, at: Coord, crop: CropId, self: readonly 
   if (!w.inWorld(at)) return false
   const c = w.cell(at)
   if (c.kind === 'growing') {
-    if (c.plant.crop !== crop || tierOf(c.plant.variety) === 'heirloom') return false
-    const st = w.statsCached(c.plant.crop, c.plant.variety)
+    if (c.plant.crop !== crop || c.plant.named) return false
+    const st = w.statsCached(c.plant.crop, c.plant.named)
     return (
-      waterBand(c.soil.water, st.waterTolerance, c.soil.waterMid) !== 'red' &&
+      waterBand(c.soil.water, st.waterTolerance, c.soil.mid(st.waterMidMul)) !== 'red' &&
       fertBand(c.soil.fertilizer, st.fertTolerance, c.soil.fertMax) !== 'red'
     )
   }
-  if (c.kind === 'tree') return c.species === crop && tierOf(c.variety) !== 'heirloom' && c.juvenile >= 1 && !c.trunk
+  if (c.kind === 'tree') return c.species === crop && !c.named && c.juvenile >= 1 && !c.trunk
   return false
 }
 
@@ -165,30 +161,25 @@ function crossReach(at: Coord): Coord[] {
   return span.flatMap(dc => span.map(dr => ({ col: at.col + dc, row: at.row + dr })))
 }
 
-export function hasCrossbreed(w: World, at: Coord, crop: CropId, variety: VarietyId): boolean {
+export function hasCrossbreed(w: World, at: Coord, crop: CropId, named: boolean): boolean {
   return crossReach(at).some(p => {
     if (p.col === at.col && p.row === at.row) return false
     if (!w.inWorld(p)) return false
     const c = w.cell(p)
     if (c.kind !== 'growing' && c.kind !== 'ripe') return false
-    return c.plant.crop === crop && c.plant.variety !== variety
+    return c.plant.crop === crop && c.plant.named !== named
   })
 }
 
 export function upgradeVariety(w: World, at: Coord, p: Plant): boolean {
-  const next = nextVariety(p.crop, p.variety)
-  if (next === undefined) return false
+  if (!canTurnNamed(p.crop, p.named)) return false
   const bees = w.flags.has('DLC_BnB')
   const chance =
-    varietyChance(
-      p.quality,
-      experiencedTier(p.crop, id => w.skillTier(id)) > 0,
-      !bees && hasCrossbreed(w, at, p.crop, p.variety),
-      w.familiarity[p.crop],
-    ) + (bees && nearHive(w, at) ? HIVE_VAR_BONUS : 0)
+    varietyChance(p.quality, !bees && hasCrossbreed(w, at, p.crop, p.named), w.familiarity[p.crop]) +
+    (bees && nearHive(w, at) ? HIVE_VAR_BONUS : 0)
   const u = w.rng.stream('variety').at(at.col, at.row, w.clock.day, Math.round(p.quality * 10000))
   if (u >= chance) return false
-  p.variety = next
+  p.named = true
   p.quality = 0
   return true
 }
@@ -198,7 +189,7 @@ export function neighbourWatch(
   at: Coord,
 ): { crop: CropId; tree: boolean; reach: Coord[]; ok: boolean } | undefined {
   const c = w.cell(at)
-  if (c.kind === 'growing' && needsNeighbour(c.plant.variety)) {
+  if (c.kind === 'growing' && needsNeighbour(c.plant.crop, c.plant.named)) {
     return {
       crop: c.plant.crop,
       tree: false,
@@ -206,7 +197,7 @@ export function neighbourWatch(
       ok: hasNeighbour(w, [at], c.plant.crop),
     }
   }
-  if (c.kind === 'tree' && needsNeighbour(c.variety) && c.juvenile >= 1 && !c.trunk) {
+  if (c.kind === 'tree' && needsNeighbour(c.species, c.named) && c.juvenile >= 1 && !c.trunk) {
     const cells = treeCells(c)
     return { crop: c.species, tree: true, reach: neighbourReach(cells), ok: hasNeighbour(w, cells, c.species) }
   }
@@ -263,7 +254,7 @@ export function doShovel(w: World, at: Coord): boolean {
   const s = w.act.hand as { kind: 'hold'; item: Extract<Item, { kind: 'shovel' }> }
   if (c.kind === 'tree') {
     occupiedCells(c.base, w.owned).forEach(p => w.setCell(p, bare('soft', 0)))
-    w.drops.push({ at: { ...at }, item: { kind: 'tree-seed', tree: c.species, variety: c.variety, quality: 0 } })
+    w.drops.push({ at: { ...at }, item: { kind: 'tree-seed', tree: c.species, named: c.named, quality: 0 } })
     s.item.usesLeft -= 1
     if (s.item.usesLeft <= 0) w.act.hand = { kind: 'empty' }
     return true
@@ -277,7 +268,7 @@ export function doShovel(w: World, at: Coord): boolean {
   if (c.kind === 'growing') {
     w.drops.push({
       at: { ...at },
-      item: { kind: 'seeds', crop: c.plant.crop, variety: c.plant.variety, quality: c.plant.quality, count: 1 },
+      item: { kind: 'seeds', crop: c.plant.crop, named: c.plant.named, quality: c.plant.quality, count: 1 },
     })
   }
   if (c.kind === 'weed') c.soil.weedChance = WEED_DUG
@@ -335,7 +326,7 @@ export function doPlant(w: World, at: Coord): void {
       makeTreeSoil(TREE_WATER_MID, goodness(w.rng, above.col, above.row) * TREE_FERT_MAX, w.hard.weedChance),
       TREE_HAPPY_START,
     )
-    tree.variety = w.act.hand.item.variety
+    tree.named = w.act.hand.item.named
     w.setCell(above, tree)
     w.setCell(at, tree)
     w.act.hand = { kind: 'empty' }
@@ -355,7 +346,7 @@ export function doPlant(w: World, at: Coord): void {
   w.setCell(at, {
     kind: 'growing',
     soil: bed.soil,
-    plant: new Plant(s.item.crop, s.item.variety, s.item.quality),
+    plant: new Plant(s.item.crop, s.item.named, s.item.quality),
   })
   s.item.count -= 1
   if (s.item.count <= 0) w.act.hand = { kind: 'empty' }
@@ -448,7 +439,7 @@ export function doChop(w: World, at: Coord): void {
     if (w.hasSkill('grafting')) {
       w.drops.push({
         at: { ...spot },
-        item: { kind: 'graft', crop: c.species, variety: c.variety, quality: 0, count: CHOP_GRAFTS },
+        item: { kind: 'graft', crop: c.species, named: c.named, quality: 0, count: CHOP_GRAFTS },
       })
     }
   }
@@ -511,8 +502,8 @@ export function canGraft(w: World, at: Coord): boolean {
   if (w.act.hand.kind !== 'hold' || w.act.hand.item.kind !== 'graft') return false
   const g = w.act.hand.item
   const c = w.cell(at)
-  if (c.kind === 'growing') return c.plant.crop === g.crop && tierOf(c.plant.variety) !== 'heirloom'
-  if (c.kind === 'tree') return c.species === g.crop && c.juvenile < 1 && tierOf(c.variety) !== 'heirloom'
+  if (c.kind === 'growing') return c.plant.crop === g.crop && !c.plant.named
+  if (c.kind === 'tree') return c.species === g.crop && c.juvenile < 1 && !c.named
   return false
 }
 
@@ -521,10 +512,10 @@ export function doGraft(w: World, at: Coord): void {
   const s = w.act.hand as { kind: 'hold'; item: Extract<Item, { kind: 'graft' }> }
   const c = w.cell(at)
   if (c.kind === 'growing') {
-    c.plant.variety = s.item.variety
+    c.plant.named = s.item.named
     c.plant.quality = s.item.quality
   }
-  if (c.kind === 'tree') c.variety = s.item.variety
+  if (c.kind === 'tree') c.named = s.item.named
   s.item.count -= 1
   if (s.item.count <= 0) w.act.hand = { kind: 'empty' }
 }
@@ -534,7 +525,7 @@ export function canHarvest(w: World, at: Coord): boolean {
   if (c.kind !== 'ripe') return false
   if (w.act.hand.kind === 'empty') return true
   const it = w.act.hand.item
-  if (!is(it)(Fruits[c.plant.crop](c.plant.variety))) return false
+  if (!is(it)(Fruits[c.plant.crop](c.plant.named))) return false
   return 'count' in it && it.count < w.stackMax(it)
 }
 
@@ -543,7 +534,7 @@ export function doHarvest(w: World, at: Coord): void {
   const c = w.cell(at)
   const bed = c as Extract<Plot, { kind: 'ripe' }>
   const p = bed.plant
-  const picked = fruitStack(p.crop, p.variety, p.quality, 1, p.stats(w.modifiers).sale, p.freshness, false)
+  const picked = fruitStack(p.crop, p.named, p.quality, 1, p.stats(w.modifiers).sale, p.freshness, false)
   w.setCell(at, { kind: 'empty', soil: bed.soil })
   w.tally.harvests += 1
   if (w.act.hand.kind === 'empty') {

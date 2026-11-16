@@ -4,8 +4,6 @@ import {
   Alcohol,
   Apple,
   Apricot,
-  Arbequina,
-  Base,
   Bread,
   Cherry,
   Fruits,
@@ -13,35 +11,35 @@ import {
   Infused,
   is,
   Jam,
-  Klosterneuburger,
   matching,
   MidProduce,
+  Named,
   NamedProduce,
   OfftypeNamedProduce,
   Oil,
   Olive,
-  PinkLady,
+  Plain,
   Processed,
   Produce,
 } from './contracts.ts'
 
-const olive = { kind: 'fruit', crop: 'olive', variety: Base } as const
-const pinkLady = { kind: 'fruit', crop: 'apple', variety: PinkLady } as const
+const olive = { kind: 'fruit', crop: 'olive', named: Plain } as const
+const pinkLady = { kind: 'fruit', crop: 'apple', named: Named } as const
 const oil = { kind: 'oil' } as const
-const brandy = { kind: 'spirit', spirit: 'brandy', variety: Base } as const
-const kloster = { kind: 'spirit', spirit: 'brandy', variety: Klosterneuburger } as const
-const jam = { kind: 'jam', crop: 'cherry', variety: Base, infused: false } as const
-const jamInfused = { kind: 'jam', crop: 'cherry', variety: Base, infused: true } as const
+const brandy = { kind: 'spirit', spirit: 'brandy', named: Plain } as const
+const kloster = { kind: 'spirit', spirit: 'brandy', named: Named } as const
+const jam = { kind: 'jam', crop: 'cherry', named: Plain, infused: false } as const
+const jamInfused = { kind: 'jam', crop: 'cherry', named: Plain, infused: true } as const
 
 describe('contracts.is', () => {
-  test('crop root matches every variety; applied pins it', () => {
+  test('crop root matches Plain and Named; applied pins it', () => {
     expect(is(olive)(Olive)).toBe(true)
-    expect(is(olive)(Olive(Base))).toBe(true)
-    expect(is(olive)(Olive(Arbequina))).toBe(false)
+    expect(is(olive)(Olive(Plain))).toBe(true)
+    expect(is(olive)(Olive(Named))).toBe(false)
     expect(is(olive)(Oil)).toBe(false)
     expect(is(pinkLady)(Apple)).toBe(true)
-    expect(is(pinkLady)(Apple(Base))).toBe(false)
-    expect(is(pinkLady)(Apple(PinkLady))).toBe(true)
+    expect(is(pinkLady)(Apple(Plain))).toBe(false)
+    expect(is(pinkLady)(Apple(Named))).toBe(true)
     expect(is(pinkLady)(MidProduce)).toBe(true)
     expect(is(olive)(AdvProduce)).toBe(true)
     expect(is(olive)(MidProduce)).toBe(false)
@@ -53,17 +51,17 @@ describe('contracts.is', () => {
     expect(is({ kind: 'bread' })(Bread)).toBe(true)
     expect(is({ kind: 'bread' })(Processed)).toBe(true)
     expect(is(olive)(Oil)).toBe(false)
-    expect(is(olive)(Olive(Arbequina))).toBe(false)
+    expect(is(olive)(Olive(Named))).toBe(false)
     expect(is(olive)(Fruits.olive)).toBe(true)
   })
 
-  test('Alcohol root matches every alcohol; Alcohol(Apricot) is brandy any variety', () => {
+  test('Alcohol root matches every alcohol; Alcohol(Apricot) is brandy, Plain or Named', () => {
     expect(is(brandy)(Alcohol)).toBe(true)
     expect(is(kloster)(Alcohol)).toBe(true)
     expect(is(brandy)(Alcohol(Apricot))).toBe(true)
     expect(is(kloster)(Alcohol(Apricot))).toBe(true)
-    expect(is(kloster)(Alcohol(Apricot(Base)))).toBe(false)
-    expect(is(kloster)(Alcohol(Apricot(Klosterneuburger)))).toBe(true)
+    expect(is(kloster)(Alcohol(Apricot(Plain)))).toBe(false)
+    expect(is(kloster)(Alcohol(Apricot(Named)))).toBe(true)
     expect(is(olive)(Alcohol)).toBe(false)
     expect(is(brandy)(Jam)).toBe(false)
   })
@@ -83,8 +81,8 @@ describe('contracts.is', () => {
   })
 
   test('OfftypeNamedProduce is Produce; NamedProduce is produce-purpose', () => {
-    const bintje = { kind: 'fruit', crop: 'potato', variety: 'bintje' } as const
-    const arbequina = { kind: 'fruit', crop: 'olive', variety: Arbequina } as const
+    const bintje = { kind: 'fruit', crop: 'potato', named: Named } as const
+    const arbequina = { kind: 'fruit', crop: 'olive', named: Named } as const
     expect(is(bintje)(OfftypeNamedProduce)).toBe(true)
     expect(is(bintje)(Produce)).toBe(true)
     expect(is(bintje)(NamedProduce)).toBe(false)
@@ -95,18 +93,18 @@ describe('contracts.is', () => {
 })
 
 describe('contracts.get', () => {
-  test('get pins omitted variety to Base; applied identity is unchanged', () => {
-    expect(get(Alcohol(Apricot))).toEqual({ kind: 'spirit', spirit: 'brandy', variety: Base })
-    expect(get(Apricot(Klosterneuburger))).toEqual({
+  test('get pins an omitted `named` to Plain; applied identity is unchanged', () => {
+    expect(get(Alcohol(Apricot))).toEqual({ kind: 'spirit', spirit: 'brandy', named: Plain })
+    expect(get(Apricot(Named))).toEqual({
       kind: 'fruit',
       crop: 'apricot',
-      variety: Klosterneuburger,
+      named: Named,
     })
-    expect(get(Apple)).toEqual({ kind: 'fruit', crop: 'apple', variety: Base })
+    expect(get(Apple)).toEqual({ kind: 'fruit', crop: 'apple', named: Plain })
     expect(get(MidProduce)).toEqual([
-      { kind: 'fruit', crop: 'tomato', variety: Base },
-      { kind: 'fruit', crop: 'apple', variety: Base },
-      { kind: 'fruit', crop: 'apricot', variety: Base },
+      { kind: 'fruit', crop: 'tomato', named: Plain },
+      { kind: 'fruit', crop: 'apple', named: Plain },
+      { kind: 'fruit', crop: 'apricot', named: Plain },
     ])
     expect(get(Oil)).toEqual({ kind: 'oil' })
     expect(get(Bread)).toEqual({ kind: 'bread' })

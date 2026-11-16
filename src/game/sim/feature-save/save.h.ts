@@ -1,4 +1,4 @@
-import type { VarietyId } from '../../defs/varieties.ts'
+import type { NamedKey } from '../../defs/varieties.ts'
 import type {
   AdditiveHold,
   Base,
@@ -19,6 +19,7 @@ import type {
   GrownCrop,
   Grandma,
   Ceo,
+  ExpertId,
   FurnaceRecipe,
   Infusable,
   Reagent,
@@ -53,15 +54,15 @@ export type SaveSkill = { id: SkillId; tier: number }
 
 export type SaveStallGood = {
   sat: number
-  stock: { [K in VarietyId]: { plain: number; infused: number } }
-  worth: { [K in VarietyId]: { plain: number; infused: number } }
+  stock: { [K in NamedKey]: { plain: number; infused: number } }
+  worth: { [K in NamedKey]: { plain: number; infused: number } }
 }
 
 export type SaveSoil = { water: number; fertilizer: number; weedChance: number }
 
 export type SavePlant = {
   crop: PlantCrop
-  variety: VarietyId
+  named: boolean
   quality: number
   maturity: number
   freshness: number
@@ -89,21 +90,21 @@ export type SaveCell =
   | { kind: 'tap'; base: RectBase }
   | { kind: 'well'; base: RectBase; stored: number }
   | { kind: 'rock'; base: RectBase }
-  | { kind: 'tree'; species: TreeId; base: RectBase; juvenile: number; fruit: number; yield: TreeYield; tended: boolean; boost: number; boosted: boolean; trunk: boolean; variety: VarietyId; happiness: number; soil: SaveSoil }
+  | { kind: 'tree'; species: TreeId; base: RectBase; juvenile: number; fruit: number; yield: TreeYield; tended: boolean; boost: number; boosted: boolean; trunk: boolean; named: boolean; happiness: number; soil: SaveSoil }
   | { kind: 'chest'; base: RectBase; slots: Slot[]; out: 0 | 1; hold: number }
-  | { kind: 'grinder'; base: RectBase; crop: GrownCrop | 'none'; variety: VarietyId; quality: number; units: number; progress: number; n: number }
+  | { kind: 'grinder'; base: RectBase; crop: GrownCrop | 'none'; named: boolean; quality: number; units: number; progress: number; n: number }
   | { kind: 'compost-box'; base: RectBase; units: number; progress: number }
-  | { kind: 'mill'; base: RectBase; recipe: MillRecipe | 'none'; variety: VarietyId; quality: number; units: number; progress: number; inn: 0 | 1 }
-  | { kind: 'jam'; base: RectBase; crop: JamCrop | 'none'; variety: VarietyId; quality: number; fruit: number; sugar: number; progress: number; inn: 0 | 1 }
+  | { kind: 'mill'; base: RectBase; recipe: MillRecipe | 'none'; named: boolean; quality: number; units: number; progress: number; inn: 0 | 1 }
+  | { kind: 'jam'; base: RectBase; crop: JamCrop | 'none'; named: boolean; quality: number; fruit: number; sugar: number; progress: number; inn: 0 | 1 }
   | { kind: 'still'; base: RectBase; load: StillLoad; progress: number; n: number; inn: 0 | 1 }
   | { kind: 'furnace'; base: RectBase; recipe: FurnaceRecipe; quality: number; units: number; progress: number; inn: 0 | 1; out: 0 | 1; hold: number }
   | { kind: 'refuel'; base: RectBase; buy: boolean; store: number; units: number; progress: number }
   | { kind: 'infuser'; base: RectBase; lock: Infusable | 'none'; quality: number; unitSale: number; units: number; reagents: { [K in Reagent]: number }; progress: number; inn: 0 | 1 }
   | { kind: 'necronomicon'; base: RectBase; crop: GrownCrop | 'none'; cropCount: number; fruit: GrownCrop[]; ash: number; gold: number; agaric: number; treeFruit: number; jam: number; alcohol: number; tool: boolean; ceo: boolean; supper: SupperId[]; pages: PageId[] }
   | { kind: 'weather-station'; base: RectBase }
-  | { kind: 'station'; base: RectBase; crop: GrownCrop | 'none'; variety: VarietyId; quality: number; units: number; progress: number; inn: 0 | 1 }
+  | { kind: 'station'; base: RectBase; crop: GrownCrop | 'none'; named: boolean; quality: number; units: number; progress: number; inn: 0 | 1 }
   | { kind: 'sorter'; base: RectBase; facing: Facing; held: Slot; progress: number }
-  | { kind: 'barrel'; base: RectBase; crop: BarrelCrop | 'none'; feed: { variety: VarietyId; quality: number; count: number }[]; age: number; n: number }
+  | { kind: 'barrel'; base: RectBase; crop: BarrelCrop | 'none'; feed: { named: boolean; quality: number; count: number }[]; age: number; n: number }
   | { kind: 'beehive'; base: RectBase; honey: number; swarm: number }
   | { kind: 'freezer'; base: RectBase; slots: Slot[]; out: 0 | 1; hold: number }
   | { kind: 'hangar'; base: RectBase }
@@ -125,7 +126,7 @@ export type SaveCell =
   | { kind: 'sensor-fert'; base: RectBase; out: 0 | 1; hold: number }
   | { kind: 'sensor-harvest'; base: RectBase; mode: 'any' | 'all'; out: 0 | 1; hold: number }
   | { kind: 'sensor-day'; base: RectBase; sunrise: boolean; day: boolean; sunset: boolean; twilight: boolean; out: 0 | 1; hold: number }
-  | { kind: 'sensor-variety'; base: RectBase; baseOn: boolean; variant: boolean; heirloom: boolean; out: 0 | 1; hold: number }
+  | { kind: 'sensor-variety'; base: RectBase; baseOn: boolean; named: boolean; out: 0 | 1; hold: number }
   | {
       kind: 'sensor-weather'
       base: RectBase
@@ -223,6 +224,7 @@ export type SaveContracts = {
   history: HistoryEntry[]
   book: CompanyBook
   ceoDay: boolean
+  expertDay: ExpertId[]
 }
 
 export type Save = {

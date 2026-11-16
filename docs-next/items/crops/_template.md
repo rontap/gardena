@@ -12,13 +12,13 @@
 
 ## Varieties
 
-Always these three columns; `—` where the crop has no variety of that tier. Purpose and placement need: [[features/plants]].
+Always these two columns; `—` where the crop has no Named variety. Purpose and placement need: [[features/plants]].
 
-| | Plain | Named | Heirloom |
-|---|---|---|---|
-| name | {Crop} | {name} / — | {name} / — |
-| purpose | — | Fresh / Preserving / Alcohol / — | Fresh / Preserving / Alcohol / — |
-| placement need | — | — / neighbour | — / neighbour |
+| | Plain | Named |
+|---|---|---|
+| name | {Crop} | {name} / — |
+| purpose | — | Fresh / Preserving / Alcohol / — |
+| placement need | — | — / neighbour |
 
 ## Growing
 
@@ -26,7 +26,7 @@ Fields of `CROPS.{id}` (trees also `TREES.{id}`): `growSeconds`, `waterUsePerSec
 
 ## Selling
 
-Fruit at the Market for `CROPS.{id}.sale` × `freshMul(freshness)` × `qualityMul(quality)` × `purposeMul(variety, 'produce')` × the `saleswoman` skill × the `heirloom` skill for an Heirloom variety, then the price drop ([[features/market]]).
+Fruit at the Market for `CROPS.{id}.sale` × `freshMul(freshness)` × `qualityMul(quality)` × `purposeMul(crop, named, 'produce')` × the `saleswoman` skill, then the price drop ([[features/market]]).
 
 ## Affected by
 

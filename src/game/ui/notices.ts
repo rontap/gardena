@@ -1,7 +1,6 @@
 import { m } from '../../paraglide/messages.js'
 import { CROP_NAME, CROPS, HAPPY_MAX, type CropClass } from '../defs/crops.ts'
 import { RESEARCH } from '../defs/research.ts'
-import type { VarietyId } from '../defs/varieties.ts'
 import { occupiedCells, type Coord } from '../sim/building.ts'
 import { filledOf, needOf } from '../sim/feature-contracts/market.ts'
 import type { CompanyId, ContractId, Demand } from '../sim/feature-contracts/market.h.ts'
@@ -186,11 +185,11 @@ function key(at: Coord): string {
   return `${at.col},${at.row}`
 }
 
-function statsFor(world: World, cache: Map<string, Stats>, crop: GrownCrop, variety: VarietyId): Stats {
-  const k = `${crop}|${variety}`
+function statsFor(world: World, cache: Map<string, Stats>, crop: GrownCrop, named: boolean): Stats {
+  const k = `${crop}|${named}`
   const hit = cache.get(k)
   if (hit !== undefined) return hit
-  const made = statsOf(crop, variety, 0, world.modifiers)
+  const made = statsOf(crop, named, 0, world.modifiers)
   cache.set(k, made)
   return made
 }
@@ -247,13 +246,13 @@ function plantRows(world: World): Notice[] {
       continue
     }
     if (c.kind === 'tree') {
-      const st = statsFor(world, cache, c.species, c.variety)
+      const st = statsFor(world, cache, c.species, c.named)
       const name = CROP_NAME[c.species]()
       const subjects: NoticeSubject[] = [{ kind: 'crop', crop: c.species }]
       const bar = c.happiness / HAPPY_MAX
       const feet = occupiedCells(c.base, world.owned)
-      if (waterBand(c.soil.water, st.waterTolerance, c.soil.waterMid) === 'red') {
-        const drowning = c.soil.drowning
+      if (waterBand(c.soil.water, st.waterTolerance, c.soil.mid(st.waterMidMul)) === 'red') {
+        const drowning = c.soil.drowning(st.waterMidMul)
         rows.push({
           id: `${drowning ? 'drowning' : 'wilting'}:${key(at)}`,
           kind: drowning ? 'drowning' : 'wilting',
@@ -280,12 +279,12 @@ function plantRows(world: World): Notice[] {
       continue
     }
     if (c.kind !== 'growing') continue
-    const st = statsFor(world, cache, c.plant.crop, c.plant.variety)
+    const st = statsFor(world, cache, c.plant.crop, c.plant.named)
     const name = CROP_NAME[c.plant.crop]()
     const subjects: NoticeSubject[] = [{ kind: 'crop', crop: c.plant.crop }]
     const bar = c.plant.happiness / HAPPY_MAX
-    if (waterBand(c.soil.water, st.waterTolerance, c.soil.waterMid) === 'red') {
-      const drowning = c.soil.drowning
+    if (waterBand(c.soil.water, st.waterTolerance, c.soil.mid(st.waterMidMul)) === 'red') {
+      const drowning = c.soil.drowning(st.waterMidMul)
       rows.push({
         id: `${drowning ? 'drowning' : 'wilting'}:${key(at)}`,
         kind: drowning ? 'drowning' : 'wilting',

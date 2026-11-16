@@ -38,7 +38,7 @@ test('Sensor ObjectHud uses HudSpec.rows check/radio', () => {
   const varietyHud = hudSpec(w, { kind: 'variety', at: variety })
   expect(varietyHud?.chrome).toBe('rows')
   if (varietyHud?.chrome !== 'rows') throw new Error('variety')
-  expect(varietyHud.rows.map(r => r.kind)).toEqual(['check', 'check', 'check'])
+  expect(varietyHud.rows.map(r => r.kind)).toEqual(['check', 'check'])
   const weatherHud = hudSpec(w, { kind: 'weather', at: weather })
   expect(weatherHud?.chrome).toBe('rows')
   if (weatherHud?.chrome !== 'rows') throw new Error('weather')

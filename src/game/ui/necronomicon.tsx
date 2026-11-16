@@ -120,8 +120,8 @@ function FruitRow({ given }: { given: readonly GrownCrop[] }) {
 }
 
 const SUPPER_FACE: { readonly [K in SupperId]: Item } = {
-  palinka: { kind: 'spirit', spirit: 'brandy', variety: 'klosterneuburger', quality: 0, count: 1, unitSale: 0, infused: false },
-  wine: { kind: 'cask', cask: 'wine', variety: 'keknyelu', quality: 0, count: 1, unitSale: 0, infused: false },
+  palinka: { kind: 'spirit', spirit: 'brandy', named: true, quality: 0, count: 1, unitSale: 0, infused: false },
+  wine: { kind: 'cask', cask: 'wine', named: true, quality: 0, count: 1, unitSale: 0, infused: false },
   bread: { kind: 'bread', quality: 0, count: 1, unitSale: 0 },
 }
 

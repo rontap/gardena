@@ -1,13 +1,11 @@
 import { m } from '../../paraglide/messages.js'
 import { CROPS } from '../defs/crops.ts'
 import { HARDNESS, type Difficulty } from '../defs/rules.ts'
-import type { Purpose, VarietyId } from '../defs/varieties.ts'
+import type { Purpose } from '../defs/varieties.ts'
 import {
   CONDITIONS,
   CONTRACT_TUNING,
   GROUP_IDS,
-  HEIRLOOM_ANNUAL_POOL,
-  HEIRLOOM_TREE_POOL,
   NAMED_ANNUAL_POOL,
   NAMED_TREE_POOL,
   priceOf,
@@ -26,7 +24,6 @@ import type {
   Range,
   Stars,
 } from '../sim/feature-contracts/market.h.ts'
-import { tierOf, type VarietyTier } from '../defs/varieties.ts'
 import { CASK_IDS, SPIRIT_KINDS, type PlantCrop, type StallGoodId, type TreeId } from '../sim/ids.ts'
 import { Rng } from '../sim/rng.ts'
 import { STALL_IDS, isCropStall } from '../sim/stall.ts'
@@ -51,9 +48,9 @@ export type SeedCount = FixedCount | { kind: 'dyn' }
 
 export type Weighted<T> = readonly { of: T; weight: number }[]
 
-export type TreeChoice = { tree: TreeId; variety: VarietyId }
+export type TreeChoice = { tree: TreeId; named: boolean }
 
-export type SeedChoice = { crop: PlantCrop; variety: VarietyId }
+export type SeedChoice = { crop: PlantCrop; named: boolean }
 
 export type RewardEntry =
   | { kind: 'tree-seed'; choices: Weighted<TreeChoice>; count: FixedCount }
@@ -80,7 +77,7 @@ export type Share<K> = { key: K; share: number }
 
 export type GoodStat = { key: LineKey; share: number; amount: number; value: number }
 
-export type VarietyAsked = 'any' | Exclude<VarietyTier, 'base'>
+export type VarietyAsked = 'any' | 'named'
 
 export type Measured = { kind: 'none' } | { kind: 'some'; spread: Spread }
 
@@ -122,9 +119,9 @@ export const ANY_GROUP: { readonly [K in AnyKey]: GroupId } = { 'any-jam': 'jam'
 
 export const DEADLINE_KINDS: readonly DeadlineBand[] = ['short', 'normal']
 
-const VARIETY_ASKED: readonly VarietyAsked[] = ['any', 'variant', 'heirloom']
+const VARIETY_ASKED: readonly VarietyAsked[] = ['any', 'named']
 
-export const RANGE_KEYS: readonly ('freshnessRange' | 'qualityRange' | 'heirloomRange')[] = ['freshnessRange', 'qualityRange', 'heirloomRange']
+export const RANGE_KEYS: readonly ('freshnessRange' | 'qualityRange')[] = ['freshnessRange', 'qualityRange']
 
 export const STAR_LIST: readonly Stars[] = [1, 2, 3, 4]
 
@@ -157,11 +154,19 @@ function evenly<T>(xs: readonly T[]): Weighted<T> {
 }
 
 function plainTrees(xs: readonly (readonly [TreeId, number])[]): Weighted<TreeChoice> {
-  return xs.map(([tree, weight]) => ({ of: { tree, variety: 'base' }, weight }))
+  return xs.map(([tree, weight]) => ({ of: { tree, named: false }, weight }))
 }
 
 function plainSeeds(xs: readonly (readonly [PlantCrop, number])[]): Weighted<SeedChoice> {
-  return xs.map(([crop, weight]) => ({ of: { crop, variety: 'base' }, weight }))
+  return xs.map(([crop, weight]) => ({ of: { crop, named: false }, weight }))
+}
+
+function namedTrees(): Weighted<TreeChoice> {
+  return evenly(NAMED_TREE_POOL.map(tree => ({ tree, named: true })))
+}
+
+function namedSeeds(): Weighted<SeedChoice> {
+  return evenly(NAMED_ANNUAL_POOL.map(crop => ({ crop, named: true })))
 }
 
 export const REWARD_TUNING: RewardTuning = {
@@ -176,7 +181,7 @@ export const REWARD_TUNING: RewardTuning = {
       },
     ],
     uncommon: [
-      { kind: 'seeds', choices: evenly(NAMED_ANNUAL_POOL), count: { kind: 'fixed', n: 2 } },
+      { kind: 'seeds', choices: namedSeeds(), count: { kind: 'fixed', n: 2 } },
       { kind: 'tree-seed', choices: plainTrees([['apple', 1], ['apricot', 2], ['cherry', 2], ['olive', 1]]), count: ONE },
       {
         kind: 'seeds',
@@ -196,14 +201,14 @@ export const REWARD_TUNING: RewardTuning = {
     ],
     rare: [
       { kind: 'freezer' },
-      { kind: 'tree-seed', choices: evenly(NAMED_TREE_POOL), count: ONE },
-      { kind: 'seeds', choices: evenly(NAMED_ANNUAL_POOL), count: { kind: 'range', lo: 1, hi: 4 } },
+      { kind: 'tree-seed', choices: namedTrees(), count: ONE },
+      { kind: 'seeds', choices: namedSeeds(), count: { kind: 'range', lo: 1, hi: 4 } },
       { kind: 'tool', choices: evenly<PrizeTool>(['electric-chainsaw', 'diamond-pickaxe', 'rotary-shovel']) },
     ],
     heirloom: [
       { kind: 'expansion-slot' },
-      { kind: 'seeds', choices: evenly(HEIRLOOM_ANNUAL_POOL), count: { kind: 'range', lo: 1, hi: 2 } },
-      { kind: 'tree-seed', choices: evenly(HEIRLOOM_TREE_POOL), count: { kind: 'range', lo: 1, hi: 2 } },
+      { kind: 'seeds', choices: namedSeeds(), count: { kind: 'range', lo: 1, hi: 2 } },
+      { kind: 'tree-seed', choices: namedTrees(), count: { kind: 'range', lo: 1, hi: 2 } },
       { kind: 'seeds', choices: plainSeeds([['vanilla', 1]]), count: { kind: 'fixed', n: 2 } },
     ],
   },
@@ -300,7 +305,10 @@ function fixedCount(c: FixedCount, u: number): number {
 }
 
 function drawEntry(e: RewardEntry, u: number, v: number, reward: number): { prize: ItemPrize; count: number } {
-  if (e.kind === 'tree-seed') return { prize: { kind: 'tree-seed', ...pick(e.choices, u) }, count: fixedCount(e.count, v) }
+  if (e.kind === 'tree-seed') {
+    const n = fixedCount(e.count, v)
+    return { prize: { kind: 'tree-seed', ...pick(e.choices, u), count: n }, count: n }
+  }
   if (e.kind === 'seeds') {
     const c = pick(e.choices, u)
     const n = e.count.kind === 'dyn' ? Math.ceil(reward / CROPS[c.crop].seed) : fixedCount(e.count, v)
@@ -368,8 +376,7 @@ function measured(xs: readonly number[]): Measured {
 }
 
 function varietyAsked(d: Demand): VarietyAsked {
-  if (d.need.variety.kind === 'any') return 'any'
-  return tierOf(d.need.variety.variety) === 'heirloom' ? 'heirloom' : 'variant'
+  return d.need.variety.kind
 }
 
 export function statsOf(t: ContractTuning, offered: readonly Offered[]): Stats {
@@ -433,8 +440,8 @@ export function weightsOf(e: RewardEntry): readonly number[] {
 }
 
 function choiceKeys(e: RewardEntry): readonly string[] {
-  if (e.kind === 'tree-seed') return e.choices.map(x => `${x.of.tree} ${x.of.variety}`)
-  if (e.kind === 'seeds') return e.choices.map(x => `${x.of.crop} ${x.of.variety}`)
+  if (e.kind === 'tree-seed') return e.choices.map(x => `${x.of.tree} ${x.of.named ? 'named' : 'plain'}`)
+  if (e.kind === 'seeds') return e.choices.map(x => `${x.of.crop} ${x.of.named ? 'named' : 'plain'}`)
   if (e.kind === 'tool') return e.choices.map(x => x.of)
   return []
 }

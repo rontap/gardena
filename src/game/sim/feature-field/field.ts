@@ -1,6 +1,6 @@
 
 import { GRASS_GROW, GRASS_WATER_PER_SEC } from '../../defs/items.ts'
-import { jamRotMul } from '../../defs/skills.ts'
+import { EXPERT_TREE_CHANCE, expertTier, jamRotMul } from '../../defs/skills.ts'
 import { TREES, TREE_OFF_CHANCE, TREE_RATE_HAPPY, TREE_RATE_OFF, TREE_RATE_ON, TREE_YIELD_DAYS } from '../../defs/trees.ts'
 import { needsNeighbour } from '../../defs/varieties.ts'
 import { CHUNK, chunkRect, type Coord, type Tree } from '../building.ts'
@@ -20,6 +20,7 @@ import {
   WEED_FERT_PER_SEC,
   WEED_GONE_DAYS,
   WEED_GROW,
+  WEED_SPRAYED,
   WEED_WATER_PER_SEC,
 } from '../soil.ts'
 import { weedMul } from '../weather.ts'
@@ -121,15 +122,16 @@ export function tickField(w: World, dt: number): void {
     }
     if (c.kind !== 'growing' && c.kind !== 'ripe') continue
     const stage0 = c.plant.stage(c.kind)
-    const st = w.statsCached(c.plant.crop, c.plant.variety)
+    const st = w.statsCached(c.plant.crop, c.plant.named)
     const mood0 = mood(c.soil, st)
     if (c.kind === 'growing') {
       c.soil.drink(st.waterUsePerSec * dt)
       c.soil.starve(st.fertUsePerSec * dt)
-      const water = waterBand(c.soil.water, st.waterTolerance, c.soil.waterMid)
+      c.soil.weedChance = Math.max(WEED_SPRAYED, c.soil.weedChance - st.weedDropPerSec * dt)
+      const water = waterBand(c.soil.water, st.waterTolerance, c.soil.mid(st.waterMidMul))
       const fert = fertBand(c.soil.fertilizer, st.fertTolerance, c.soil.fertMax)
       const q = w.bakeQuality(c.plant)
-      const harm = age(w, c.plant, c.soil, water, fert, dt)
+      const harm = age(w, c.plant, c.soil.drowning(st.waterMidMul), water, fert, dt)
       if (harm.kind === 'hurt' && c.plant.happiness <= 0) {
         w.setCell(at, doomed(harm.by, c.soil, c.plant))
         w.tally.died += 1
@@ -137,7 +139,7 @@ export function tickField(w: World, dt: number): void {
         continue
       }
       const stunt = (water === 'red' ? STUNT : 1) * (fert === 'red' ? STUNT : 1)
-      const lonely = needsNeighbour(c.plant.variety) && !hasNeighbour(w, [at], c.plant.crop)
+      const lonely = needsNeighbour(c.plant.crop, c.plant.named) && !hasNeighbour(w, [at], c.plant.crop)
       const gain = extractGain(dt, c.plant)
       if (!lonely) c.plant.maturity += (dt * stunt) / st.growSeconds + gain * stunt
       if (c.plant.maturity >= 1) {
@@ -188,7 +190,7 @@ export function tickTreesSeam(w: World): void {
     const c = w.cell(at)
     if (c.kind !== 'tree') continue
     if (c.juvenile < 1) continue
-    if (needsNeighbour(c.variety) && !hasNeighbour(w, treeCells(c), c.species)) continue
+    if (needsNeighbour(c.species, c.named) && !hasNeighbour(w, treeCells(c), c.species)) continue
     advanceYield(w, c)
   }
 }
@@ -209,18 +211,19 @@ export function advanceYield(w: World, t: Tree): void {
     }
     return
   }
-  const chance = t.yield.chance + TREE_OFF_CHANCE[happyBand(t.happiness)]
+  const chance =
+    t.yield.chance + TREE_OFF_CHANCE[happyBand(t.happiness)] + EXPERT_TREE_CHANCE * expertTier(t.species, id => w.skillTier(id))
   const u = w.rng.stream('tree').at(t.base.col, t.base.row, w.clock.day)
   t.yield = u < chance ? { kind: 'on', daysLeft: TREE_YIELD_DAYS } : { kind: 'off', chance }
 }
 
 export function tickTree(w: World, t: Tree, dt: number): boolean {
-  const st = w.statsCached(t.species, t.variety)
+  const st = w.statsCached(t.species, t.named)
   t.soil.drink(st.waterUsePerSec * dt)
   t.soil.starve(st.fertUsePerSec * dt)
-  const water = waterBand(t.soil.water, st.waterTolerance, t.soil.waterMid)
+  const water = waterBand(t.soil.water, st.waterTolerance, t.soil.mid(st.waterMidMul))
   const fert = fertBand(t.soil.fertilizer, st.fertTolerance, t.soil.fertMax)
-  ageTree(w, t, t.soil, water, fert, dt)
+  ageTree(w, t, t.soil.drowning(st.waterMidMul), water, fert, dt)
   if (t.juvenile < 1) {
     t.juvenile += dt / TREES[t.species].juvenileSeconds + extractGain(dt, t)
     if (t.juvenile < 1) return false
@@ -237,7 +240,7 @@ export function tickTree(w: World, t: Tree, dt: number): boolean {
     return true
   }
   if (t.yield.kind === 'pending') return false
-  if (needsNeighbour(t.variety) && !hasNeighbour(w, treeCells(t), t.species)) return false
+  if (needsNeighbour(t.species, t.named) && !hasNeighbour(w, treeCells(t), t.species)) return false
   const ripe = t.fruit >= 1
   const mul = (t.yield.kind === 'on' ? TREE_RATE_ON : TREE_RATE_OFF) + t.happiness * TREE_RATE_HAPPY
   t.fruit += dt / (TREES[t.species].fruitSeconds / mul)
@@ -262,13 +265,13 @@ export function dropTreeFruit(w: World, t: Tree): boolean {
   if (open.length === 0) return false
   const fruit = w.rng.stream('fruit')
   const hit = open[Math.floor(fruit.next() * open.length)]
-  const sale = statsOf(t.species, t.variety, 0, w.modifiers).sale
+  const sale = statsOf(t.species, t.named, 0, w.modifiers).sale
   w.drops.push({
     at: { ...hit },
     item: {
       kind: 'fruit',
       crop: t.species,
-      variety: t.variety,
+      named: t.named,
       quality: 0,
       count: 1,
       unitSale: sale,

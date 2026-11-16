@@ -117,13 +117,13 @@ test('connected sprinkler waters', async ({ page }) => {
     const e = (
       window as unknown as {
         __e2e?: {
-          Plant: new (crop: string, variety: string, quality: number) => unknown
+          Plant: new (crop: string, named: boolean, quality: number) => unknown
           Soil: new (water: number, fertilizer: number, weed: number) => unknown
         }
       }
     ).__e2e
     if (e === undefined) throw new Error('no __e2e')
-    w.setCell(plot, { kind: 'growing', soil: new e.Soil(0.2, 1, 0.03), plant: new e.Plant('carrot', 'base', 0) })
+    w.setCell(plot, { kind: 'growing', soil: new e.Soil(0.2, 1, 0.03), plant: new e.Plant('carrot', false, 0) })
     const c = w.cell(plot)
     if (c.kind !== 'growing' || c.soil === undefined) throw new Error('growing')
     return c.soil.water

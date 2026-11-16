@@ -63,7 +63,7 @@ function kinds(rows: readonly Notice[]): string[] {
 describe('notices.pure', () => {
   test('noticeRows(world) reads World (including recaps / recapUnseen) and writes nothing. Plant stats are folded into a Map local to the pass, never World.statsCached. No notice is a Cmd, is digested, or sets a DirtyReason. seeRecap is App click → World, not the pass. Deleting ui/notices.ts and ui/notices.tsx leaves the sim ticking.', () => {
     const w = new World()
-    w.setCell(AT, { kind: 'growing', soil: bed(0), plant: new Plant('carrot', 'base', 0) })
+    w.setCell(AT, { kind: 'growing', soil: bed(0), plant: new Plant('carrot', false, 0) })
     w.clock.t = DAY_SECONDS - 0.001
     w.tick(1)
     const before = {
@@ -105,17 +105,17 @@ describe('notices.pure', () => {
 describe('notices.red', () => {
   test('only a red band is a notice. Orange is not.', () => {
     const w = new World()
-    w.setCell(AT, { kind: 'growing', soil: bed(0), plant: new Plant('carrot', 'base', 0) })
+    w.setCell(AT, { kind: 'growing', soil: bed(0), plant: new Plant('carrot', false, 0) })
     expect(kinds(noticeRows(w))).toContain('wilting')
 
     const mid = new World()
-    mid.setCell(AT, { kind: 'growing', soil: bed(SOIL_WATER_MID), plant: new Plant('carrot', 'base', 0) })
+    mid.setCell(AT, { kind: 'growing', soil: bed(SOIL_WATER_MID), plant: new Plant('carrot', false, 0) })
     expect(kinds(noticeRows(mid))).not.toContain('wilting')
   })
 
   test('drowning splits off wilting on the wet side of red', () => {
     const w = new World()
-    w.setCell(AT, { kind: 'growing', soil: bed(2), plant: new Plant('carrot', 'base', 0) })
+    w.setCell(AT, { kind: 'growing', soil: bed(2), plant: new Plant('carrot', false, 0) })
     const rows = noticeRows(w)
     expect(kinds(rows)).toContain('drowning')
     expect(kinds(rows)).not.toContain('wilting')
@@ -123,7 +123,7 @@ describe('notices.red', () => {
 
   test('a red fertilizer band is starving, and carries the happiness clock', () => {
     const w = new World()
-    const p = new Plant('carrot', 'base', 0)
+    const p = new Plant('carrot', false, 0)
     w.setCell(AT, { kind: 'growing', soil: bed(SOIL_WATER_MID, 0), plant: p })
     const row = noticeRows(w).find(r => r.kind === 'starving' && r.cells.some(c => c.col === AT.col && c.row === AT.row))
     expect(row).toBeDefined()
@@ -166,7 +166,7 @@ describe('notices.red', () => {
 
   test('dead and rotten cells are notices with no bar', () => {
     const w = new World()
-    w.setCell(AT, { kind: 'dead', soil: bed(), plant: new Plant('carrot', 'base', 0) })
+    w.setCell(AT, { kind: 'dead', soil: bed(), plant: new Plant('carrot', false, 0) })
     w.setCell({ col: 10, row: 13 }, { kind: 'rotten', soil: bed(), crop: 'carrot' })
     const rows = noticeRows(w)
     expect(kinds(rows)).toContain('dead')
@@ -275,8 +275,8 @@ describe('notices.once', () => {
 describe('notices.group', () => {
   test('rows of one kind are one block, in NOTICE_ORDER', () => {
     const w = new World()
-    w.setCell(AT, { kind: 'growing', soil: bed(0), plant: new Plant('carrot', 'base', 0) })
-    w.setCell({ col: 10, row: 13 }, { kind: 'growing', soil: bed(0), plant: new Plant('carrot', 'base', 0) })
+    w.setCell(AT, { kind: 'growing', soil: bed(0), plant: new Plant('carrot', false, 0) })
+    w.setCell({ col: 10, row: 13 }, { kind: 'growing', soil: bed(0), plant: new Plant('carrot', false, 0) })
     w.points = 2
     const blocks = groupNotices(noticeRows(w))
     const wilting = blocks.find(b => b.kind === 'wilting')
@@ -288,7 +288,7 @@ describe('notices.group', () => {
 
   test('a row id is stable across passes for the same condition on the same plot', () => {
     const w = new World()
-    w.setCell(AT, { kind: 'growing', soil: bed(0), plant: new Plant('carrot', 'base', 0) })
+    w.setCell(AT, { kind: 'growing', soil: bed(0), plant: new Plant('carrot', false, 0) })
     const first = noticeRows(w).map(r => r.id)
     const second = noticeRows(w).map(r => r.id)
     expect(second).toEqual(first)
@@ -337,7 +337,7 @@ describe('notices.dismiss', () => {
     expect(w.recapUnseen).toEqual([])
     expect(kinds(noticeRows(w))).not.toContain('recap')
 
-    w.setCell(AT, { kind: 'growing', soil: bed(0), plant: new Plant('carrot', 'base', 0) })
+    w.setCell(AT, { kind: 'growing', soil: bed(0), plant: new Plant('carrot', false, 0) })
     const now = noticeRows(w)
     const wilt = now.find(r => r.kind === 'wilting')
     expect(wilt).toBeDefined()

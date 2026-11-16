@@ -184,13 +184,13 @@ test.skip('ripe fruit rots', async ({ page }) => {
       window as unknown as {
         __world?: {
           seats: { hand: { kind: string } }[]
-          takeSilo: (at: { col: number; row: number }, crop: string, variety: string) => void
+          takeSilo: (at: { col: number; row: number }, crop: string, named: boolean) => void
         }
       }
     ).__world
     if (w === undefined) throw new Error('no __world')
     w.seats[0].hand = { kind: 'empty' }
-    w.takeSilo(silo, 'carrot', 'base')
+    w.takeSilo(silo, 'carrot', false)
   }, SILO_BASE)
   await worldTrue(
     page,

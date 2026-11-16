@@ -25,7 +25,7 @@ function dig(w: World, n: number): void {
 
 function grow(w: World, n: number, crop: 'carrot' | 'tomato'): void {
   for (let i = 0; i < n; i++) {
-    w.setCell({ col: 10 + i, row: 12 }, { kind: 'growing', soil: bed(), plant: new Plant(crop, 'base', 0) })
+    w.setCell({ col: 10 + i, row: 12 }, { kind: 'growing', soil: bed(), plant: new Plant(crop, false, 0) })
   }
 }
 
@@ -71,7 +71,7 @@ describe('tutorial.steps', () => {
     dig(w, 4)
     tutorialTick(w)
     expect(stepOf(w)).toBe(2)
-    w.seats[0].hand = { kind: 'hold', item: { kind: 'seeds', crop: 'tomato', variety: 'base', quality: 0, count: 4 } }
+    w.seats[0].hand = { kind: 'hold', item: { kind: 'seeds', crop: 'tomato', named: false, quality: 0, count: 4 } }
     tutorialTick(w)
     expect(stepOf(w)).toBe(3)
     grow(w, 4, 'tomato')
@@ -115,7 +115,7 @@ describe('tutorial.ripe', () => {
     const w = new World(1)
     chain(w, 6, [])
     expect(tutorialStep(w)).toBeUndefined()
-    w.setCell({ col: 10, row: 12 }, { kind: 'ripe', soil: bed(), plant: new Plant('carrot', 'base', 0) })
+    w.setCell({ col: 10, row: 12 }, { kind: 'ripe', soil: bed(), plant: new Plant('carrot', false, 0) })
     expect(tutorialStep(w)).toBe(6)
     chain(w, 3, [])
     expect(tutorialStep(w)).toBe(3)

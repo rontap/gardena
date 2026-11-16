@@ -1,6 +1,6 @@
 import { DAY_SECONDS } from '../sim/clock.ts'
 import type { AxeId, CaskId, ContainerId, Infusable, JamCrop, PickaxeId, Reagent, ShovelId, SpiritKind } from '../sim/ids.ts'
-import type { VarietyTier } from './varieties.ts'
+import type { ByNamed } from './varieties.ts'
 
 export const DIG_HARD_SPAN = 1.25
 
@@ -57,25 +57,24 @@ export function snapFlow(day: number): number {
   const steps = Math.min(Math.max(Math.round(day / SPRINKLER_STEP), 0), top)
   return Number((steps * SPRINKLER_STEP).toFixed(2))
 }
-export const FERT_BAG_LITERS = 8
-export const COMPOST_LITERS = 4
+export const FERT_BAG_LITERS = 7
+export const COMPOST_LITERS = 5
 export const WEED_SPRAY_BAG = 30
 export const SPRAY_WORK = 0.33
-export const COMPOST_NEED = 10
-export const COMPOST_SECONDS = 60
+export const COMPOST_NEED = 20
+export const COMPOST_SECONDS = 90
 export const ROTTEN_GROUND_DAYS = 3
 export const COMPOST_VALUE = {
   seeds: 1,
-  fruit: 4,
-  sugar: 3,
+  fruit: 7,
   grass: 1,
-  weed: 1,
+  weed: 2,
   rotten: 1,
   dead: 1,
-  ash: 4,
-  wood: 6,
-  'fly-agaric': 4,
-  truffle: 4,
+  ash: 7,
+  wood: 9,
+  'fly-agaric': 6,
+  truffle: 6,
 } as const
 
 export const FURNACE_CAP = 100
@@ -108,7 +107,7 @@ export const FUEL_WORTH = {
 export const STATION_SECONDS_BASE = 30
 export const STATION_SECONDS_STEP = 3
 export const STATION_PRICE_STEP = 15
-export const FAMILIARITY_GAIN: { readonly [K in VarietyTier]: number } = { base: 1, variant: 2, heirloom: 3 }
+export const FAMILIARITY_GAIN: ByNamed<number> = { plain: 1, named: 2 }
 
 export function stationSeconds(level: number): number {
   return STATION_SECONDS_BASE + STATION_SECONDS_STEP * level

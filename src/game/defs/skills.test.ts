@@ -4,8 +4,8 @@ import type { SkillId } from '../sim/ids.ts'
 import { burrowDayChance } from './burrow.ts'
 import { mushroomChance } from './mushroom.ts'
 import { BULK_UP_CRAFTED_STEP, BULK_UP_STEP, STACK_MAX, STACK_MAX_CRAFTED } from './items.ts'
-import { BETTER_IDS, JAM_ROT, SKILLS, betterGain, skillBlurb } from './skills.ts'
-import { BETTER_QUALITY } from './varieties.ts'
+import { EXPERT_CROPS, EXPERT_IDS, EXPERT_TREE_CHANCE, JAM_ROT, SKILLS, expertCropsOf, expertGain, expertTier, skillBlurb } from './skills.ts'
+import { EXPERT_QUALITY } from './varieties.ts'
 import { HAPPY_MAX } from './crops.ts'
 
 describe('skills i18n', () => {
@@ -26,7 +26,6 @@ describe('skills i18n', () => {
     expect(SKILLS.machinery.gate).toEqual({ kind: 'research', id: 'unlock-grinder' })
     expect(SKILLS['inherit-land'].blurb).toBe(m.skills_inherit_land_blurb())
     expect(SKILLS.saleswoman.blurb).toBe(m.skills_saleswoman_blurb({ pct: 2 }))
-    expect(SKILLS.heirloom.blurb).toBe(m.skills_heirloom_blurb({ pct: 5 }))
     expect(SKILLS.industrial.blurb).toBe(m.skills_industrial_blurb({ pct: 3 }))
     expect(SKILLS.broker.blurb).toBe(m.skills_broker_blurb())
     expect(SKILLS.jam.blurb).toBe(m.skills_jam_blurb({ pct: Math.round(JAM_ROT * 100) }))
@@ -53,10 +52,9 @@ describe('skills i18n', () => {
     expect(skillBlurb('broker', 1)).toBe(m.skills_broker_skillblurb({ n: 1 }))
     expect(skillBlurb('broker', 2)).toBe(m.skills_broker_skillblurb({ n: 2 }))
     expect(skillBlurb('saleswoman', 3)).toBe(m.skills_saleswoman_skillblurb({ pct: 2 * 3 }))
-    expect(skillBlurb('heirloom', 2)).toBe(m.skills_heirloom_skillblurb({ pct: 5 * 2 }))
     expect(skillBlurb('specialty', 2)).toBe(m.skills_specialty_skillblurb({ pct: 5 * 2 }))
     expect(skillBlurb('tending', 1)).toBe(SKILLS.tending.blurb)
-    expect(skillBlurb('better-potato', 1)).toBe(SKILLS['better-potato'].blurb)
+    expect(skillBlurb('rose-expert', 1)).toBe(SKILLS['rose-expert'].blurb)
   })
 })
 
@@ -78,21 +76,50 @@ describe('family.mycologist', () => {
   })
 })
 
-describe('family.better-set', () => {
-  test('`better-*` exists for potato wheat tomato raspberry grape; `betterGain` is `BETTER_QUALITY × owned tier × (h / HAPPY_MAX)`; `experiencedTier(crop, tierOf)` is the owned tier, 0 off the set; annual rows carry `saleMul` 1; no tree `better-*`.', () => {
-    expect(Object.keys(BETTER_IDS).sort()).toEqual(['grape', 'potato', 'raspberry', 'tomato', 'wheat'].sort())
-    expect('better-carrot' in SKILLS).toBe(false)
-    expect('better-vanilla' in SKILLS).toBe(false)
-    expect('better-sugar-cane' in SKILLS).toBe(false)
-    expect('better-chilli' in SKILLS).toBe(false)
-    expect('better-apple' in SKILLS).toBe(false)
-    expect('better-apricot' in SKILLS).toBe(false)
-    expect('better-olive' in SKILLS).toBe(false)
-    expect('better-cherry' in SKILLS).toBe(false)
-    expect(SKILLS['better-potato'].effect).toEqual({ kind: 'better', crop: 'potato', saleMul: 1 })
-    const owned = (id: SkillId) => (id === 'better-potato' ? 1 : 0)
-    expect(betterGain('potato', HAPPY_MAX, owned)).toBe(BETTER_QUALITY)
-    expect(betterGain('potato', HAPPY_MAX / 2, owned)).toBe(BETTER_QUALITY * 0.5)
-    expect(betterGain('carrot', HAPPY_MAX, owned)).toBe(0)
+describe('family.expert-set', () => {
+  test('the five Experts cover fifteen crops, each crop once; Carrot is in none; each is one rank under `seed-bank` gated on `unlock-advanced-plants`', () => {
+    expect(EXPERT_CROPS).toEqual({
+      'rose-expert': ['raspberry', 'apple', 'cherry'],
+      'tropical-expert': ['coffee', 'vanilla', 'sugar-cane'],
+      'nightshade-expert': ['tomato', 'chilli', 'potato'],
+      'dry-warm-expert': ['grape', 'olive', 'apricot'],
+      'careless-expert': ['wheat', 'soybean', 'lavender'],
+    })
+    const covered = EXPERT_IDS.flatMap(id => EXPERT_CROPS[id])
+    expect(new Set(covered).size).toBe(covered.length)
+    expect(covered).not.toContain('carrot')
+    EXPERT_IDS.forEach(id => {
+      expect(SKILLS[id]).toMatchObject({
+        maxTier: 1,
+        parent: 'seed-bank',
+        gate: { kind: 'research', id: 'unlock-advanced-plants' },
+        effect: { kind: 'expert' },
+      })
+    })
+    expect(Object.keys(SKILLS).filter(id => id.startsWith('better-'))).toEqual([])
+  })
+
+  test('`expertGain` is `EXPERT_QUALITY × owned tier × (h / HAPPY_MAX)` for every crop of an owned Expert, 0 for any other crop; `expertTier` is the owned tier of the crop’s Expert', () => {
+    const owned = (id: SkillId) => (id === 'nightshade-expert' ? 1 : 0)
+    expect(expertGain('potato', HAPPY_MAX, owned)).toBe(EXPERT_QUALITY)
+    expect(expertGain('tomato', HAPPY_MAX / 2, owned)).toBe(EXPERT_QUALITY * 0.5)
+    expect(expertGain('chilli', HAPPY_MAX, owned)).toBe(EXPERT_QUALITY)
+    expect(expertGain('wheat', HAPPY_MAX, owned)).toBe(0)
+    expect(expertGain('carrot', HAPPY_MAX, owned)).toBe(0)
+    expect(expertTier('apple', id => (id === 'rose-expert' ? 1 : 0))).toBe(1)
+    expect(expertTier('apple', owned)).toBe(0)
+  })
+
+  test('the description states the quality and Contracts effects, and the tree chance only for a group with a tree; the crops are not in the text; `expertCropsOf` gives the crops for the detail panel, none for another skill', () => {
+    expect(SKILLS['rose-expert'].blurb).toBe(
+      [
+        m.skills_expert_quality(),
+        m.skills_expert_season({ pct: Math.round(EXPERT_TREE_CHANCE * 100) }),
+        m.skills_expert_contracts(),
+      ].join(' '),
+    )
+    expect(SKILLS['tropical-expert'].blurb).toBe([m.skills_expert_quality(), m.skills_expert_contracts()].join(' '))
+    expect(expertCropsOf('rose-expert')).toEqual(['raspberry', 'apple', 'cherry'])
+    expect(expertCropsOf('boots')).toEqual([])
   })
 })

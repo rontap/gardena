@@ -222,8 +222,10 @@ export const CONCEPT_IDS: ConceptId[] = Object.values(LISTS).flatMap(list =>
   list.flatMap(r => (r.kind === 'concept' ? [r.id] : [])),
 )
 
+const BNB_ROWS: readonly string[] = ['beehive', 'soybean', 'coffee']
+
 export function rowShown(row: ListItem, flags: ReadonlySet<FeatureFlag>): boolean {
-  return row.kind !== 'sku' || row.id !== 'beehive' || flags.has('DLC_BnB')
+  return row.kind !== 'sku' || !BNB_ROWS.includes(row.id) || flags.has('DLC_BnB')
 }
 
 export function rowsOf(tab: AlmanacTab): ListRow[] {

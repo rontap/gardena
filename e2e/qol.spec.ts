@@ -145,13 +145,13 @@ test('ripe plot and ground fruit show Quality and Freshness bars', async ({ page
     const e = (
       window as unknown as {
         __e2e?: {
-          Plant: new (crop: string, variety: string, quality: number) => { freshness: number }
+          Plant: new (crop: string, named: boolean, quality: number) => { freshness: number }
           Soil: new (water: number, fertilizer: number, weed: number) => unknown
         }
       }
     ).__e2e
     if (e === undefined) throw new Error('no __e2e')
-    const plant = new e.Plant('carrot', 'base', 0.4)
+    const plant = new e.Plant('carrot', false, 0.4)
     plant.freshness = 0.9
     w.setCell(plot, { kind: 'ripe', soil: new e.Soil(1, 1, 0.03), plant })
     w.setCell(drop, { kind: 'untilled', ground: 'soft', hardness: 0, cover: { kind: 'bare' } })
@@ -160,7 +160,7 @@ test('ripe plot and ground fruit show Quality and Freshness bars', async ({ page
       item: {
         kind: 'fruit',
         crop: 'tomato',
-        variety: 'san-marzano',
+        named: true,
         quality: 0.25,
         count: 2,
         unitSale: 1,
@@ -335,7 +335,7 @@ test('mill / Infuser / Furnace chest I/O is the south row', async ({ page }) => 
       const wheat = {
         kind: 'fruit' as const,
         crop: 'wheat',
-        variety: 'base',
+        named: false,
         quality: 0,
         count: 5,
         unitSale: 1,
@@ -345,7 +345,7 @@ test('mill / Infuser / Furnace chest I/O is the south row', async ({ page }) => 
       const jam = {
         kind: 'jam' as const,
         crop: 'apricot',
-        variety: 'base',
+        named: false,
         quality: 0,
         count: 1,
         unitSale: 1,

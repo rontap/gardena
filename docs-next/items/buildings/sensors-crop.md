@@ -19,7 +19,7 @@ Sensors that read the plants and trees around them and send a signal. Shared rul
 | Water sensor | `buy-sensor-water` | `unlock-sensors` (needs `unlock-irrigation`) | a growing or ripe plant, or a tree, with water in red: too dry if **Wilting** is ticked, too wet if **Overwatered** is ticked | **Wilting**, **Overwatered**; both ticked when placed |
 | Fertilizer sensor | `buy-sensor-fert` | `unlock-sensors` | a growing plant or a tree with fertilizer in red | none |
 | Harvest sensor | `buy-sensor-harvest` | `unlock-sensors` | **Any**: at least one ripe plant. **All**: at least one growing or ripe plant, and all of them ripe | **Any** / **All**; **Any** when placed |
-| Variety sensor | `buy-sensor-variety` | `unlock-crop-variants` | a growing or ripe plant, or a tree that is not a stump, of a ticked tier | **Plain**, **Named**, **Heirloom**; **Plain** ticked when placed |
+| Variety sensor | `buy-sensor-variety` | `unlock-crop-variants` | a growing or ripe plant, or a tree that is not a stump, that is Plain or Named, as ticked | **Plain**, **Named**; **Plain** ticked when placed |
 
 With nothing ticked, the Water and Variety sensors are always off. Red ranges are the same ones the plant uses ([[features/plants]]). The Harvest sensor ignores trees. Each tree counts once, whichever of its two tiles is watched.
 

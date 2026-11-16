@@ -78,11 +78,11 @@ describe('bees.kinds', () => {
     const w = bees()
     hiveAt(w, AT)
     expect(hiveKinds(w, AT)).toBe(0)
-    w.setCell(at(1, 0), { kind: 'growing', soil: bed(), plant: new Plant('carrot', 'base', 0) })
-    w.setCell(at(-1, 0), { kind: 'ripe', soil: bed(), plant: new Plant('carrot', 'base', 0) })
-    w.setCell(at(2, 2), { kind: 'growing', soil: bed(), plant: new Plant('tomato', 'green-zebra', 0) })
-    w.setCell(at(0, -2), { kind: 'dead', soil: bed(), plant: new Plant('potato', 'base', 0) })
-    w.setCell(at(HIVE_REACH + 1, 0), { kind: 'growing', soil: bed(), plant: new Plant('wheat', 'base', 0) })
+    w.setCell(at(1, 0), { kind: 'growing', soil: bed(), plant: new Plant('carrot', false, 0) })
+    w.setCell(at(-1, 0), { kind: 'ripe', soil: bed(), plant: new Plant('carrot', false, 0) })
+    w.setCell(at(2, 2), { kind: 'growing', soil: bed(), plant: new Plant('tomato', true, 0) })
+    w.setCell(at(0, -2), { kind: 'dead', soil: bed(), plant: new Plant('potato', false, 0) })
+    w.setCell(at(HIVE_REACH + 1, 0), { kind: 'growing', soil: bed(), plant: new Plant('wheat', false, 0) })
     const tree = new Tree(
       'apple',
       { shape: 'rect', col: AT.col - 2, row: AT.row + 1, w: 1, h: 2 },
@@ -106,7 +106,7 @@ describe('bees.honey', () => {
 
     const w = bees()
     const hive = hiveAt(w, AT)
-    w.setCell(at(0, -1), { kind: 'growing', soil: bed(), plant: new Plant('carrot', 'base', 0) })
+    w.setCell(at(0, -1), { kind: 'growing', soil: bed(), plant: new Plant('carrot', false, 0) })
     const t = honeySeconds(1)
     hive.tick(w, AT, t - 1)
     expect(w.drops.some(d => d.item.kind === 'honey')).toBe(false)
@@ -168,24 +168,24 @@ describe('bees.variety', () => {
     const qs = Array.from({ length: 10000 }, (_, i) => 1 - i / 10000)
     const roll = (w: World, q: number) => stream.at(AT.col, AT.row, w.clock.day, Math.round(q * 10000))
     const within = (w: World, bonus: number) =>
-      qs.find(q => roll(w, q) >= varietyChance(q, false, false, 0) && roll(w, q) < varietyChance(q, false, false, 0) + bonus)
+      qs.find(q => roll(w, q) >= varietyChance(q, false, 0) && roll(w, q) < varietyChance(q, false, 0) + bonus)
 
     const w = bees()
     const hiveQ = within(w, HIVE_VAR_BONUS)
     if (hiveQ === undefined) throw new Error('hive roll')
     hiveAt(w, at(HIVE_REACH, 0))
-    expect(upgradeVariety(w, AT, new Plant('tomato', 'base', hiveQ))).toBe(true)
+    expect(upgradeVariety(w, AT, new Plant('tomato', false, hiveQ))).toBe(true)
     w.setCell(at(HIVE_REACH, 0), bare('soft', 0))
-    expect(upgradeVariety(w, AT, new Plant('tomato', 'base', hiveQ))).toBe(false)
+    expect(upgradeVariety(w, AT, new Plant('tomato', false, hiveQ))).toBe(false)
 
     const crossQ = within(w, CROSSBREED_VAR_BONUS)
     if (crossQ === undefined) throw new Error('cross roll')
-    w.setCell(at(1, 0), { kind: 'growing', soil: bed(), plant: new Plant('tomato', 'green-zebra', 0) })
-    expect(upgradeVariety(w, AT, new Plant('tomato', 'base', crossQ))).toBe(false)
+    w.setCell(at(1, 0), { kind: 'growing', soil: bed(), plant: new Plant('tomato', true, 0) })
+    expect(upgradeVariety(w, AT, new Plant('tomato', false, crossQ))).toBe(false)
     const plain = new World(1)
     clear(plain, 2)
-    plain.setCell(at(1, 0), { kind: 'growing', soil: bed(), plant: new Plant('tomato', 'green-zebra', 0) })
-    expect(upgradeVariety(plain, AT, new Plant('tomato', 'base', crossQ))).toBe(true)
+    plain.setCell(at(1, 0), { kind: 'growing', soil: bed(), plant: new Plant('tomato', true, 0) })
+    expect(upgradeVariety(plain, AT, new Plant('tomato', false, crossQ))).toBe(true)
   })
 })
 

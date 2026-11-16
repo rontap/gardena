@@ -109,7 +109,7 @@ describe('weeds.hold', () => {
   test('weeds.hold', () => {
     const w = new World(1)
     const soil = new Soil(SOIL_WATER_MID, 1, 0)
-    const plant = new Plant('carrot', 'base', 0)
+    const plant = new Plant('carrot', false, 0)
     w.setCell(AT, { kind: 'growing', soil, plant })
     w.tick(DT_MAX)
     expect(soil.weedChance).toBe(0)

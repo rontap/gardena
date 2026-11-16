@@ -37,6 +37,7 @@
   "market_cap_three": "Three contracts already running.",
   "market_cash": "Cash",
   "market_tree_seed": "{tree} seed",
+  "market_tree_seeds": "{n} {tree} seeds",
   "market_crop_seeds": "{crop} seeds",
   "market_prize_fertilizer": "Fertilizer",
   "market_prize_ceo": "Dinner with CEO",

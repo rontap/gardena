@@ -59,10 +59,10 @@ import {
 import type { MushroomId } from '../defs/mushroom.ts'
 import { DAY_SECONDS } from './clock.ts'
 import { CLASS_NAME, CROP_NAME, cropVariety, freshMul, type CropClass } from '../defs/crops.ts'
-import { caskGroup, purposeMul, qualityMul, type VarietyId, type VarietyTier } from '../defs/varieties.ts'
+import { purposeMul, qualityMul } from '../defs/varieties.ts'
 import { SOURCE, TAP_RATE } from './water.ts'
 import { SOIL_WATER_MID } from './soil.ts'
-import { INFUSABLE_KINDS, REAGENTS } from './ids.ts'
+import { CROP_OF_SPIRIT, INFUSABLE_KINDS, REAGENTS } from './ids.ts'
 import type {
   AnnualId,
   AxeId,
@@ -85,7 +85,7 @@ import { never } from './util.ts'
 
 export type FruitStack = {
   crop: GrownCrop
-  variety: VarietyId
+  named: boolean
   quality: number
   count: number
   unitSale: number
@@ -99,14 +99,14 @@ export type Item =
   | { kind: 'container'; id: ContainerId; liters: number; capacityLiters: number }
   | { kind: 'fertilizer'; liters: number; capacityLiters: number }
   | { kind: 'compost'; liters: number; capacityLiters: number }
-  | { kind: 'seeds'; crop: AnnualId; variety: VarietyId; quality: number; count: number }
-  | { kind: 'fruit'; crop: GrownCrop; variety: VarietyId; quality: number; count: number; unitSale: number; freshness: number; cut: boolean }
-  | { kind: 'tree-seed'; tree: TreeId; variety: VarietyId; quality: number }
-  | { kind: 'graft'; crop: GrownCrop; variety: VarietyId; quality: number; count: number }
+  | { kind: 'seeds'; crop: AnnualId; named: boolean; quality: number; count: number }
+  | { kind: 'fruit'; crop: GrownCrop; named: boolean; quality: number; count: number; unitSale: number; freshness: number; cut: boolean }
+  | { kind: 'tree-seed'; tree: TreeId; named: boolean; quality: number }
+  | { kind: 'graft'; crop: GrownCrop; named: boolean; quality: number; count: number }
   | { kind: 'sugar'; liters: number; capacityLiters: number; unitSale: number; quality: number }
-  | { kind: 'spirit'; spirit: SpiritKind; variety: VarietyId; quality: number; count: number; unitSale: number; infused: boolean }
-  | { kind: 'cask'; cask: CaskId; variety: VarietyId; quality: number; count: number; unitSale: number; infused: boolean }
-  | { kind: 'jam'; crop: JamCrop; variety: VarietyId; quality: number; count: number; unitSale: number; infused: boolean }
+  | { kind: 'spirit'; spirit: SpiritKind; named: boolean; quality: number; count: number; unitSale: number; infused: boolean }
+  | { kind: 'cask'; cask: CaskId; named: boolean; quality: number; count: number; unitSale: number; infused: boolean }
+  | { kind: 'jam'; crop: JamCrop; named: boolean; quality: number; count: number; unitSale: number; infused: boolean }
   | { kind: 'oil'; quality: number; count: number; unitSale: number; infused: boolean }
   | { kind: 'flour'; quality: number; count: number; unitSale: number }
   | { kind: 'extract'; liters: number; capacityLiters: number; infused: boolean }
@@ -199,7 +199,6 @@ export function compostValue(item: Item): number {
   if (item.kind === 'fruit') {
     return COMPOST_VALUE.fruit * item.count
   }
-  if (item.kind === 'sugar') return COMPOST_VALUE.sugar * item.liters
   if (item.kind === 'rotten') return COMPOST_VALUE.rotten * item.count
   if (item.kind === 'dead') return COMPOST_VALUE.dead * item.count
   if (item.kind === 'weed') return COMPOST_VALUE.weed * item.count
@@ -301,24 +300,23 @@ export function cropName(id: CropId): string {
 
 export type JamJar = { named: true; name: string } | { named: false; name: string }
 
-export function jamJar(crop: JamCrop, variety: VarietyId): JamJar {
-  if (variety === 'concord') return { named: true, name: m.names_jam_concord() }
-  if (variety === 'black-raspberry') return { named: true, name: m.names_jam_black_raspberry() }
-  if (variety === 'san-marzano') return { named: true, name: m.names_jam_san_marzano() }
+export function jamJar(crop: JamCrop, named: boolean): JamJar {
+  if (named && crop === 'raspberry') return { named: true, name: m.names_jam_black_raspberry() }
+  if (named && crop === 'tomato') return { named: true, name: m.names_jam_san_marzano() }
   if (crop === 'tomato') return { named: true, name: m.names_item_ketchup() }
   return { named: false, name: m.hud_tool_jam({ name: cropName(crop) }) }
 }
 
-export function jamJarName(crop: JamCrop, variety: VarietyId): string {
-  return jamJar(crop, variety).name
+export function jamJarName(crop: JamCrop, named: boolean): string {
+  return jamJar(crop, named).name
 }
 
 function infusedName(name: string, infused: boolean): string {
   return infused ? m.names_item_infused({ name }) : name
 }
 
-export function spiritName(spirit: SpiritKind, variety: VarietyId): string {
-  if (spirit === 'brandy' && variety === 'klosterneuburger') return m.names_spirit_klosterneuburger()
+export function spiritName(spirit: SpiritKind, named: boolean): string {
+  if (spirit === 'brandy' && named) return m.names_spirit_klosterneuburger()
   return SPIRIT_NAME[spirit]()
 }
 
@@ -349,11 +347,11 @@ export function toolName(hand: Hand): string {
     if (it.crop === 'grass') return m.names_item_grass_seed()
     return m.hud_tool_seed({ name: cropName(it.crop) })
   }
-  if (it.kind === 'fruit') return cropVariety(it.crop, it.variety)
+  if (it.kind === 'fruit') return cropVariety(it.crop, it.named)
   if (it.kind === 'sugar') return m.names_item_sugar()
-  if (it.kind === 'spirit') return infusedName(spiritName(it.spirit, it.variety), it.infused)
-  if (it.kind === 'cask') return infusedName(caskName(it.cask, it.variety), it.infused)
-  if (it.kind === 'jam') return infusedName(jamJarName(it.crop, it.variety), it.infused)
+  if (it.kind === 'spirit') return infusedName(spiritName(it.spirit, it.named), it.infused)
+  if (it.kind === 'cask') return infusedName(caskName(it.cask, it.named), it.infused)
+  if (it.kind === 'jam') return infusedName(jamJarName(it.crop, it.named), it.infused)
   if (it.kind === 'oil') return infusedName(m.names_item_oil(), it.infused)
   if (it.kind === 'flour') return m.names_item_flour()
   if (it.kind === 'bread') return m.names_item_bread()
@@ -362,7 +360,7 @@ export function toolName(hand: Hand): string {
   if (it.kind === 'flakes') return m.names_item_flakes()
   if (it.kind === 'vanilla-extract') return m.names_item_vanilla_extract()
   if (it.kind === 'truffle-extract') return m.names_item_truffle_extract()
-  if (it.kind === 'tree-seed') return m.hud_tool_seed({ name: cropVariety(it.tree, it.variety) })
+  if (it.kind === 'tree-seed') return m.hud_tool_seed({ name: cropVariety(it.tree, it.named) })
   if (it.kind === 'rotten') return rottenName(it.cls)
   if (it.kind === 'dead') return deadName(it.cls)
   if (it.kind === 'weed') return m.names_item_weed()
@@ -372,7 +370,7 @@ export function toolName(hand: Hand): string {
   if (it.kind === 'ash') return m.names_item_ash()
   if (it.kind === 'fly-agaric') return m.names_item_fly_agaric()
   if (it.kind === 'truffle') return m.names_item_truffle()
-  if (it.kind === 'graft') return m.names_item_graft({ name: cropVariety(it.crop, it.variety) })
+  if (it.kind === 'graft') return m.names_item_graft({ name: cropVariety(it.crop, it.named) })
   if (it.kind === 'grass') return m.names_item_cut_grass()
   if (it.kind === 'treasure') return m.names_item_treasure()
   return never(it)
@@ -451,14 +449,12 @@ const PLACE_NAME = {
   'weather-station': () => m.names_building_weather_station(),
 } as const
 
-const TIER_LABEL: { readonly [K in VarietyTier]: () => string } = {
-  base: () => m.sensors_base(),
-  variant: () => m.sensors_variant(),
-  heirloom: () => m.sensors_heirloom(),
+export function namedLabel(named: boolean): string {
+  return named ? m.sensors_variant() : m.sensors_base()
 }
 
-export function tierLabel(tier: VarietyTier): string {
-  return TIER_LABEL[tier]()
+export function spiritMul(spirit: SpiritKind, named: boolean): number {
+  return spirit === 'mixed' ? 1 : purposeMul(CROP_OF_SPIRIT[spirit], named, 'alcohol')
 }
 
 export function faceName(face: Face): string {
@@ -537,9 +533,9 @@ export const CASK_NAME: { readonly [K in CaskId]: () => string } = {
   cider: () => m.names_cask_cider(),
 }
 
-export function caskName(cask: CaskId, variety: VarietyId): string {
+export function caskName(cask: CaskId, named: boolean): string {
   const name = CASK_NAME[cask]()
-  return caskGroup(variety) === 'heirloom' ? m.names_cask_premium({ name: name.toLowerCase() }) : name
+  return named ? m.names_cask_premium({ name: name.toLowerCase() }) : name
 }
 
 export const SPIRIT_NAME: { readonly [K in SpiritKind]: () => string } = {
@@ -587,11 +583,11 @@ export function itemLine(item: Item, _mods: readonly Modifier[]): string {
   }
   if (item.kind === 'seeds') {
     if (item.crop === 'grass') return m.hud_line_grass_seed({ name: m.names_item_grass_seed(), count: item.count })
-    return `${m.hud_line_seed({ name: cropVariety(item.crop, item.variety), count: item.count })} ${m.hud_quality_pct({ n: Math.floor(item.quality * 100) })}`
+    return `${m.hud_line_seed({ name: cropVariety(item.crop, item.named), count: item.count })} ${m.hud_quality_pct({ n: Math.floor(item.quality * 100) })}`
   }
   if (item.kind === 'fruit') {
     return `${m.hud_line_fruit({
-      name: cropVariety(item.crop, item.variety),
+      name: cropVariety(item.crop, item.named),
       count: item.count,
       pct: Math.floor(item.freshness * 100),
     })} ${m.hud_quality_pct({ n: Math.floor(item.quality * 100) })}`
@@ -600,15 +596,15 @@ export function itemLine(item: Item, _mods: readonly Modifier[]): string {
     return `${m.hud_line_sugar({ name: m.names_item_sugar(), liters: Math.visualRound(item.liters) })} ${m.hud_quality_pct({ n: Math.floor(item.quality * 100) })}`
   }
   if (item.kind === 'spirit') {
-    const line = countMul(infusedName(spiritName(item.spirit, item.variety), item.infused), purposeMul(item.variety, 'alcohol'), item.count)
+    const line = countMul(infusedName(spiritName(item.spirit, item.named), item.infused), spiritMul(item.spirit, item.named), item.count)
     return `${line} ${m.hud_quality_pct({ n: Math.floor(item.quality * 100) })}`
   }
   if (item.kind === 'cask') {
-    const line = countMul(infusedName(caskName(item.cask, item.variety), item.infused), caskMulOf(item), item.count)
+    const line = countMul(infusedName(caskName(item.cask, item.named), item.infused), caskMulOf(item), item.count)
     return `${line} ${m.hud_quality_pct({ n: Math.floor(item.quality * 100) })}`
   }
   if (item.kind === 'jam') {
-    const line = countMul(infusedName(jamJarName(item.crop, item.variety), item.infused), purposeMul(item.variety, 'processed'), item.count)
+    const line = countMul(infusedName(jamJarName(item.crop, item.named), item.infused), purposeMul(item.crop, item.named, 'processed'), item.count)
     return `${line} ${m.hud_quality_pct({ n: Math.floor(item.quality * 100) })}`
   }
   if (item.kind === 'oil') {
@@ -636,11 +632,11 @@ export function itemLine(item: Item, _mods: readonly Modifier[]): string {
     return `${m.hud_line_count({ name: m.names_item_vanilla_extract(), count: item.count })} ${m.hud_quality_pct({ n: Math.floor(item.quality * 100) })}`
   }
   if (item.kind === 'tree-seed') {
-    return `${m.hud_line_tree_seed({ name: cropVariety(item.tree, item.variety) })} ${m.hud_quality_pct({ n: Math.floor(item.quality * 100) })}`
+    return `${m.hud_line_tree_seed({ name: cropVariety(item.tree, item.named) })} ${m.hud_quality_pct({ n: Math.floor(item.quality * 100) })}`
   }
   if (item.kind === 'graft') {
     return m.hud_held_graft({
-      name: cropVariety(item.crop, item.variety),
+      name: cropVariety(item.crop, item.named),
       count: item.count,
       q: Math.floor(item.quality * 100),
     })
@@ -703,6 +699,9 @@ const SKU_LABEL: { readonly [K in SkuId]: () => string } = {
   'pack-grape': () => m.names_sku_pack_grape(),
   'pack-sugar-cane': () => m.names_sku_pack_sugar_cane(),
   'pack-chilli': () => m.names_sku_pack_chilli(),
+  'pack-soybean': () => m.names_sku_pack_soybean(),
+  'pack-lavender': () => m.names_sku_pack_lavender(),
+  'pack-coffee': () => m.names_sku_pack_coffee(),
   'buy-shovel': () => m.names_sku_buy_shovel(),
   'buy-better-shovel': () => m.names_sku_buy_better_shovel(),
   'buy-pickaxe': () => m.names_sku_buy_pickaxe(),
@@ -789,6 +788,9 @@ function skuText(pace: number): { readonly [K in SkuId]: () => string } {
   'pack-grape': () => m.catalog_sku_pack({ n: PACK_N, name: cropName('grape') }),
   'pack-sugar-cane': () => m.catalog_sku_pack_sugar_cane({ n: PACK_N, name: cropName('sugar-cane') }),
   'pack-chilli': () => m.catalog_sku_pack({ n: PACK_N, name: cropName('chilli') }),
+  'pack-soybean': () => m.catalog_sku_pack({ n: PACK_N, name: cropName('soybean') }),
+  'pack-lavender': () => m.catalog_sku_pack({ n: PACK_N, name: cropName('lavender') }),
+  'pack-coffee': () => m.catalog_sku_pack({ n: PACK_N, name: cropName('coffee') }),
   'buy-shovel': () => m.catalog_shovel(work(SHOVELS.shovel)),
   'buy-better-shovel': () => m.catalog_better_shovel(work(SHOVELS['better-shovel'])),
   'buy-pickaxe': () => m.catalog_pickaxe(work(PICKAXES.pickaxe)),
@@ -925,21 +927,27 @@ export function makeSugar(liters: number, capacityLiters: number, unitSale: numb
 export function skuItem(id: SkuId): Face {
   switch (id) {
     case 'pack-carrot':
-      return { kind: 'seeds', crop: 'carrot', variety: 'base', quality: 0, count: 5 }
+      return { kind: 'seeds', crop: 'carrot', named: false, quality: 0, count: 5 }
     case 'pack-potato':
-      return { kind: 'seeds', crop: 'potato', variety: 'base', quality: 0, count: 5 }
+      return { kind: 'seeds', crop: 'potato', named: false, quality: 0, count: 5 }
     case 'pack-wheat':
-      return { kind: 'seeds', crop: 'wheat', variety: 'base', quality: 0, count: 5 }
+      return { kind: 'seeds', crop: 'wheat', named: false, quality: 0, count: 5 }
     case 'pack-tomato':
-      return { kind: 'seeds', crop: 'tomato', variety: 'base', quality: 0, count: 5 }
+      return { kind: 'seeds', crop: 'tomato', named: false, quality: 0, count: 5 }
     case 'pack-raspberry':
-      return { kind: 'seeds', crop: 'raspberry', variety: 'base', quality: 0, count: 5 }
+      return { kind: 'seeds', crop: 'raspberry', named: false, quality: 0, count: 5 }
     case 'pack-grape':
-      return { kind: 'seeds', crop: 'grape', variety: 'base', quality: 0, count: 5 }
+      return { kind: 'seeds', crop: 'grape', named: false, quality: 0, count: 5 }
     case 'pack-sugar-cane':
-      return { kind: 'seeds', crop: 'sugar-cane', variety: 'base', quality: 0, count: 5 }
+      return { kind: 'seeds', crop: 'sugar-cane', named: false, quality: 0, count: 5 }
     case 'pack-chilli':
-      return { kind: 'seeds', crop: 'chilli', variety: 'base', quality: 0, count: 5 }
+      return { kind: 'seeds', crop: 'chilli', named: false, quality: 0, count: 5 }
+    case 'pack-soybean':
+      return { kind: 'seeds', crop: 'soybean', named: false, quality: 0, count: 5 }
+    case 'pack-lavender':
+      return { kind: 'seeds', crop: 'lavender', named: false, quality: 0, count: 5 }
+    case 'pack-coffee':
+      return { kind: 'seeds', crop: 'coffee', named: false, quality: 0, count: 5 }
     case 'buy-shovel':
       return makeShovel('shovel')
     case 'buy-better-shovel':
@@ -993,7 +1001,7 @@ export function skuItem(id: SkuId): Face {
     case 'buy-fence':
       return { kind: 'fence' }
     case 'pack-grass':
-      return { kind: 'seeds', crop: 'grass', variety: 'base', quality: 0, count: GRASS_PACK }
+      return { kind: 'seeds', crop: 'grass', named: false, quality: 0, count: GRASS_PACK }
     case 'buy-mill':
       return { kind: 'mill' }
     case 'buy-jam':
@@ -1075,14 +1083,14 @@ export function skuItem(id: SkuId): Face {
 
 export function fruitStack(
   crop: GrownCrop,
-  variety: VarietyId,
+  named: boolean,
   quality: number,
   count: number,
   unitSale: number,
   freshness: number,
   cut: boolean,
 ): FruitStack {
-  return { crop, variety, quality, count, unitSale, freshness, cut }
+  return { crop, named, quality, count, unitSale, freshness, cut }
 }
 
 export function mergeQuality(
@@ -1116,20 +1124,20 @@ export function crafted(item: Countable): boolean {
 export function stackable(a: Countable, b: Countable): boolean {
   if (a.kind !== b.kind) return false
   if (a.kind === 'seeds' || a.kind === 'fruit') {
-    const o = b as Extract<Countable, { crop: CropId | AnnualId; variety: VarietyId }>
-    return a.crop === o.crop && a.variety === o.variety
+    const o = b as Extract<Countable, { crop: CropId | AnnualId; named: boolean }>
+    return a.crop === o.crop && a.named === o.named
   }
   if (a.kind === 'spirit') {
-    return a.spirit === (b as typeof a).spirit && a.variety === (b as typeof a).variety && a.infused === (b as typeof a).infused
+    return a.spirit === (b as typeof a).spirit && a.named === (b as typeof a).named && a.infused === (b as typeof a).infused
   }
   if (a.kind === 'cask') {
-    return a.cask === (b as typeof a).cask && a.variety === (b as typeof a).variety && a.infused === (b as typeof a).infused
+    return a.cask === (b as typeof a).cask && a.named === (b as typeof a).named && a.infused === (b as typeof a).infused
   }
   if (a.kind === 'jam') {
-    return a.crop === (b as typeof a).crop && a.variety === (b as typeof a).variety && a.infused === (b as typeof a).infused
+    return a.crop === (b as typeof a).crop && a.named === (b as typeof a).named && a.infused === (b as typeof a).infused
   }
   if (a.kind === 'oil') return a.infused === (b as typeof a).infused
-  if (a.kind === 'graft') return a.crop === (b as typeof a).crop && a.variety === (b as typeof a).variety
+  if (a.kind === 'graft') return a.crop === (b as typeof a).crop && a.named === (b as typeof a).named
   if (a.kind === 'rotten' || a.kind === 'dead') return a.cls === (b as typeof a).cls
   return true
 }
@@ -1272,14 +1280,14 @@ export function compactSlots(slots: Slot[]): void {
     if (slot.item.kind === 'seeds' || slot.item.kind === 'fruit') {
       const kind = slot.item.kind
       const crop = slot.item.crop
-      const variety = slot.item.variety
+      const named = slot.item.named
       const hit = kept.find(
         s =>
           s.kind === 'hold' &&
           s.item.kind === kind &&
           (s.item.kind === 'seeds' || s.item.kind === 'fruit') &&
           s.item.crop === crop &&
-          s.item.variety === variety,
+          s.item.named === named,
       )
       if (hit !== undefined && hit.kind === 'hold' && (hit.item.kind === 'seeds' || hit.item.kind === 'fruit')) {
         mergeInto(hit.item, slot.item, slot.item.count)
@@ -1318,12 +1326,12 @@ export function compactSlots(slots: Slot[]): void {
           (it.kind !== 'spirit' ||
             (s.item.kind === 'spirit' &&
               s.item.spirit === it.spirit &&
-              s.item.variety === it.variety &&
+              s.item.named === it.named &&
               s.item.infused === it.infused)) &&
           (it.kind !== 'cask' ||
-            (s.item.kind === 'cask' && s.item.cask === it.cask && s.item.variety === it.variety && s.item.infused === it.infused)) &&
+            (s.item.kind === 'cask' && s.item.cask === it.cask && s.item.named === it.named && s.item.infused === it.infused)) &&
           (it.kind !== 'jam' ||
-            (s.item.kind === 'jam' && s.item.crop === it.crop && s.item.variety === it.variety && s.item.infused === it.infused)) &&
+            (s.item.kind === 'jam' && s.item.crop === it.crop && s.item.named === it.named && s.item.infused === it.infused)) &&
           (it.kind !== 'oil' || (s.item.kind === 'oil' && s.item.infused === it.infused)),
       )
       if (hit !== undefined && hit.kind === 'hold' && countable(hit.item) && countable(it) && stackable(hit.item, it)) {

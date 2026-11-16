@@ -683,7 +683,7 @@ function sayHarvestRefused(world: World, at: Coord): void {
   const c = world.cell(at)
   if (c.kind !== 'ripe' || world.act.hand.kind !== 'hold') return
   const it = world.act.hand.item
-  if (is(it)(Fruits[c.plant.crop](c.plant.variety))) {
+  if (is(it)(Fruits[c.plant.crop](c.plant.named))) {
     world.say(HAND_FULL)
     return
   }

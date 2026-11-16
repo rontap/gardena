@@ -1,5 +1,5 @@
 import { MUSHROOM_DAYS, MUSHROOM_TRUFFLE, mushroomChance, type MushroomId } from '../../defs/mushroom.ts'
-import { tierOf } from '../../defs/varieties.ts'
+import { byNamed } from '../../defs/varieties.ts'
 import type { Coord, Tree } from '../building.ts'
 import { onCell } from '../drop.ts'
 import { treeArea } from '../feature-field/field.ts'
@@ -41,7 +41,7 @@ export function mushroomSeam(w: World): void {
     })
     if (open.length === 0) return
     const { at, c } = open[Math.floor(draw(1) * open.length)]
-    const id: MushroomId = draw(2) < MUSHROOM_TRUFFLE[tierOf(t.variety)] ? 'truffle' : 'fly-agaric'
+    const id: MushroomId = draw(2) < byNamed(MUSHROOM_TRUFFLE, t.named) ? 'truffle' : 'fly-agaric'
     w.setCell(at, { kind: 'untilled', ground: c.ground, hardness: c.hardness, cover: { kind: 'mushroom', id, day: ended } })
   })
 }

@@ -3,7 +3,7 @@ import { m } from '../../../paraglide/messages.js'
 import { HAPPY_MAX } from '../../defs/crops.ts'
 import { MUSHROOM_CHANCE, MUSHROOM_DAYS, MUSHROOM_TRUFFLE, mushroomChance, type MushroomId } from '../../defs/mushroom.ts'
 import { TREE_HAPPY_START } from '../../defs/trees.ts'
-import { tierOf, type VarietyId } from '../../defs/varieties.ts'
+import { byNamed } from '../../defs/varieties.ts'
 import { WEATHER_KINDS } from '../../defs/weather.ts'
 import { Tree, type Coord } from '../building.ts'
 import { canShovel, seedPair } from '../feature-field/field.helpers.ts'
@@ -22,7 +22,7 @@ import { grownTrees, mushroomSeam } from './mushroom.ts'
 
 const AT = { col: 16, row: 20 }
 
-function grownTree(w: World, at: Coord, variety: VarietyId = 'base'): Tree {
+function grownTree(w: World, at: Coord, named = false): Tree {
   const tree = new Tree(
     'apple',
     { shape: 'rect', col: at.col, row: at.row, w: 1, h: 2 },
@@ -32,7 +32,7 @@ function grownTree(w: World, at: Coord, variety: VarietyId = 'base'): Tree {
     0,
     { kind: 'on', daysLeft: 2 },
   )
-  tree.variety = variety
+  tree.named = named
   treeArea(tree).forEach(p => w.setCell(p, bare('soft', 0)))
   w.setCell(at, tree)
   w.setCell({ col: at.col, row: at.row + 1 }, tree)
@@ -59,13 +59,13 @@ function place(w: World, at: Coord, id: MushroomId, day: number): void {
 }
 
 describe('mushroom.day', () => {
-  test('At the end of each day each grown tree draws once against `mushroomChance` of the ended day\'s weather, the Mycologist rank and the tree\'s happiness, and places at most one mushroom in its area; the kind is Truffle below `MUSHROOM_TRUFFLE` of the tree\'s variety tier.', () => {
+  test('At the end of each day each grown tree draws once against `mushroomChance` of the ended day\'s weather, the Mycologist rank and the tree\'s happiness, and places at most one mushroom in its area; the kind is Truffle below `MUSHROOM_TRUFFLE` of the tree\'s Plain or Named.', () => {
     const w = new World(3)
     const trees = [
-      grownTree(w, { col: 4, row: 20 }, 'base'),
-      grownTree(w, { col: 10, row: 20 }, 'kingston-black'),
-      grownTree(w, { col: 16, row: 20 }, 'pink-lady'),
-      grownTree(w, { col: 22, row: 20 }, 'base'),
+      grownTree(w, { col: 4, row: 20 }, false),
+      grownTree(w, { col: 10, row: 20 }, true),
+      grownTree(w, { col: 16, row: 20 }, true),
+      grownTree(w, { col: 22, row: 20 }, false),
     ]
     const stream = w.rng.stream('mushroom')
     let hits = 0
@@ -84,7 +84,7 @@ describe('mushroom.day', () => {
             return
           }
           hits += 1
-          const id: MushroomId = draw(2) < MUSHROOM_TRUFFLE[tierOf(t.variety)] ? 'truffle' : 'fly-agaric'
+          const id: MushroomId = draw(2) < byNamed(MUSHROOM_TRUFFLE, t.named) ? 'truffle' : 'fly-agaric'
           expect(here).toEqual([{ id, day: ended }])
         })
       }

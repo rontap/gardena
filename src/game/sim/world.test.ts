@@ -3,7 +3,7 @@ import {describe, expect, test} from 'vitest'
 import {m} from '../../paraglide/messages.js'
 import {CROPS, freshMul, HAPPY_START} from '../defs/crops.ts'
 import {ADDITIVE_CAP_LITERS, PRODUCE_SLOTS, SILO_FIELD_ADDITIVE_CAP, SILO_FIELD_SEED_CAP, CONTAINERS, EXTRACT_SOIL_LITERS, FERT_BAG_LITERS, GRIND_MAX, GRIND_MIN, SILO_SEED_CAP, SPRINKLER_TILE_RATE, GRIND_WORK} from '../defs/items.ts'
-import {qualityMul, type VarietyId} from '../defs/varieties.ts'
+import {qualityMul} from '../defs/varieties.ts'
 import {RESEARCH, SKUS} from '../defs/research.ts'
 import {SKILL_IDS, SKILLS} from '../defs/skills.ts'
 import {type AnnualId, type ResearchId, type SkuId} from './ids.ts'
@@ -70,8 +70,8 @@ function handOf(w: World): Hand {
     return w.seats[0].hand
 }
 
-function siloCount(w: World, crop: AnnualId, variety: VarietyId): number {
-    const hit = w.silo.seeds.find(st => st.crop === crop && st.variety === variety)
+function siloCount(w: World, crop: AnnualId, named: boolean): number {
+    const hit = w.silo.seeds.find(st => st.crop === crop && st.named === named)
     if (hit === undefined) return 0
     return hit.count
 }
@@ -86,7 +86,7 @@ function expectPacked(w: World): void {
         }
         expect(empty).toBe(false)
         if (slot.item.kind === 'seeds' || slot.item.kind === 'fruit') {
-            const key = `${slot.item.kind}:${slot.item.crop}:${slot.item.variety}`
+            const key = `${slot.item.kind}:${slot.item.crop}:${slot.item.named}`
             expect(seen.has(key)).toBe(false)
             seen.add(key)
         }
@@ -104,7 +104,7 @@ describe('beta-1 invariants', () => {
 
     test('no plant tick across sundown', () => {
         const w = new World()
-        w.setCell(AT, {kind: 'growing', soil: bed(), plant: new Plant('carrot', 'base', 0)})
+        w.setCell(AT, {kind: 'growing', soil: bed(), plant: new Plant('carrot', false, 0)})
         w.clock.t = 239.999
         const before = (w.cell(AT) as { plant: Plant }).plant.maturity
         w.tick(1)
@@ -115,9 +115,9 @@ describe('beta-1 invariants', () => {
 
     test('growing plant grows; wilted grows stunted', () => {
         const w = new World()
-        const p = new Plant('carrot', 'base', 0)
+        const p = new Plant('carrot', false, 0)
         w.setCell(AT, {kind: 'growing', soil: bed(0.5), plant: p})
-        const dry = new Plant('carrot', 'base', 0)
+        const dry = new Plant('carrot', false, 0)
         w.setCell({col: 10, row: 13}, {kind: 'growing', soil: bed(0), plant: dry})
         const dt = 1 / 15
         w.tick(dt)
@@ -127,13 +127,13 @@ describe('beta-1 invariants', () => {
 
     test('dry starving soil kills growing not ripe', () => {
         const w = new World()
-        const g = new Plant('carrot', 'base', 0)
+        const g = new Plant('carrot', false, 0)
         w.setCell(AT, {kind: 'growing', soil: bed(0, 0), plant: g})
         for (let n = 0; n < 2000 && w.cell(AT).kind === 'growing'; n++) {
             w.tick(1)
         }
         expect(w.cell(AT).kind).toBe('dead')
-        const r = new Plant('carrot', 'base', 0)
+        const r = new Plant('carrot', false, 0)
         r.maturity = 1
         const ripe = {col: 11, row: 12}
         w.setCell(ripe, {kind: 'ripe', soil: bed(0, 0), plant: r})
@@ -150,7 +150,7 @@ describe('beta-1 invariants', () => {
             item: {kind: 'container', id: 'bucket', liters: 2, capacityLiters: 2},
         }
         const s = bed(0.4)
-        const p = new Plant('carrot', 'base', 0)
+        const p = new Plant('carrot', false, 0)
         w.setCell(AT, {kind: 'growing', soil: s, plant: p})
         w.seats[0].actor.x = 10.5
         w.seats[0].actor.y = 12.5
@@ -191,7 +191,7 @@ describe('beta-1 invariants', () => {
             fertUseMul: 1,
             rotMul: 1,
         })
-        const sale = new Plant('carrot', 'base', 0).stats(w.modifiers).sale
+        const sale = new Plant('carrot', false, 0).stats(w.modifiers).sale
         expect(sale).toBe(CROPS.carrot.sale * 1.04)
     })
 
@@ -249,7 +249,7 @@ describe('beta-1 invariants', () => {
 
     test('seed buy merges into the silo, not the house', () => {
         const w = new World()
-        expect(siloCount(w, 'carrot', 'base')).toBe(7)
+        expect(siloCount(w, 'carrot', false)).toBe(7)
         expect(w.seats[0].inventory.some(s => s.kind === 'hold' && s.item.kind === 'seeds')).toBe(false)
         expect(w.drops).toHaveLength(1)
         expect(w.drops[0].item.kind).toBe('container')
@@ -257,7 +257,7 @@ describe('beta-1 invariants', () => {
         expect(w.money).toBe(47)
         expect(w.seats[0].place.kind).toBe('none')
         expect(w.seats[0].hand.kind === 'hold' && w.seats[0].hand.item.kind).toBe('shovel')
-        expect(siloCount(w, 'carrot', 'base')).toBe(12)
+        expect(siloCount(w, 'carrot', false)).toBe(12)
     })
 
     test('store.buy — a buy lands in the store cell it was made from, and names that store when it is full', () => {
@@ -271,19 +271,19 @@ describe('beta-1 invariants', () => {
         expect(silo.kind).toBe('silo-seed')
         if (silo.kind !== 'silo-seed') return
 
-        const house = siloCount(w, 'carrot', 'base')
+        const house = siloCount(w, 'carrot', false)
         expect(w.buyInto(siloAt, 'pack-carrot')).toBeUndefined()
-        expect(siloCount(w, 'carrot', 'base')).toBe(house)
-        expect(silo.seeds.find(s => s.crop === 'carrot' && s.variety === 'base')?.count).toBe(5)
+        expect(siloCount(w, 'carrot', false)).toBe(house)
+        expect(silo.seeds.find(s => s.crop === 'carrot' && !s.named)?.count).toBe(5)
 
         expect(w.buy('pack-carrot')).toBeUndefined()
-        expect(siloCount(w, 'carrot', 'base')).toBe(house + 5)
+        expect(siloCount(w, 'carrot', false)).toBe(house + 5)
 
         w.buyPacksInto(siloAt, 'pack-wheat')
-        expect(silo.seeds.find(s => s.crop === 'wheat' && s.variety === 'base')?.count).toBe(25)
+        expect(silo.seeds.find(s => s.crop === 'wheat' && !s.named)?.count).toBe(25)
 
         silo.seeds.length = 0
-        silo.seeds.push({crop: 'carrot', variety: 'base', quality: 0, count: silo.cap})
+        silo.seeds.push({crop: 'carrot', named: false, quality: 0, count: silo.cap})
         expect(w.buyInto(siloAt, 'pack-wheat')).toBe('Seeding silo full')
         expect(w.buy('pack-wheat')).toBeUndefined()
 
@@ -326,12 +326,12 @@ describe('beta-1 invariants', () => {
     test('silo take puts the whole stack in hand and refuses past the cap', () => {
         const w = new World()
         w.seats[0].hand = {kind: 'empty'}
-        w.takeSilo(SILO_BASE, 'potato', 'base')
+        w.takeSilo(SILO_BASE, 'potato', false)
         const hand = handOf(w)
         expect(hand.kind === 'hold' && hand.item.kind === 'seeds' && hand.item.count).toBe(2)
-        expect(siloCount(w, 'potato', 'base')).toBe(0)
+        expect(siloCount(w, 'potato', false)).toBe(0)
         w.silo.seeds.length = 0
-        w.silo.seeds.push({crop: 'carrot', variety: 'base', quality: 0, count: SILO_SEED_CAP})
+        w.silo.seeds.push({crop: 'carrot', named: false, quality: 0, count: SILO_SEED_CAP})
         w.money = 999
         expect(w.buy('pack-carrot')).toBe('Seed silo full')
     })
@@ -340,17 +340,17 @@ describe('beta-1 invariants', () => {
         const w = new World()
         w.seats[0].hand = {
             kind: 'hold',
-            item: {kind: 'seeds', crop: 'wheat', variety: 'red-fife', quality: 0, count: 3}
+            item: {kind: 'seeds', crop: 'wheat', named: true, quality: 0, count: 3}
         }
         w.seats[0].inventory[5] = {
             kind: 'hold',
-            item: {kind: 'seeds', crop: 'grape', variety: 'base', quality: 0, count: 4}
+            item: {kind: 'seeds', crop: 'grape', named: false, quality: 0, count: 4}
         }
         w.click({col: SILO_BASE.col, row: SILO_BASE.row})
         for (let n = 0; n < 60 && w.seats[0].queue.length > 0; n++) w.tick(1 / 15)
         expect(w.seats[0].hand.kind).toBe('empty')
-        expect(siloCount(w, 'wheat', 'red-fife')).toBe(8)
-        expect(siloCount(w, 'grape', 'base')).toBe(4)
+        expect(siloCount(w, 'wheat', true)).toBe(8)
+        expect(siloCount(w, 'grape', false)).toBe(4)
         expect(w.seats[0].cue.kind).toBe('silo')
     })
 
@@ -406,7 +406,7 @@ describe('beta-1 invariants', () => {
         const w = new World()
         const before = w.drops.length
         expect(w.seats[0].hand.kind === 'hold' && w.seats[0].hand.item.kind).toBe('shovel')
-        w.takeSilo(SILO_BASE, 'carrot', 'base')
+        w.takeSilo(SILO_BASE, 'carrot', false)
         expect(w.drops).toHaveLength(before + 1)
         expect(w.drops[w.drops.length - 1].item.kind).toBe('shovel')
         const hand = handOf(w)
@@ -459,13 +459,13 @@ describe('beta-2 invariants', () => {
         const w = new World()
         w.buy('pack-carrot')
         expectPacked(w)
-        expect(siloCount(w, 'carrot', 'base')).toBe(12)
+        expect(siloCount(w, 'carrot', false)).toBe(12)
         w.seats[0].hand = {
             kind: 'hold',
             item: {
                 kind: 'fruit',
                 crop: 'carrot',
-                variety: 'base',
+                named: false,
                 quality: 0,
                 count: 2,
                 unitSale: 4,
@@ -479,7 +479,7 @@ describe('beta-2 invariants', () => {
             item: {
                 kind: 'fruit',
                 crop: 'carrot',
-                variety: 'base',
+                named: false,
                 quality: 0,
                 count: 3,
                 unitSale: 4,
@@ -528,7 +528,7 @@ describe('beta-2 invariants', () => {
         const w = new World()
         w.seats[0].hand = {kind: 'hold', item: {kind: 'shovel', id: 'shovel', usesLeft: 10, workSeconds: 0}}
         const soil = bed()
-        w.setCell(AT, {kind: 'growing', soil, plant: new Plant('carrot', 'base', 0)})
+        w.setCell(AT, {kind: 'growing', soil, plant: new Plant('carrot', false, 0)})
         w.seats[0].actor.x = 10.5
         w.seats[0].actor.y = 12.5
         w.click(AT)
@@ -536,11 +536,11 @@ describe('beta-2 invariants', () => {
         expect(w.cell(AT).kind).toBe('empty')
         expect((w.cell(AT) as { soil: Soil }).soil).toBe(soil)
         const seed = w.drops.find(d => d.at.col === 10 && d.at.row === 12)
-        expect(seed?.item).toEqual({kind: 'seeds', crop: 'carrot', variety: 'base', quality: 0, count: 1})
+        expect(seed?.item).toEqual({kind: 'seeds', crop: 'carrot', named: false, quality: 0, count: 1})
         w.seats[0].hand = {kind: 'hold', item: {kind: 'shovel', id: 'shovel', usesLeft: 10, workSeconds: 0}}
         const dead = {col: 10, row: 13}
         const deadSoil = bed()
-        w.setCell(dead, {kind: 'dead', soil: deadSoil, plant: new Plant('carrot', 'base', 0)})
+        w.setCell(dead, {kind: 'dead', soil: deadSoil, plant: new Plant('carrot', false, 0)})
         const n = w.drops.length
         w.seats[0].actor.x = 10.5
         w.seats[0].actor.y = 13.5
@@ -555,7 +555,6 @@ describe('beta-2 invariants', () => {
     test('research costs match table', () => {
         expect(RESEARCH['unlock-multi-crop']).toMatchObject({cost: 8, seconds: 30})
         expect(RESEARCH['unlock-raspberry']).toMatchObject({cost: 32, seconds: 45})
-        expect(RESEARCH['unlock-heirloom']).toMatchObject({cost: 140, seconds: 120, path: 'unlock-multi-crop'})
         expect(RESEARCH['unlock-better-tools']).toMatchObject({cost: 16, seconds: 40})
         expect(RESEARCH['unlock-irrigation']).toMatchObject({cost: 9, seconds: 30})
         expect(RESEARCH['unlock-water-storage']).toMatchObject({cost: 64, seconds: 70})
@@ -568,7 +567,7 @@ describe('beta-2 invariants', () => {
         expect(RESEARCH['unlock-smart-irrigation']).toMatchObject({cost: 180, seconds: 90})
         expect(RESEARCH['unlock-silos']).toMatchObject({cost: 30, seconds: 50})
         expect(RESEARCH['unlock-dispatch']).toMatchObject({cost: 160, seconds: 80, path: 'unlock-irrigation'})
-        expect(RESEARCH['unlock-crop-variants']).toMatchObject({cost: 16, seconds: 40, path: 'unlock-multi-crop'})
+        expect(RESEARCH['unlock-crop-variants']).toMatchObject({cost: 30, seconds: 60, path: 'unlock-multi-crop'})
     })
 })
 
@@ -681,7 +680,7 @@ describe('beta-3 invariants', () => {
         w.click(AT)
         for (let i = 0; i < 70; i++) w.tick(1 / 15)
         expect(w.cell(AT).kind).toBe('infertile')
-        w.seats[0].hand = {kind: 'hold', item: {kind: 'seeds', crop: 'carrot', variety: 'base', quality: 0, count: 1}}
+        w.seats[0].hand = {kind: 'hold', item: {kind: 'seeds', crop: 'carrot', named: false, quality: 0, count: 1}}
         w.click(AT)
         expect(w.seats[0].queue).toHaveLength(0)
         expect(w.cell(AT).kind).toBe('infertile')
@@ -774,7 +773,7 @@ describe('beta-3 invariants', () => {
         w.setCell(AT, bare('soft', 0))
         w.setCell(above, bare('soft', 0))
         w.setCell({col: AT.col, row: AT.row + 1}, bare('soft', 0))
-        w.seats[0].hand = {kind: 'hold', item: {kind: 'tree-seed', tree: 'cherry', variety: 'base', quality: 0}}
+        w.seats[0].hand = {kind: 'hold', item: {kind: 'tree-seed', tree: 'cherry', named: false, quality: 0}}
         w.seats[0].actor.x = AT.col + 0.5
         w.seats[0].actor.y = AT.row + 2.5
         w.click(AT)
@@ -792,7 +791,7 @@ describe('beta-3 invariants', () => {
         expect(SKUS['buy-pickaxe'].unlock).toBe('unlock-better-tools')
         expect(SKUS['buy-better-pickaxe'].unlock).toBe('unlock-hardened-tools')
         expect(qualityMul(0)).toBe(1)
-        expect(qualityMul(1)).toBe(3.5)
+        expect(qualityMul(1)).toBe(2)
         expect(RESEARCH['unlock-raspberry'].parent).toBe('unlock-advanced-plants')
     })
 
@@ -841,7 +840,7 @@ describe('beta-4 invariants', () => {
         expect(cb.slots).toHaveLength(9)
         expect(ca.slots.every(s => s.kind === 'empty')).toBe(true)
         expect(ca.slots).not.toBe(cb.slots)
-        ca.slots[0] = {kind: 'hold', item: {kind: 'tree-seed', tree: 'olive', variety: 'base', quality: 0}}
+        ca.slots[0] = {kind: 'hold', item: {kind: 'tree-seed', tree: 'olive', named: false, quality: 0}}
         expect(cb.slots[0].kind).toBe('empty')
     })
 
@@ -851,7 +850,7 @@ describe('beta-4 invariants', () => {
         w.seats[0].inventory.forEach((_, i) => {
             w.seats[0].inventory[i] = {
                 kind: 'hold',
-                item: {kind: 'tree-seed', tree: 'olive', variety: 'base', quality: 0}
+                item: {kind: 'tree-seed', tree: 'olive', named: false, quality: 0}
             }
         })
         w.seats[0].hand = {
@@ -859,7 +858,7 @@ describe('beta-4 invariants', () => {
             item: {
                 kind: 'fruit',
                 crop: 'wheat',
-                variety: 'red-fife',
+                named: true,
                 quality: 0,
                 count: 1,
                 unitSale: 28,
@@ -875,7 +874,7 @@ describe('beta-4 invariants', () => {
         expect(g.kind).toBe('grinder')
         if (g.kind !== 'grinder') return
         expect(g.crop).toBe('wheat')
-        expect(g.variety).toBe('red-fife')
+        expect(g.named).toBe(true)
         expect(g.units).toBe(1)
         const loaded = parse(JSON.stringify(dump(w)))
         expect(loaded.ok).toBe(true)
@@ -892,7 +891,7 @@ describe('beta-4 invariants', () => {
         const dropped = w.drops.filter(d => d.item.kind === 'seeds')
         expect(dropped).toHaveLength(1)
         expect(dropped[0].item.kind === 'seeds' && dropped[0].item.crop).toBe('wheat')
-        expect(dropped[0].item.kind === 'seeds' && dropped[0].item.variety).toBe('red-fife')
+        expect(dropped[0].item.kind === 'seeds' && dropped[0].item.named).toBe(true)
         expect(dropped[0].item.kind === 'seeds' && dropped[0].item.count).toBe(expectCount)
         expect(w.seats[0].inventory.every(s => s.kind === 'hold' && s.item.kind === 'tree-seed')).toBe(true)
         expect(g.crop).toBe('none')
@@ -904,7 +903,7 @@ describe('beta-4 invariants', () => {
         w.seats[0].inventory.forEach((_, i) => {
             w.seats[0].inventory[i] = {
                 kind: 'hold',
-                item: {kind: 'tree-seed', tree: 'olive', variety: 'base', quality: 0}
+                item: {kind: 'tree-seed', tree: 'olive', named: false, quality: 0}
             }
         })
         w.seats[0].hand = {
@@ -912,7 +911,7 @@ describe('beta-4 invariants', () => {
             item: {
                 kind: 'fruit',
                 crop: 'tomato',
-                variety: 'green-zebra',
+                named: true,
                 quality: 0,
                 count: n,
                 unitSale: 22.5,
@@ -933,7 +932,7 @@ describe('beta-4 invariants', () => {
             const u = new Rng(11).stream('grind').at(AT.col, AT.row, 1, i)
             expectCount += GRIND_MIN + Math.floor(u * (GRIND_MAX - GRIND_MIN + 1))
         }
-        const dropped = w.drops.filter(d => d.item.kind === 'seeds' && d.item.crop === 'tomato' && d.item.variety === 'green-zebra')
+        const dropped = w.drops.filter(d => d.item.kind === 'seeds' && d.item.crop === 'tomato' && d.item.named)
         const got = dropped.reduce((s, d) => s + (d.item.kind === 'seeds' ? d.item.count : 0), 0)
         expect(got).toBe(expectCount)
         expect(w.seats[0].inventory.every(s => s.kind === 'hold' && s.item.kind === 'tree-seed')).toBe(true)
@@ -949,7 +948,6 @@ describe('beta-4 invariants', () => {
     test('research names and unlock-expand path', () => {
         expect(RESEARCH['unlock-multi-crop'].name).toBe(m.research_unlock_multi_crop_name())
         expect(RESEARCH['unlock-raspberry'].name).toBe('Raspberry seeds')
-        expect(RESEARCH['unlock-heirloom'].name).toBe('Heirloom crops')
         expect(RESEARCH['unlock-better-tools'].name).toBe('Gardening tools')
         expect(RESEARCH['unlock-irrigation'].name).toBe('Irrigation')
         expect(RESEARCH['unlock-water-storage'].name).toBe('Water storage')
@@ -965,7 +963,7 @@ describe('beta-4 invariants', () => {
             itemLine({
                 kind: 'fruit',
                 crop: 'carrot',
-                variety: 'base',
+                named: false,
                 quality: 0,
                 count: 3,
                 unitSale: 4,
@@ -1001,7 +999,7 @@ describe('beta-4 invariants', () => {
     test('seeds on untilled need Dig', () => {
         const w = new World()
         w.setCell(AT, bare('soft', 0))
-        w.seats[0].hand = {kind: 'hold', item: {kind: 'seeds', crop: 'carrot', variety: 'base', quality: 0, count: 1}}
+        w.seats[0].hand = {kind: 'hold', item: {kind: 'seeds', crop: 'carrot', named: false, quality: 0, count: 1}}
         const p = w.prompt(AT)
         expect(p.kind).toBe('blocked')
         expect(p.text).toBe(m.prompt_need_dig())
@@ -1009,7 +1007,7 @@ describe('beta-4 invariants', () => {
 
     test('pickaxe on ripe does not queue and speaks', () => {
         const w = new World()
-        w.setCell(AT, {kind: 'ripe', soil: bed(), plant: new Plant('carrot', 'base', 0)})
+        w.setCell(AT, {kind: 'ripe', soil: bed(), plant: new Plant('carrot', false, 0)})
         w.seats[0].hand = {kind: 'hold', item: makePickaxe('pickaxe')}
         const q = [...w.seats[0].queue]
         w.click(AT)
@@ -1152,7 +1150,7 @@ describe('beta-5 invariants', () => {
         ;[5, 6, 7, 8, 9].forEach(col => {
             const s = bed(0.2)
             soils.push(s)
-            const p = new Plant('carrot', 'base', 0)
+            const p = new Plant('carrot', false, 0)
             w.setCell({col, row: 19}, {kind: 'growing', soil: s, plant: p})
         })
         for (let n = 0; n < 10; n++) w.tick(1 / 15)
@@ -1180,7 +1178,7 @@ describe('beta-5 invariants', () => {
         w.buy('buy-sprinkler')
         const v = {col: 5, row: 20}
         w.placeSprinkler({variant: 'basic', at: v, tune: {kind: 'flat'}, inn: 0, hold: 0})
-        w.setCell({col: 5, row: 19}, {kind: 'growing', soil: bed(0.2), plant: new Plant('carrot', 'base', 0)})
+        w.setCell({col: 5, row: 19}, {kind: 'growing', soil: bed(0.2), plant: new Plant('carrot', false, 0)})
 
         w.tick(DT_MAX)
         expect(w.vfx.get(vertexKey(v))).toBe(true)
@@ -1213,11 +1211,6 @@ describe('beta-5 invariants', () => {
             name: 'Irrigation',
             path: 'unlock-irrigation',
             parent: null,
-        })
-        expect(RESEARCH['unlock-heirloom']).toMatchObject({
-            name: 'Heirloom crops',
-            path: 'unlock-multi-crop',
-            parent: 'unlock-crop-variants',
         })
         expect(RESEARCH['unlock-auto-irrigation']).toMatchObject({
             name: 'Automated irrigation',
@@ -1345,10 +1338,10 @@ describe('beta-5 invariants', () => {
         w.buy('buy-sprinkler')
         w.placeSprinkler({variant: 'basic', at: PUMP_VERTEX, tune: {kind: 'flat'}, inn: 0, hold: 0})
         const gs = bed(0.5)
-        const g = new Plant('carrot', 'base', 0)
+        const g = new Plant('carrot', false, 0)
         w.setCell(PUMP_PLOT, {kind: 'growing', soil: gs, plant: g})
         const rs = bed(0.5)
-        const r = new Plant('carrot', 'base', 0)
+        const r = new Plant('carrot', false, 0)
         r.maturity = 1
         w.setCell(PUMP_PLOT_EAST, {kind: 'ripe', soil: rs, plant: r})
         w.tick(1 / 15)
@@ -1376,7 +1369,7 @@ describe('beta-5 invariants', () => {
         w.buy('buy-sprinkler')
         const v = PUMP_VERTEX
         w.placeSprinkler({variant: 'basic', at: v, tune: {kind: 'flat'}, inn: 0, hold: 0})
-        const g = new Plant('carrot', 'base', 0)
+        const g = new Plant('carrot', false, 0)
         w.setCell(PUMP_PLOT, {kind: 'growing', soil: bed(0.5), plant: g})
         expect(w.rate(v)).toBe(0)
         w.buy('buy-pipe')
@@ -1395,7 +1388,7 @@ describe('beta-5 invariants', () => {
         const v = PUMP_VERTEX
         w.placeSprinkler({variant: 'basic', at: v, tune: {kind: 'flat'}, inn: 0, hold: 0})
         const s = bed(0.5)
-        const g = new Plant('carrot', 'base', 0)
+        const g = new Plant('carrot', false, 0)
         w.setCell(PUMP_PLOT, {kind: 'growing', soil: s, plant: g})
         const r = w.rate(v)
         expect(r).toBeGreaterThan(0)
@@ -1453,7 +1446,7 @@ describe('beta-6 invariants', () => {
 
     test('ripe plant freshness starts 1 then rots', () => {
         const w = new World()
-        const p = new Plant('raspberry', 'base', 0)
+        const p = new Plant('raspberry', false, 0)
         w.setCell(AT, {kind: 'ripe', soil: bed(), plant: p})
         expect(p.freshness).toBe(1)
         const rot = CROPS.raspberry.rotSeconds
@@ -1468,8 +1461,8 @@ describe('beta-6 invariants', () => {
         w.seats[0].hand = {kind: 'empty'}
         w.seats[0].actor.x = AT.col + 0.5
         w.seats[0].actor.y = AT.row + 0.5
-        const sale = new Plant('carrot', 'base', 0).stats(w.modifiers).sale
-        const a = new Plant('carrot', 'base', 0)
+        const sale = new Plant('carrot', false, 0).stats(w.modifiers).sale
+        const a = new Plant('carrot', false, 0)
         a.freshness = 1
         w.setCell(AT, {kind: 'ripe', soil: bed(), plant: a})
         w.click(AT)
@@ -1483,7 +1476,7 @@ describe('beta-6 invariants', () => {
         expect(freshMul(0.8, 0.8)).toBe(1)
         expect(freshMul(0.4, 0.8)).toBe(0.5)
         w.seats[0].hand = {kind: 'empty'}
-        const b = new Plant('carrot', 'base', 0)
+        const b = new Plant('carrot', false, 0)
         b.freshness = 0.4
         w.setCell(AT, {kind: 'ripe', soil: bed(), plant: b})
         w.click(AT)
@@ -1507,7 +1500,7 @@ describe('beta-6 invariants', () => {
             item: {
                 kind: 'fruit',
                 crop: 'carrot',
-                variety: 'base',
+                named: false,
                 quality: 0,
                 count: 1,
                 unitSale: 4,
@@ -1520,7 +1513,7 @@ describe('beta-6 invariants', () => {
             item: {
                 kind: 'fruit',
                 crop: 'carrot',
-                variety: 'base',
+                named: false,
                 quality: 0,
                 count: 1,
                 unitSale: 6,
@@ -1552,6 +1545,9 @@ describe('beta-6 invariants', () => {
             'pack-raspberry',
             'pack-sugar-cane',
             'pack-chilli',
+            'pack-soybean',
+            'pack-lavender',
+            'pack-coffee',
             'pack-grass',
             'buy-fertilizer',
             'buy-weed-spray',
@@ -1609,8 +1605,8 @@ describe('beta-6 invariants', () => {
         const chest = w.cell(AT)
         expect(chest.kind).toBe('chest')
         if (chest.kind !== 'chest') return
-        chest.slots[0] = {kind: 'hold', item: {kind: 'tree-seed', tree: 'olive', variety: 'base', quality: 0}}
-        chest.slots[1] = {kind: 'hold', item: {kind: 'seeds', crop: 'carrot', variety: 'base', quality: 0, count: 2}}
+        chest.slots[0] = {kind: 'hold', item: {kind: 'tree-seed', tree: 'olive', named: false, quality: 0}}
+        chest.slots[1] = {kind: 'hold', item: {kind: 'seeds', crop: 'carrot', named: false, quality: 0, count: 2}}
         w.armDelete()
         const n = w.drops.length
         w.deleteBuilding(AT)
@@ -1650,18 +1646,18 @@ describe('beta-6 invariants', () => {
         const w = new World()
         w.seats[0].inventory[0] = {
             kind: 'hold',
-            item: {kind: 'seeds', crop: 'carrot', variety: 'base', quality: 0, count: 2}
+            item: {kind: 'seeds', crop: 'carrot', named: false, quality: 0, count: 2}
         }
         w.seats[0].inventory[1] = {
             kind: 'hold',
-            item: {kind: 'seeds', crop: 'potato', variety: 'bintje', quality: 0, count: 3}
+            item: {kind: 'seeds', crop: 'potato', named: true, quality: 0, count: 3}
         }
         w.compactInventory()
         const a = w.seats[0].inventory[0]
         const b = w.seats[0].inventory[1]
-        expect(a.kind === 'hold' && a.item.kind === 'seeds' && a.item.variety).toBe('base')
+        expect(a.kind === 'hold' && a.item.kind === 'seeds' && a.item.named).toBe(false)
         expect(a.kind === 'hold' && a.item.kind === 'seeds' && a.item.count).toBe(2)
-        expect(b.kind === 'hold' && b.item.kind === 'seeds' && b.item.variety).toBe('bintje')
+        expect(b.kind === 'hold' && b.item.kind === 'seeds' && b.item.named).toBe(true)
         expect(b.kind === 'hold' && b.item.kind === 'seeds' && b.item.count).toBe(3)
     })
 
@@ -1684,11 +1680,11 @@ describe('beta-6 invariants', () => {
     test('wilted plant stunts; growing wet plant still grows and both drink', () => {
         const w = new World()
         const drySoil = bed(0)
-        const wilt = new Plant('carrot', 'base', 0)
+        const wilt = new Plant('carrot', false, 0)
         w.setCell(AT, {kind: 'growing', soil: drySoil, plant: wilt})
         const wetAt = {col: 11, row: 12}
         const wetSoil = bed(1)
-        const wet = new Plant('carrot', 'base', 0)
+        const wet = new Plant('carrot', false, 0)
         w.setCell(wetAt, {kind: 'growing', soil: wetSoil, plant: wet})
         const use = wilt.stats(w.modifiers).waterUsePerSec
         const dt = 1 / 15
@@ -1699,14 +1695,13 @@ describe('beta-6 invariants', () => {
         expect(wet.maturity).toBeCloseTo(dt / CROPS.carrot.growSeconds, 9)
     })
 
-    test("shop packs are `'base'` quality 0. `heirloom` skill gated on `unlock-heirloom`.", () => {
-        expect(SKILLS.heirloom.gate).toEqual({kind: 'research', id: 'unlock-heirloom'})
+    test('shop packs are Plain quality 0.', () => {
         const w = new World(1)
         w.done.add('unlock-multi-crop')
         expect(w.buy('pack-wheat')).toBeUndefined()
-        expect(w.silo.seeds.find(st => st.crop === 'wheat' && st.variety === 'base')).toEqual({
+        expect(w.silo.seeds.find(st => st.crop === 'wheat' && !st.named)).toEqual({
             crop: 'wheat',
-            variety: 'base',
+            named: false,
             quality: 0,
             count: 5,
         })
@@ -1714,7 +1709,7 @@ describe('beta-6 invariants', () => {
 
     test('wilt drains happiness', () => {
         const w = new World()
-        const p = new Plant('carrot', 'base', 0)
+        const p = new Plant('carrot', false, 0)
         w.setCell(AT, {kind: 'growing', soil: bed(0), plant: p})
         w.tick(1 / 15)
         expect(p.happiness).toBeLessThan(HAPPY_START)
@@ -1762,7 +1757,7 @@ describe('world.pulse', () => {
 })
 
 describe('family.unlockSkills', () => {
-    test('`unlockAllSkills`: every `SKILLS` id at `maxTier` on the one pool; ignores gates; rebuilds skill modifiers from owned `better-*` whose `saleMul` is not 1 at that tier; `unlockAll` still does not grant skills.', () => {
+    test('`unlockAllSkills`: every `SKILLS` id at `maxTier` on the one pool; ignores gates; no skill leaves a modifier; `unlockAll` still does not grant skills.', () => {
         const w = new World(1)
         w.grantPoints(1)
         const points = w.points
@@ -1772,7 +1767,7 @@ describe('family.unlockSkills', () => {
             expect(w.skillTier(id)).toBe(SKILLS[id].maxTier)
         })
         expect(w.done.has('unlock-advanced-plants')).toBe(false)
-        expect(w.skillTier('better-grape')).toBe(SKILLS['better-grape'].maxTier)
+        expect(w.skillTier('dry-warm-expert')).toBe(SKILLS['dry-warm-expert'].maxTier)
         expect(w.points).toBe(points)
         expect(w.done.size).toBe(done)
         expect(w.modifiers.filter(mod => mod.source === 'skill')).toEqual([])
@@ -1806,17 +1801,17 @@ describe('vehicles.silo-store', () => {
         expect(produce.cap).toBe(PRODUCE_SLOTS)
         expect(produce.slots).toHaveLength(PRODUCE_SLOTS)
 
-        expect(seed.put('carrot', 'base', 0.5, 40)).toBe(40)
-        expect(seed.put('grass', 'base', 0, 5)).toBe(5)
+        expect(seed.put('carrot', false, 0.5, 40)).toBe(40)
+        expect(seed.put('grass', false, 0, 5)).toBe(5)
         expect(seed.used).toBe(45)
         expect(spray.putAdditive('fertilizer', 90)).toBe(90)
         expect(spray.used).toBe(90)
 
-        const fruit = {kind: 'fruit', crop: 'carrot', variety: 'base', quality: 0.5, count: 2, unitSale: 3, freshness: 1, cut: false} as const
+        const fruit = {kind: 'fruit', crop: 'carrot', named: false, quality: 0.5, count: 2, unitSale: 3, freshness: 1, cut: false} as const
         expect(produce.accept(fruit)).toBe(1)
         expect(produce.accept({kind: 'weed', count: 1})).toBe(1)
         expect(produce.accept({kind: 'grass', count: 1})).toBe(1)
-        expect(produce.accept({kind: 'seeds', crop: 'carrot', variety: 'base', quality: 0, count: 1})).toBe(0)
+        expect(produce.accept({kind: 'seeds', crop: 'carrot', named: false, quality: 0, count: 1})).toBe(0)
         expect(produce.accept({kind: 'wood', count: 1})).toBe(0)
         expect(produce.accept(makeShovel('shovel'))).toBe(0)
 

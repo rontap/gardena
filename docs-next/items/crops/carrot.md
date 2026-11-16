@@ -12,11 +12,11 @@ The first crop: cheap seeds, a short grow time and wide water and fertilizer ran
 
 ## Varieties
 
-| | Plain | Named | Heirloom |
-|---|---|---|---|
-| name | Carrot | — | — |
-| purpose | — | — | — |
-| placement need | — | — | — |
+| | Plain | Named |
+|---|---|---|
+| name | Carrot | — |
+| purpose | — | — |
+| placement need | — | — |
 
 No variety roll at ripening.
 
@@ -26,7 +26,7 @@ Fields of `CROPS.carrot`: `growSeconds`, `waterUsePerSec`, `waterTolerance`, `fe
 
 ## Selling
 
-Fruit at the Market for `CROPS.carrot.sale` × `freshMul(freshness)` × `qualityMul(quality)` × `purposeMul(variety, 'produce')` × the `saleswoman` skill × the `heirloom` skill for an Heirloom variety, then the price drop ([[features/market]]).
+Fruit at the Market for `CROPS.carrot.sale` × `freshMul(freshness)` × `qualityMul(quality)` × `purposeMul(crop, named, 'produce')` × the `saleswoman` skill, then the price drop ([[features/market]]).
 
 ## Art
 

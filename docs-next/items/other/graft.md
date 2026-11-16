@@ -14,7 +14,7 @@ A cutting that changes a young plant's variety. Name: **{Crop} ({Variety}) graft
 
 **Graft** on:
 
-- a growing plant of the same crop that is not Heirloom: the plant takes the graft's variety and quality;
-- a tree of the same species that has not finished its juvenile period and is not Heirloom: the tree takes the graft's variety.
+- a growing Plain plant of the same crop: the plant takes the graft's variety and quality;
+- a Plain tree of the same species that has not finished its juvenile period: the tree takes the graft's variety.
 
 One graft per use; the last one leaves the hand empty ([[features/plants]], [[features/trees]]).

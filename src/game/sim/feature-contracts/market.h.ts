@@ -1,5 +1,4 @@
-import type { AxeId, CaskId, CropId, JamId, PickaxeId, PlantCrop, ShovelId, StallGoodId, TreeId } from '../ids.ts'
-import type { VarietyId } from '../../defs/varieties.ts'
+import type { AxeId, CaskId, CropId, ExpertId, JamId, PickaxeId, PlantCrop, ShovelId, StallGoodId, TreeId } from '../ids.ts'
 import type { Item } from '../item.ts'
 
 export declare const SAT_MAX_CUT: number
@@ -16,7 +15,7 @@ export type SatSale = { good: StallGoodId; clean: number; paid: number; before: 
 
 export type MarketQuote = {
   good: StallGoodId
-  variety: VarietyId
+  named: boolean
   infused: boolean
   count: number
   sat: number
@@ -36,7 +35,7 @@ export type SellAllQuote = {
 
 export type DemandChip = {
   good: StallGoodId
-  variety: VarietyId
+  named: boolean
   shown: number
   cap: number
   sat: number
@@ -67,7 +66,7 @@ export type GroupId = 'jam' | 'spirit'
 
 export type PlainGoodId = StallGoodId
 
-export type VarietyNeed = { kind: 'any' } | { kind: 'exact'; variety: VarietyId }
+export type VarietyNeed = { kind: 'any' } | { kind: 'named' }
 
 export type Need = { variety: VarietyNeed; quality: number; freshness: number }
 
@@ -91,8 +90,8 @@ export type PrizeTool =
 
 export type Prize =
   | { kind: 'cash' }
-  | { kind: 'tree-seed'; tree: TreeId; variety: VarietyId }
-  | { kind: 'seeds'; crop: PlantCrop; variety: VarietyId; count: number }
+  | { kind: 'tree-seed'; tree: TreeId; named: boolean; count: number }
+  | { kind: 'seeds'; crop: PlantCrop; named: boolean; count: number }
   | { kind: 'fertilizer' }
   | { kind: 'freezer' }
   | { kind: 'beehive' }
@@ -104,14 +103,12 @@ export type Prize =
 export type PrizePool =
   | 'plain-trees'
   | 'named-trees'
-  | 'heirloom-trees'
   | 'named-annuals'
-  | 'heirloom-annuals'
   | 'fruit-annuals'
   | 'starter-crops'
 
 export type PrizeTemplate =
-  | { kind: 'tree-seed'; tree: TreeId; variety: VarietyId }
+  | { kind: 'tree-seed'; tree: TreeId }
   | { kind: 'fertilizer' }
   | { kind: 'freezer' }
   | { kind: 'expansion-slot' }
@@ -169,7 +166,6 @@ export type ContractTuning = {
   conditionDays: { readonly [K in Condition]: number }
   freshnessRange: Range
   qualityRange: Range
-  heirloomRange: Range
   largeMul: number
   beehivePrize: boolean
   goods: { readonly [K in StallGoodId]: GoodTuning }
@@ -223,6 +219,7 @@ export type Contracts = {
   rep: number
   repDay: number
   ceoDay: boolean
+  expertDay: readonly ExpertId[]
 }
 
 export declare const DIFFICULTY_MAX: number

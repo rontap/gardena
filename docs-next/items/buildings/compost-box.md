@@ -24,7 +24,6 @@ Takes any item with a compost value, a whole stack at a time. Each item adds poi
 |---|---|
 | seeds | `seeds` |
 | fruit (any crop) | `fruit` |
-| [[items/produce/sugar]] | `sugar` per litre |
 | [[items/other/cut-grass]] | `grass` |
 | [[items/other/pulled-weed]] | `weed` |
 | [[items/produce/rotten-produce]] | `rotten` |
@@ -33,6 +32,8 @@ Takes any item with a compost value, a whole stack at a time. Each item adds poi
 | [[items/other/wood]] | `wood` |
 | [[items/other/fly-agaric]] | `fly-agaric` |
 | [[items/other/truffle]] | `truffle` |
+
+The Recipes panel (`recipesOf('compost-box')`) has a row for every item kind in this table and for no other (`recipe.test.ts`).
 
 ## Connections
 

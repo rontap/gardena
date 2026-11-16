@@ -11,15 +11,10 @@ import {
 } from '../defs/items.ts'
 import { NECRO_RESEARCH } from '../defs/necronomicon.ts'
 import { RESEARCH, SKUS } from '../defs/research.ts'
-import { betterGain } from '../defs/skills.ts'
+import { expertGain } from '../defs/skills.ts'
 import { WEATHER_THROUGH_DAY } from '../defs/weather.ts'
 import { HAPPY_MAX, HAPPY_START } from '../defs/crops.ts'
-import {
-  FAMILIARITY_POINT,
-  familiarityMax,
-  qualityGain,
-  type VarietyId
-} from '../defs/varieties.ts'
+import { FAMILIARITY_POINT, familiarityMax, qualityGain } from '../defs/varieties.ts'
 import type {
   AnnualId,
   Ceo,
@@ -406,6 +401,7 @@ export class World {
       this.contracts.history = h.contracts.history
       this.contracts.book = h.contracts.book
       this.contracts.ceoDay = h.contracts.ceoDay
+      this.contracts.expertDay = h.contracts.expertDay
       this.purchases = h.purchases
       this.prizeSlots = h.prizeSlots
       this.prizeFreezers = h.prizeFreezers
@@ -439,7 +435,6 @@ export class World {
       h.drops.forEach(d => this.drops.push(d))
       this.modifiers.length = 0
       this.modifiers.push(difficultyModifier(this.rules.difficulty))
-      family.rebuildSkillModifiers(this)
       this.netVerts.clear()
       h.segments.forEach(s => vertsOf(s.at).forEach(v => this.netVerts.add(vertexKey(v))))
       h.sprinklers.forEach(s => this.netVerts.add(vertexKey(s.at)))
@@ -475,7 +470,7 @@ export class World {
     )
     this.seats = [soloSeat(localPlayerId(), localPlayerName())]
     this.act = this.seats[0]
-    STARTER_SEEDS.forEach(st => this.putSilo(st.crop, st.variety, st.quality, st.count))
+    STARTER_SEEDS.forEach(st => this.putSilo(st.crop, st.named, st.quality, st.count))
     this.drops.push({ at: { ...DOOR }, item: makeContainer('bucket', CONTAINERS.bucket.capacityLiters) })
     this.indexAll()
     this.rebuildWeather()
@@ -761,22 +756,22 @@ export class World {
     enclosure.rebuild(this)
   }
 
-  statsCached(crop: GrownCrop, variety: VarietyId): Stats {
+  statsCached(crop: GrownCrop, named: boolean): Stats {
     if (this.statsCacheGen !== this.modGen) {
       this.statsCache.clear()
       this.statsCacheGen = this.modGen
     }
-    const k = `${crop}:${variety}`
+    const k = `${crop}:${named}`
     const hit = this.statsCache.get(k)
     if (hit !== undefined) return hit
-    const st = statsOf(crop, variety, 0, this.modifiers)
+    const st = statsOf(crop, named, 0, this.modifiers)
     this.statsCache.set(k, st)
     return st
   }
 
   bakeQuality(p: Plant): number {
     const h = p.happiness
-    const next = p.quality + qualityGain(h, HAPPY_START, HAPPY_MAX) + betterGain(p.crop, h, id => this.skillTier(id))
+    const next = p.quality + qualityGain(h, HAPPY_START, HAPPY_MAX) + expertGain(p.crop, h, id => this.skillTier(id))
     return next < 0 ? 0 : next > 1 ? 1 : next
   }
 
@@ -942,7 +937,9 @@ export class World {
   skuOpen(id: SkuId): boolean {
     if (id === 'buy-necronomicon' && this.necronomicon !== 'none') return false
     const s = SKUS[id]
+    if (s.flag !== undefined && !this.flags.has(s.flag)) return false
     if (s.need === 'prize') return this.prizeStock(id) > 0
+    if (s.need === 'off') return false
     if (s.need.length > 0 && !s.need.some(r => this.done.has(r))) return false
     return s.unlock === 'start' || this.done.has(s.unlock)
   }
@@ -950,6 +947,8 @@ export class World {
   skuShown(id: SkuId): boolean {
     if (id === 'buy-water-system' || id === 'buy-or' || id === 'buy-and') return false
     if (id === 'buy-necronomicon' && this.necronomicon !== 'none') return false
+    const flag = SKUS[id].flag
+    if (flag !== undefined && !this.flags.has(flag)) return false
     if (SKUS[id].need === 'prize') return this.prizeStock(id) > 0
     const s = SKUS[id].show
     return s === 'start' || this.done.has(s)
@@ -1242,7 +1241,7 @@ export class World {
   tuneSensor(
     spec:
       | { k: 'logic'; at: Coord; mode: 'or' | 'and' }
-      | { k: 'variety'; at: Coord; base: boolean; variant: boolean; heirloom: boolean }
+      | { k: 'variety'; at: Coord; base: boolean; named: boolean }
       | { k: 'weather'; at: Coord; clear: boolean; rain: boolean; dry: boolean; flood: boolean; drought: boolean }
       | { k: 'pressure'; at: Coord; vehicle: boolean; player: boolean; item: boolean },
   ): void {
@@ -1256,8 +1255,7 @@ export class World {
         k: 'variety',
         c,
         base: spec.base,
-        variant: spec.variant,
-        heirloom: spec.heirloom,
+        named: spec.named,
       })
     } else if (spec.k === 'weather') {
       this.commit({
@@ -1295,8 +1293,7 @@ export class World {
     } else if (cmd.k === 'variety') {
       if (cell.kind !== 'sensor-variety') return
       cell.baseOn = cmd.base
-      cell.variant = cmd.variant
-      cell.heirloom = cmd.heirloom
+      cell.named = cmd.named
     } else if (cmd.k === 'weather') {
       if (cell.kind !== 'sensor-weather') return
       cell.clear = cmd.clear
@@ -1813,12 +1810,12 @@ export class World {
     return place.buyPacksFail(this, id, at)
   }
 
-  putSilo(crop: AnnualId, variety: VarietyId, quality: number, count: number): number {
-    return store.putSilo(this, crop, variety, quality, count)
+  putSilo(crop: AnnualId, named: boolean, quality: number, count: number): number {
+    return store.putSilo(this, crop, named, quality, count)
   }
 
-  takeSilo(at: Coord, crop: AnnualId, variety: VarietyId): void {
-    this.commit({ a: Act.takeStore, t: this.now, p: this.local, k: 'silo', s: [at.col, at.row], c: crop, r: variety })
+  takeSilo(at: Coord, crop: AnnualId, named: boolean): void {
+    this.commit({ a: Act.takeStore, t: this.now, p: this.local, k: 'silo', s: [at.col, at.row], c: crop, r: named })
   }
 
   putAdditive(id: AdditiveId, liters: number): number {

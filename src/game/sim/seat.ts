@@ -1,4 +1,4 @@
-import { STARTER_FRUIT, STARTER_FRUIT_N, STARTER_TREE_GRAFTS, STARTER_VARIETY_PACKS, VARIETY, type VarietyId } from '../defs/varieties.ts'
+import { STARTER_FRUIT, STARTER_FRUIT_N, STARTER_TREE_GRAFTS, STARTER_VARIETY_PACKS } from '../defs/varieties.ts'
 import { CROPS } from '../defs/crops.ts'
 import { JAM_SALE } from '../defs/items.ts'
 import { TREE_IDS, type AnnualId } from './ids.ts'
@@ -10,11 +10,11 @@ import type { PlayerId, Presence, Seat, SeatId } from './world.h.ts'
 
 const INV = 16
 
-export const STARTER_SEEDS: readonly { crop: AnnualId; variety: VarietyId; quality: number; count: number }[] = [
-  { crop: 'carrot', variety: 'base', quality: 0, count: 7 },
-  { crop: 'tomato', variety: 'base', quality: 0, count: 2 },
-  { crop: 'potato', variety: 'base', quality: 0, count: 2 },
-  ...STARTER_VARIETY_PACKS.map(v => ({ crop: VARIETY[v].crop as AnnualId, variety: v, quality: 0, count: 5 })),
+export const STARTER_SEEDS: readonly { crop: AnnualId; named: boolean; quality: number; count: number }[] = [
+  { crop: 'carrot', named: false, quality: 0, count: 7 },
+  { crop: 'tomato', named: false, quality: 0, count: 2 },
+  { crop: 'potato', named: false, quality: 0, count: 2 },
+  ...STARTER_VARIETY_PACKS.map(crop => ({ crop, named: true, quality: 0, count: 5 })),
 ]
 
 function emptyInv(): Slot[] {
@@ -63,32 +63,28 @@ export function joinKit(id: SeatId, playerId: PlayerId, name: string): Seat {
 
 export function treeSuite(): Item[] {
   return [
-    ...TREE_IDS.map(tree => ({ kind: 'tree-seed' as const, tree, variety: 'base' as const, quality: 0 })),
-    ...STARTER_TREE_GRAFTS.map(v => ({
-      kind: 'graft' as const,
-      crop: VARIETY[v].crop,
-      variety: v,
-      quality: 0,
-      count: 1,
-    })),
-    ...STARTER_FRUIT.map(v => ({
-      kind: 'fruit' as const,
-      crop: VARIETY[v].crop,
-      variety: v as VarietyId,
-      quality: 0,
-      count: STARTER_FRUIT_N,
-      unitSale: statsOf(VARIETY[v].crop, v, 0, []).sale,
-      freshness: 1,
-      cut: false,
-    })),
+    ...TREE_IDS.map((tree): Item => ({ kind: 'tree-seed', tree, named: false, quality: 0 })),
+    ...STARTER_TREE_GRAFTS.map((crop): Item => ({ kind: 'graft', crop, named: true, quality: 0, count: 1 })),
+    ...STARTER_FRUIT.map(
+      (crop): Item => ({
+        kind: 'fruit',
+        crop,
+        named: true,
+        quality: 0,
+        count: STARTER_FRUIT_N,
+        unitSale: statsOf(crop, true, 0, []).sale,
+        freshness: 1,
+        cut: false,
+      }),
+    ),
   ]
 }
 
 export function produceSuite(): Item[] {
-  const fruit = (crop: 'carrot' | 'tomato', variety: VarietyId, count: number): Item => ({
+  const fruit = (crop: 'carrot' | 'tomato', named: boolean, count: number): Item => ({
     kind: 'fruit',
     crop,
-    variety,
+    named,
     quality: 0,
     count,
     unitSale: CROPS[crop].sale,
@@ -96,11 +92,10 @@ export function produceSuite(): Item[] {
     cut: false,
   })
   return [
-    fruit('carrot', 'base', 15),
-    { kind: 'jam', crop: 'apricot', variety: 'base', quality: 0, count: 10, unitSale: JAM_SALE.apricot, infused: false },
-    fruit('tomato', 'san-marzano', 15),
-    fruit('tomato', 'base', 5),
-    fruit('tomato', 'green-zebra', 5),
+    fruit('carrot', false, 15),
+    { kind: 'jam', crop: 'apricot', named: false, quality: 0, count: 10, unitSale: JAM_SALE.apricot, infused: false },
+    fruit('tomato', true, 15),
+    fruit('tomato', false, 5),
   ]
 }
 

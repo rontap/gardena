@@ -19,8 +19,8 @@ A tree seed (`'tree-seed'`, [[items/other/tree-seed]]) comes from:
 
 | source | species and variety |
 |---|---|
-| contract prize ([[features/contracts]]) | fixed per company and difficulty: a Plain species, or one from the Plain, Named or Heirloom tree groups |
-| a burrow ([[features/burrow]]) | Common: a Plain tree seed; Uncommon: a Named tree seed; Rare: an Heirloom tree seed |
+| contract prize ([[features/contracts]]) | fixed per company and difficulty: a Plain species, or one or more from the Plain or Named tree groups |
+| a burrow ([[features/burrow]]) | Common: a Plain tree seed; Uncommon: a Named olive tree seed; Rare: a Named apple, apricot or cherry tree seed |
 | Grinder, from tree fruit ([[items/buildings/grinder]]) | the fruit's species, always Plain (`grindProduct`) |
 | digging up a tree with a shovel | that tree's species and variety |
 
@@ -56,7 +56,7 @@ fertilizer green from  TREE_FERT_MAX − fertTolerance
            red up to   (TREE_FERT_MAX − fertTolerance) ÷ 2
 ```
 
-`waterTolerance` and `fertTolerance` are the species' `CROPS` values × `VARIETY_TOL` of the variety tier, never below `TOL_MIN`.
+`waterTolerance` and `fertTolerance` are the species' `CROPS` values, × `NAMED_TOL` for a Named tree, never below `TOL_MIN`.
 
 ### Water and fertilizer use
 
@@ -72,7 +72,7 @@ water       2 × waterTolerance ÷ (waterUsePerSec × DAY_SECONDS)     days, fro
 fertilizer  fertTolerance ÷ (PLANT_FERT_PER_SEC × fertUseMul × DAY_SECONDS)   days, from TREE_FERT_MAX to the bottom of green
 ```
 
-A Named or Heirloom tree has a narrower tolerance (`VARIETY_TOL`), so it leaves the green range sooner at the same use.
+A Named tree has a narrower tolerance (`NAMED_TOL`), so it leaves the green range sooner at the same use.
 
 Filling the soil:
 
@@ -130,6 +130,7 @@ The sapling time is the same for every variety and every happiness. A grown tree
         random value < chance       OUT OF SEASON
   IN SEASON  <----------------------  each end of day:
   (daysLeft = TREE_YIELD_DAYS)          chance += TREE_OFF_CHANCE[happiness range]
+                                                  + EXPERT_TREE_CHANCE with the species' Expert
                                         then the tree stream is compared with chance
                                       Tend (skill tending), once per out-of-season:
                                         chance += 0.15
@@ -137,6 +138,7 @@ The sapling time is the same for every variety and every happiness. A grown tree
 
 - The season lasts `TREE_YIELD_DAYS` ends of day after it starts. The first draw is at the end of day after the one that ends the season.
 - The happiness range for `TREE_OFF_CHANCE` is `happyBand`: red below a quarter, orange below a half, green from a half. `chance` keeps what it gained on earlier days, so every day out of season makes the next season more likely.
+- With the Expert that covers the tree's species (`rose-expert` for apple and cherry, `dry-warm-expert` for apricot and olive), each end of day out of season adds `EXPERT_TREE_CHANCE` × rank to `chance` in the same step, on every day of the off-season ([[features/family]]).
 - The random value is `rng.stream('tree').at(base.col, base.row, day)` ([[systems/rng]]).
 
 A timeline for a tree that grows up during day *d*, drawn with the current `TREE_YIELD_DAYS`:
@@ -176,7 +178,7 @@ A landing tile must be inside the owned land and be ground (`isPlot`: untilled o
 
 Fly agaric and Truffle come up on the untilled tiles of the same area at the end of a day ([[features/mushrooms]]).
 
-The fruit is the tree's species and variety, quality 0, freshness 1, with the sale price from `statsOf` at quality 0. On the ground it loses freshness like any other fruit, at `rotSeconds` × `VARIETY_ROT` ([[features/plants]] freshness). The player picks it up with **Pick up**. Each drop counts as a harvest in the end-of-day summary (`tally.harvests`).
+The fruit is the tree's species and variety, quality 0, freshness 1, with the sale price from `statsOf` at quality 0. On the ground it loses freshness like any other fruit, at `rotSeconds`, × `NAMED_ROT` for Named fruit ([[features/plants]] freshness). The player picks it up with **Pick up**. Each drop counts as a harvest in the end-of-day summary (`tally.harvests`).
 
 ### Chopping
 
@@ -199,7 +201,7 @@ The stump uses water and fertilizer and changes happiness like any tree. With an
 
 ### Grafting
 
-**Graft** with a graft in hand, on a tree of the graft's species that is not grown yet — a sapling or a stump — and is not Heirloom (`canGraft`). The tree takes the graft's variety; soil, happiness and growth stay. One graft is used; the work time is `GRAFT_WORK`. To change a grown tree's variety, the player chops it and grafts the stump.
+**Graft** with a graft in hand, on a tree of the graft's species that is not grown yet — a sapling or a stump — and is Plain (`canGraft`). The tree takes the graft's variety; soil, happiness and growth stay. One graft is used; the work time is `GRAFT_WORK`. To change a grown tree's variety, the player chops it and grafts the stump.
 
 Grafts of annual crops follow the same item rules on growing plants ([[features/plants]]).
 
@@ -224,22 +226,22 @@ With an Extract or Infused Extract bag in hand ([[items/produce/extract]]), **Po
 | | annual crop | tree |
 |---|---|---|
 | variety at the start | the seed's | the seed's |
-| variety change | a random chance at every ripening (`upgradeVariety`), from quality, skills, a different variety nearby and familiarity; a graft | a graft only |
-| graft | on a growing plant that is not Heirloom; also sets the plant's quality | on a sapling or stump that is not Heirloom |
+| variety change | a Plain plant may turn Named at ripening (`upgradeVariety`), from quality, skills, a Named plant nearby and familiarity; a graft | a graft only |
+| graft | on a growing Plain plant; also sets the plant's quality | on a Plain sapling or stump |
 | fruit quality | set at ripening from happiness | 0 |
-| grow time | × `VARIETY_GROW` | `juvenileSeconds` and `fruitSeconds`, the same for every variety |
-| tolerances × `VARIETY_TOL` | yes | yes |
-| rot time × `VARIETY_ROT` | yes | yes, for fallen fruit |
-| sale × `PURPOSE_MUL` | yes | yes |
+| grow time | × `NAMED_GROW` when Named | `juvenileSeconds` and `fruitSeconds`, the same for Plain and Named |
+| tolerances × `NAMED_TOL` | yes | yes |
+| rot time × `NAMED_ROT` | yes | yes, for fallen fruit |
+| sale × `purposeMul` | yes | yes |
 | Grinder seeds | the fruit's variety | always Plain |
-| where Named and Heirloom come from | upgrades at ripening; seeds from prizes and burrows | tree seeds from prizes and burrows; grafts; digging up a tree |
+| where Named comes from | turning Named at ripening; seeds from prizes and burrows | tree seeds from prizes and burrows; grafts; digging up a tree |
 
-**Neighbour.** Varieties in `NEIGHBOUR_IDS` need a neighbour; among trees these are Pink Lady (apple) and Bing (cherry). The neighbour is another grown tree of the same species, not a stump and not Heirloom, within `NEIGHBOUR_REACH` tiles of either of the tree's tiles (`hasNeighbour`). A grown tree fills fruit and moves through its seasons only while it has one; the sapling and stump grow, and water, fertilizer and happiness run, either way.
+**Neighbour.** A Named variety whose `NAMED` entry has `neighbour: true` needs a neighbour; among trees these are Pink Lady (apple) and Bing (cherry). The neighbour is another grown Plain tree of the same species, not a stump, within `NEIGHBOUR_REACH` tiles of either of the tree's tiles (`hasNeighbour`). A grown tree fills fruit and moves through its seasons only while it has one; the sapling and stump grow, and water, fertilizer and happiness run, either way.
 
 ## Screen
 
 - Hover: **{Name} tree - {detail}** (`treeLine`), where detail is **trunk**, **growing** (sapling), **on-season** or **off-season** (also shown while waiting). The name includes the variety: **{Crop} ({Variety}) tree**. [[name-map]] replaces trunk with Stump and on-season / off-season with in season / out of season.
-- Hover on a Pink Lady or Bing tree without a neighbour: **Needs another {name} tree nearby that is not Heirloom.**
+- Hover on a Pink Lady or Bing tree without a neighbour: **Needs another Plain {name} tree nearby.**
 - Inspect rows: **Growth** (sapling progress while growing, fruit progress after), **Happiness**, **Fertilizer** (litres of `TREE_FERT_MAX`, with the red, orange and green parts of the range), **Water** (litres of `TREE_WATER_MAX`, with the ranges around `TREE_WATER_MID`).
 - Prompts: **Plant {Name}**, **Water**, **Fertilize**, **Chop**, **Dig**, **Graft**, **Tend**, **Pour extract**, **Pick up** for fallen fruit.
 - Command Center: **{Crop} is wilting**, **{Crop} is drowning**, **{Crop} is starving for fertilizer** for a tree in a red range, with happiness as the bar and both tiles marked ([[shell]]).
@@ -257,7 +259,7 @@ The digest carries each tree tile's variety, and at `base` the tree's happiness,
 
 ## Art
 
-`src/assets/props/prop-{species}-tree.svg`, one tile wide and two tall, with groups `trunk`, `grow`, `unripe` and one ripe group per variety the species has (`ripe`, `ripe-variant`, `ripe-heirloom`), chosen from `Tree.stage()`. Items: `item-seed-{species}.svg`, `item-graft-{species}.svg`, `item-wood.svg`; fruit faces in `src/assets/fruits/`.
+`src/assets/props/prop-{species}-tree.svg`, one tile wide and two tall, with groups `trunk`, `grow`, `unripe` and one ripe group per variety the species has (`ripe`, and `ripe-named` when it has a Named variety), chosen from `Tree.stage()`. Items: `item-seed-{species}.svg`, `item-graft-{species}.svg`, `item-wood.svg`; fruit faces in `src/assets/fruits/`.
 
 ## Sound
 
@@ -270,6 +272,7 @@ Chopping with an axe or chainsaw plays a knock on every stretch of work and a cr
 | `trees.drink` | every stage uses `waterUsePerSec` and `PLANT_FERT_PER_SEC × fertUseMul` from the tree's soil, once per tree | `trees.test.ts` |
 | `trees.happy` | tree happiness uses the `TREE_HAPPY_*` times; at happiness 0 the tree stays, the sapling grows and fruit fills | `trees.test.ts` |
 | `trees.chance` | out of season, each end of day adds `TREE_OFF_CHANCE` of the happiness range; a season ends with `chance = −0.25 + 0.1 × happiness` | `trees.test.ts` |
+| `trees.expert` | an owned Expert adds `EXPERT_TREE_CHANCE` to each end-of-day gain of `chance` for the trees of its group only | `trees.test.ts` |
 | `trees.yield` | sapling for `juvenileSeconds`, then waiting, then `TREE_YIELD_DAYS` in season; fruit rates `2.75 + 0.5 × happiness` and `0.25 + 0.5 × happiness` | `plants.test.ts` |
 | `trees.trunk` | chop → stump for `juvenileSeconds` → sapling for `juvenileSeconds` → waiting | `trees.test.ts` |
 | `trees.chop` | one wood, and `CHOP_GRAFTS` grafts with `grafting`; fruit progress lost; soil and happiness kept | `trees.test.ts` |
@@ -285,7 +288,7 @@ Chopping with an axe or chainsaw plays a knock on every stretch of work and a cr
 
 ## When you change this
 
-- New tree species: `TreeId`, `TREE_IDS`, a `TREES` row, a `CROPS` row with `fertUseMul`, `VARIETIES`, the Market rows for its fruit ([[features/market]]), the contract table `GOOD_SHARES` ([[features/contracts]]), art with one ripe group per variety, a species page in `items/crops/`.
+- New tree species: `TreeId`, `TREE_IDS`, a `TREES` row, a `CROPS` row with `fertUseMul`, a `NAMED` entry, the Market rows for its fruit ([[features/market]]), the contract table `GOOD_SHARES` ([[features/contracts]]), art with one ripe group per variety, a species page in `items/crops/`.
 - Soil or range rules: the tree shares `waterBand`, `fertBand`, `ageHappiness` and `Soil` with annual crops ([[features/plants]]); change both on purpose.
 - Anything that waters or fertilizes tiles (a new trailer, sprinkler or weather kind) must treat a tree as one target with its own soil.
 

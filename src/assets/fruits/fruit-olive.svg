@@ -8,7 +8,7 @@
     <rect fill="#6b4423" x="9" y="7" width="6" height="12"/>
     <rect fill="#cfc6b0" x="9" y="9" width="3" height="2"/>
   </g>
-  <g id="variant">
+  <g id="named">
     <rect fill="#1c1710" x="11" y="3" width="2" height="4"/>
     <rect fill="#3a6232" x="12" y="2" width="4" height="2"/>
     <rect fill="#1c1710" x="7" y="7" width="10" height="12"/>

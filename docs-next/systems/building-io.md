@@ -59,19 +59,7 @@ The order `dropSpot` tries when there is no output chest (`frontOfBase`): 1 the 
          1   1
 ```
 
-`storePorts()` returns a building's input and output tiles; `defaultStorePorts` is the left and right tile of the bottom row. The Sorter has one input and three outputs, one per variety tier, facing its direction (`sorterPorts`). The Refueling station has an input only.
-
-A Sorter facing `e` (three tiles tall; facing `n` or `s` it lies flat):
-
-```
-              +---+
-              | S |--> Plain
-              +---+
-  input  -->  | S |--> Named
-              +---+
-              | S |--> Heirloom
-              +---+
-```
+`storePorts()` returns a building's input and output tiles; `defaultStorePorts` is the left and right tile of the bottom row. The Sorter has one input beside its middle tile and no output (`sorterPorts`); it is not available to build ([[items/buildings/sorter]]). The Refueling station has an input only.
 
 ### Vehicle loading spots
 

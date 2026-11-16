@@ -23,7 +23,7 @@ A jar starts when the machine holds `JAM_IN` fruit and the jar's sugar. It takes
 | fruit | sugar per jar | output |
 |---|---|---|
 | `JAM_IN` [[items/crops/apricot]], [[items/crops/grape]], [[items/crops/raspberry]] or [[items/crops/cherry]] | `JAM_SUGAR` L [[items/produce/sugar]] | 1 jar of that crop's jam |
-| `JAM_IN` Plain or Green Zebra [[items/crops/tomato]] | `KETCHUP_SUGAR` L | 1 Ketchup |
+| `JAM_IN` Plain [[items/crops/tomato]] | `KETCHUP_SUGAR` L | 1 Ketchup |
 | `JAM_IN` San Marzano tomato | none | 1 Passata |
 
 Jar names for every crop and variety: [[items/produce/jam]].

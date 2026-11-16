@@ -27,8 +27,8 @@ Every major concept, one row. The **term** is the word `docs-next/`, commits and
 | term | player word | definition | code | owner |
 |---|---|---|---|---|
 | crop | crop names | a plant type with its growth, water, fertilizer and sale numbers | `CROPS`, `GrownCrop` | [[features/plants]] |
-| variety | {Crop} ({Variety}); Plain / Named / Heirloom | one of up to three versions of a crop | `VarietyId`, `VarietyTier` | [[features/plants]] |
-| purpose | Fresh / Preserving / Alcohol | the use a Named or Heirloom variety sells best for | `Purpose`, `PURPOSE_MUL` | [[features/plants]] |
+| variety | {Crop} ({Variety}); Plain / Named | one of up to two versions of a crop: Plain, and Named where the crop has one | `named`, `NAMED` | [[features/plants]] |
+| purpose | Fresh / Preserving / Alcohol | the use a Named variety sells best for | `Purpose`, `NAMED_SALE` | [[features/plants]] |
 | quality | Quality | 0 to 1; fixed at ripening; raises sale price | `quality`, `qualityMul` | [[features/plants]] |
 | happiness | Happiness | 0 to `HAPPY_MAX`; rises in range, falls out of range; the plant dies at 0 | `Plant.happiness` | [[features/plants]] |
 | growth | Growth | 0 to 1; the plant is ripe at 1 | `Plant.maturity` | [[features/plants]] |
@@ -97,6 +97,7 @@ Every major concept, one row. The **term** is the word `docs-next/`, commits and
 |---|---|---|---|---|
 | research | Research, Researching {name} | an unlock bought with money and time | `RESEARCH`, `ResearchId`, `World.job` | [[features/research]] |
 | skill | skill names | a family upgrade with ranks | `SKILLS`, `SkillId` | [[features/family]] |
+| Expert | Rose Expert, Tropical Expert, Nightshade Expert, Dry Warm Expert, Careless Expert | a one-rank skill that covers three crops: more quality on annuals, a higher chance for trees to turn in season, and a higher share of offers for the crops and what is made from them | `EXPERT_CROPS`, `ExpertId` | [[features/family]] |
 | skill point | Skill points | spent on skills; `POINTS_PER_DAY` on each odd ended day, and `FAMILIARITY_POINT` when a crop reaches `familiarityMax` | `World.points`, `pointsForEndedDay` | [[features/family]] |
 | familiarity | — | per-crop study level from the research station; raises variety chance and bought seed quality | `World.familiarity` | [[features/machines]] |
 | expansion | Expand, expansion permit | buying an adjacent chunk; needs a permit | `expand`, `expandSlots` | [[features/expansion]] |

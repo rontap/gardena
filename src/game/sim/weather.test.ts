@@ -198,7 +198,7 @@ describe('weather', () => {
     trees.setCell(origin, tree)
     trees.setCell(foot, tree)
     const before = tree.soil.water
-    const drink = statsOf('apple', 'base', 0, trees.modifiers).waterUsePerSec
+    const drink = statsOf('apple', false, 0, trees.modifiers).waterUsePerSec
     stepBig(trees)
     expect(tree.soil.water).toBeCloseTo(before + soakDelta('rain') - drink * BIG_TICK, 3)
   })

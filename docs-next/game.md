@@ -29,9 +29,9 @@ Research has three paths. Each row costs money when started and takes a fixed nu
 - `unlock-irrigation` — water network, sprinklers, sensors, vehicles, field silos, routes.
 - `unlock-grinder` — processing machines, contracts, land expansion, landscaping, the Necronomicon, the weather station.
 
-Skill points buy family skills ([[features/family]]). Contracts pay money or items that cannot be bought: named and Heirloom tree seeds, vanilla seeds, tools, freezers, skill points and expansion permits ([[features/contracts]]). Expansion permits allow buying more land ([[features/expansion]]).
+Skill points buy family skills ([[features/family]]). Contracts pay money or items that cannot be bought: Named tree seeds, vanilla seeds, tools, freezers, skill points and expansion permits ([[features/contracts]]). Expansion permits allow buying more land ([[features/expansion]]).
 
-Crops improve through play: a well-kept plant ripens with higher quality, and a high-quality plant can ripen as the next variety of its crop (Plain → Named → Heirloom) ([[features/plants]]).
+Crops improve through play: a well-kept plant ripens with higher quality, and a high-quality Plain plant can ripen as its crop's Named variety ([[features/plants]]).
 
 ## Story
 

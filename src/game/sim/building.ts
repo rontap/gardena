@@ -51,7 +51,7 @@ import {
   WEED_SPRAY_BAG,
 } from '../defs/items.ts'
 import { NECRO_H, NECRO_W } from '../defs/necronomicon.ts'
-import { tierOf, VARIETY_TIERS, type VarietyId } from '../defs/varieties.ts'
+import { byNamed } from '../defs/varieties.ts'
 import { JAM_CROPS, SENSOR_CELL_SKUS, SPIRIT_KINDS, STILL_CROPS, type AnnualId, type BarrelCrop, type FurnaceRecipe, type GrownCrop, type Infusable, type JamCrop, type MillRecipe, type PageId, type Reagent, type Signal, type SupperId, type SkuId, type StillCrop, type TreeId } from './ids.ts'
 import { compostValue, giveSlots, isReagent, makeCompost, mergeUnitSale, organic, slotsCouldTake, type Item, type Slot } from './item.ts'
 import { allSlots, slots, type PadGoods } from './feature-vehicles/pick.ts'
@@ -68,12 +68,11 @@ import {
   barrelNeed,
   barrelTop,
   feedUnits,
-  feedVariety,
-  feedVarietyOf,
+  feedNamed,
   fruitCount,
   fruitCrop,
+  fruitNamed,
   fruitQuality,
-  fruitVariety,
   furnaceMul,
   furnaceUnit,
   fuelUnit,
@@ -399,7 +398,7 @@ export class Tree {
   boost = 0
   boosted = false
   trunk = false
-  variety: VarietyId = 'base'
+  named = false
   happiness: number
   soil: Soil
   constructor(
@@ -440,11 +439,8 @@ export const STEP: { readonly [K in Facing]: Coord } = {
 
 export type IoPort = { at: Coord; role: 'in' | 'out'; takes?: (item: Item) => boolean }
 
-export function sortVariety(item: Item): VarietyId | undefined {
-  if (item.kind === 'seeds' || item.kind === 'fruit' || item.kind === 'tree-seed' || item.kind === 'graft') {
-    return item.variety
-  }
-  return undefined
+export function sortable(item: Item): boolean {
+  return item.kind === 'seeds' || item.kind === 'fruit' || item.kind === 'tree-seed' || item.kind === 'graft'
 }
 
 export function sorterBase(at: Coord, facing: Facing): RectBase {
@@ -462,22 +458,8 @@ export function sorterCells(base: RectBase): Coord[] {
 
 export function sorterPorts(base: RectBase, facing: Facing): IoPort[] {
   const d = STEP[facing]
-  const cells = sorterCells(base)
-  const mid = cells[1]
-  return [
-    { at: { col: mid.col - d.col, row: mid.row - d.row }, role: 'in' },
-    ...cells.map((c, i) => {
-      const tier = VARIETY_TIERS[i]
-      return {
-        at: { col: c.col + d.col, row: c.row + d.row },
-        role: 'out' as const,
-        takes: (item: Item) => {
-          const v = sortVariety(item)
-          return v !== undefined && tierOf(v) === tier
-        },
-      }
-    }),
-  ]
+  const mid = sorterCells(base)[1]
+  return [{ at: { col: mid.col - d.col, row: mid.row - d.row }, role: 'in' }]
 }
 
 export function defaultStorePorts(base: RectBase): IoPort[] {
@@ -560,7 +542,7 @@ export class Grinder extends Machine {
   override readonly ports = ['in'] as const
   override readonly hasted = true
   crop: GrownCrop | 'none' = 'none'
-  variety: VarietyId = 'base'
+  named = false
   quality = 0
   units = 0
   progress = 0
@@ -573,23 +555,21 @@ export class Grinder extends Machine {
   }
   override accept(item: Item): number {
     const crop = fruitCrop(item)
-    const variety = fruitVariety(item)
-    if (crop === undefined || variety === undefined) return 0
-    if (this.crop !== 'none' && (this.crop !== crop || this.variety !== variety)) return 0
+    if (crop === undefined) return 0
+    if (this.crop !== 'none' && (this.crop !== crop || this.named !== fruitNamed(item))) return 0
     const n = fruitCount(item)
     if (n <= 0) return 0
     return n
   }
   override apply(item: Item, n: number): void {
     const crop = fruitCrop(item)
-    const variety = fruitVariety(item)
-    if (crop === undefined || variety === undefined) return
-    this.applyTake(crop, variety, fruitQuality(item), n)
+    if (crop === undefined) return
+    this.applyTake(crop, fruitNamed(item), fruitQuality(item), n)
   }
-  applyTake(crop: GrownCrop, variety: VarietyId, quality: number, n: number): void {
+  applyTake(crop: GrownCrop, named: boolean, quality: number, n: number): void {
     if (this.crop === 'none') {
       this.crop = crop
-      this.variety = variety
+      this.named = named
       this.quality = quality
       this.units = n
       return
@@ -629,7 +609,7 @@ export class CompostBox extends BaseBuilding {
   }
   override padGoods(role: 'in' | 'out'): PadGoods {
     if (role === 'out') return slots('other', ['compost'])
-    return [...allSlots('compostable'), ...allSlots('seed'), ...allSlots('fruit'), ...slots('produce', ['sugar'])]
+    return [...allSlots('compostable'), ...allSlots('seed'), ...allSlots('fruit')]
   }
   override accept(item: Item): number {
     return organic(item) ? 1 : 0
@@ -678,7 +658,7 @@ export class Mill extends Machine {
   override readonly ports = ['in'] as const
   override readonly hasted = true
   recipe: MillRecipe | 'none' = 'none'
-  variety: VarietyId = 'base'
+  named = false
   quality = 0
   units = 0
   progress = 0
@@ -691,7 +671,7 @@ export class Mill extends Machine {
   override accept(item: Item): number {
     const recipe = millRecipeOf(item)
     if (recipe === undefined) return 0
-    if (this.recipe !== 'none' && (this.recipe !== recipe || this.variety !== feedVarietyOf(item))) return 0
+    if (this.recipe !== 'none' && (this.recipe !== recipe || this.named !== fruitNamed(item))) return 0
     const n = millDumpUnits(item, recipe)
     if (n <= 0) return 0
     return n
@@ -700,10 +680,9 @@ export class Mill extends Machine {
     const recipe = millRecipeOf(item)
     if (recipe === undefined || n <= 0) return
     const q = item.kind === 'fruit' ? item.quality : 0
-    const v = feedVarietyOf(item)
     if (this.recipe === 'none') {
       this.recipe = recipe
-      this.variety = v
+      this.named = fruitNamed(item)
       this.quality = q
       this.units = n
       return
@@ -716,7 +695,7 @@ export class Mill extends Machine {
     const need = millNeed(this.recipe)
     this.progress += (dt * w.machineMul() * furnaceMul(w.furnaceSnap, this.base)) / millWork(this.recipe)
     if (this.progress < 1) return false
-    if (!emitProduct(w, this.base, millProduct(this.recipe, this.variety, this.quality))) return false
+    if (!emitProduct(w, this.base, millProduct(this.recipe, this.named, this.quality))) return false
     this.progress = 0
     w.cue({ kind: 'machine', machine: 'mill' })
     this.units -= need
@@ -734,7 +713,7 @@ export class JamMachine extends Machine {
   override readonly ports = ['in'] as const
   override readonly hasted = true
   crop: JamCrop | 'none' = 'none'
-  variety: VarietyId = 'base'
+  named = false
   quality = 0
   fruit = 0
   sugar = 0
@@ -769,7 +748,7 @@ export class JamMachine extends Machine {
   acceptFruit(item: Item): number {
     const crop = jamCropOf(item)
     if (crop === undefined) return 0
-    if (this.crop !== 'none' && (this.crop !== crop || this.variety !== feedVarietyOf(item))) return 0
+    if (this.crop !== 'none' && (this.crop !== crop || this.named !== fruitNamed(item))) return 0
     return fruitCount(item)
   }
   applyFruit(item: Item, n: number): void {
@@ -778,7 +757,7 @@ export class JamMachine extends Machine {
     if (crop === undefined || n <= 0) return
     if (this.crop === 'none') {
       this.crop = crop
-      this.variety = item.variety
+      this.named = item.named
       this.quality = item.quality
       this.fruit = n
       return
@@ -803,10 +782,10 @@ export class JamMachine extends Machine {
       !emitProduct(w, this.base, {
         kind: 'jam',
         crop: this.crop,
-        variety: this.variety,
+        named: this.named,
         quality: this.quality,
         count: 1,
-        unitSale: jamSale(this.crop, this.variety, this.quality),
+        unitSale: jamSale(this.crop, this.named, this.quality),
         infused: false,
       })
     ) {
@@ -815,7 +794,7 @@ export class JamMachine extends Machine {
     this.progress = 0
     w.cue({ kind: 'machine', machine: 'jam' })
     this.fruit -= JAM_IN
-    this.sugar -= jamSugar(this.crop, this.variety)
+    this.sugar -= jamSugar(this.crop, this.named)
     if (this.fruit === 0) {
       const jam: JamMachine = this
       jam.crop = 'none'
@@ -825,7 +804,7 @@ export class JamMachine extends Machine {
   }
 }
 
-export type StillFeed = { crop: StillCrop; variety: VarietyId; quality: number; count: number }
+export type StillFeed = { crop: StillCrop; named: boolean; quality: number; count: number }
 export type StillLoad = { kind: 'empty' } | { kind: 'spirit'; feed: StillFeed[] } | { kind: 'spray'; count: number }
 export type StillBatch = Exclude<StillLoad, { kind: 'empty' }>
 
@@ -863,10 +842,9 @@ export class PotStill extends Machine {
       return
     }
     const crop = stillCropOf(item)
-    const variety = fruitVariety(item)
-    if (crop === undefined || variety === undefined || n <= 0) return
+    if (crop === undefined || n <= 0) return
     const load = this.load.kind === 'spirit' ? this.load : { kind: 'spirit' as const, feed: [] }
-    addStillFeed(load.feed, crop, variety, fruitQuality(item), n)
+    addStillFeed(load.feed, crop, fruitNamed(item), fruitQuality(item), n)
     this.load = load
   }
   override tick(w: World, at: Coord, dt: number): boolean {
@@ -1107,7 +1085,7 @@ export class ResearchStation extends Machine {
   readonly kind = 'station' as const
   override readonly ports = ['in'] as const
   crop: GrownCrop | 'none' = 'none'
-  variety: VarietyId = 'base'
+  named = false
   quality = 0
   units = 0
   progress = 0
@@ -1116,18 +1094,18 @@ export class ResearchStation extends Machine {
   }
   override accept(item: Item): number {
     if (item.kind !== 'fruit' || item.count <= 0) return 0
-    if (this.crop !== 'none' && (this.crop !== item.crop || this.variety !== item.variety)) return 0
+    if (this.crop !== 'none' && (this.crop !== item.crop || this.named !== item.named)) return 0
     return item.count
   }
   override apply(item: Item, n: number): void {
     if (item.kind !== 'fruit') return
-    this.applyTake(item.crop, item.variety, item.quality, n)
+    this.applyTake(item.crop, item.named, item.quality, n)
   }
-  applyTake(crop: GrownCrop, variety: VarietyId, quality: number, n: number): void {
+  applyTake(crop: GrownCrop, named: boolean, quality: number, n: number): void {
     if (n <= 0) return
     if (this.crop === 'none') {
       this.crop = crop
-      this.variety = variety
+      this.named = named
       this.quality = quality
       this.units = n
       return
@@ -1140,7 +1118,7 @@ export class ResearchStation extends Machine {
     if (this.crop === 'none' || this.units < 1) return false
     if (this.progress < 1) this.progress += dt / stationSeconds(w.familiarity[this.crop])
     if (this.progress < 1) return false
-    w.learn(this.crop, FAMILIARITY_GAIN[tierOf(this.variety)])
+    w.learn(this.crop, byNamed(FAMILIARITY_GAIN, this.named))
     this.progress = 0
     this.units -= 1
     if (this.units === 0) this.crop = 'none'
@@ -1181,7 +1159,7 @@ export class Barrel extends BaseBuilding {
   readonly kind = 'barrel' as const
   override readonly ticks = true
   crop: BarrelCrop | 'none' = 'none'
-  feed: { variety: VarietyId; quality: number; count: number }[] = []
+  feed: { named: boolean; quality: number; count: number }[] = []
   age = 0
   n = 0
   constructor(base: RectBase) {
@@ -1192,7 +1170,7 @@ export class Barrel extends BaseBuilding {
     const was = this.age
     this.age += dt
     if (was < BARREL_MATURE && this.age >= BARREL_MATURE) {
-      this.feed = [{ variety: feedVariety(this.feed), quality: meanQuality(this.feed), count: barrelNeed(this.crop) }]
+      this.feed = [{ named: feedNamed(this.feed), quality: meanQuality(this.feed), count: barrelNeed(this.crop) }]
       this.n += 1
       w.cue({ kind: 'machine', machine: 'barrel' })
     }
@@ -1284,7 +1262,7 @@ export class Sorter extends BaseBuilding {
   }
   override accept(item: Item): number {
     if (this.held !== 'none') return 0
-    return sortVariety(item) === undefined ? 0 : 1
+    return sortable(item) ? 1 : 0
   }
   override apply(item: Item, _n: number): void {
     this.held = { ...item }
@@ -1334,7 +1312,7 @@ export abstract class Store extends BaseBuilding {
   }
 }
 
-export type SiloStack = { crop: AnnualId; variety: VarietyId; quality: number; count: number }
+export type SiloStack = { crop: AnnualId; named: boolean; quality: number; count: number }
 
 export type SeedLevel = readonly [AnnualId, number]
 
@@ -1343,12 +1321,11 @@ export abstract class SeedStore extends Store {
   get used(): number {
     return this.seeds.reduce((n, s) => n + s.count, 0)
   }
-  /** Counts of the buyable `'base'` stacks, to compare against after something is taken out. */
   levels(): SeedLevel[] {
-    return this.seeds.filter(st => st.variety === 'base').map(st => [st.crop, st.count] as const)
+    return this.seeds.filter(st => !st.named).map(st => [st.crop, st.count] as const)
   }
   baseCount(crop: AnnualId): number {
-    const st = this.seeds.find(s => s.crop === crop && s.variety === 'base')
+    const st = this.seeds.find(s => s.crop === crop && !s.named)
     return st === undefined ? 0 : st.count
   }
   override accept(item: Item): number {
@@ -1358,16 +1335,16 @@ export abstract class SeedStore extends Store {
   }
   override apply(item: Item, n: number): void {
     if (item.kind !== 'seeds') return
-    this.put(item.crop, item.variety, item.quality, n)
+    this.put(item.crop, item.named, item.quality, n)
   }
-  put(crop: AnnualId, variety: VarietyId, quality: number, count: number): number {
+  put(crop: AnnualId, named: boolean, quality: number, count: number): number {
     const n = Math.min(count, this.free)
     if (n <= 0) return 0
-    const hit = this.seeds.find(st => st.crop === crop && st.variety === variety)
+    const hit = this.seeds.find(st => st.crop === crop && st.named === named)
     if (hit !== undefined) {
       hit.quality = (hit.quality * hit.count + quality * n) / (hit.count + n)
       hit.count += n
-    } else this.seeds.push({ crop, variety, quality, count: n })
+    } else this.seeds.push({ crop, named, quality, count: n })
     return n
   }
 }

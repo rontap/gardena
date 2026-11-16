@@ -1,5 +1,4 @@
 import type { AxeId, PickaxeId, ShovelId, TreeId } from '../sim/ids.ts'
-import type { VarietyId } from './varieties.ts'
 
 export const BURROW_MUL = 3
 export const BURROW_START_N = 3
@@ -32,8 +31,7 @@ export const BURROW_TREASURE_UNCOMMON_MIN = 50
 export const BURROW_TREASURE_UNCOMMON_MAX = 100
 export const BURROW_SPECIAL_SHARE = 0.2
 export const SEED_BASE_COUNT = 2
-export const SEED_VARIANT_COUNT = 1
-export const SEED_HEIRLOOM_COUNT = 1
+export const SEED_NAMED_COUNT = 1
 export const WEED_LOOT_COUNT = 1
 export const AGARIC_LOOT_COUNT = 1
 export const TRUFFLE_LOOT_COUNT = 1
@@ -47,8 +45,8 @@ export type BurrowTool = { kind: 'shovel'; id: ShovelId } | { kind: 'pickaxe'; i
 
 export type BurrowEntry =
   | { kind: 'treasure'; min: number; max: number }
-  | { kind: 'seeds'; count: number; pool: readonly { crop: BurrowCrop; variety: VarietyId }[] }
-  | { kind: 'tree-seed'; pool: readonly { tree: TreeId; variety: VarietyId }[] }
+  | { kind: 'seeds'; count: number; named: boolean; pool: readonly BurrowCrop[] }
+  | { kind: 'tree-seed'; named: boolean; pool: readonly TreeId[] }
   | { kind: 'weed' }
   | { kind: 'fly-agaric' }
   | { kind: 'truffle' }
@@ -59,24 +57,8 @@ export type BurrowEntry =
 
 export const BURROW_ENTRIES: { readonly [K in BurrowRarity]: readonly BurrowEntry[] } = {
   common: [
-    {
-      kind: 'seeds',
-      count: SEED_BASE_COUNT,
-      pool: [
-        { crop: 'tomato', variety: 'base' },
-        { crop: 'raspberry', variety: 'base' },
-        { crop: 'grape', variety: 'base' },
-      ],
-    },
-    {
-      kind: 'tree-seed',
-      pool: [
-        { tree: 'apple', variety: 'base' },
-        { tree: 'apricot', variety: 'base' },
-        { tree: 'cherry', variety: 'base' },
-        { tree: 'olive', variety: 'base' },
-      ],
-    },
+    { kind: 'seeds', count: SEED_BASE_COUNT, named: false, pool: ['tomato', 'raspberry', 'grape'] },
+    { kind: 'tree-seed', named: false, pool: ['apple', 'apricot', 'cherry', 'olive'] },
     { kind: 'weed' },
     { kind: 'treasure', min: BURROW_TREASURE_MIN, max: BURROW_TREASURE_MAX },
     {
@@ -89,44 +71,14 @@ export const BURROW_ENTRIES: { readonly [K in BurrowRarity]: readonly BurrowEntr
     },
   ],
   uncommon: [
-    {
-      kind: 'seeds',
-      count: SEED_VARIANT_COUNT,
-      pool: [
-        { crop: 'tomato', variety: 'green-zebra' },
-        { crop: 'grape', variety: 'concord' },
-      ],
-    },
-    {
-      kind: 'tree-seed',
-      pool: [
-        { tree: 'apple', variety: 'kingston-black' },
-        { tree: 'apricot', variety: 'blenheim' },
-        { tree: 'olive', variety: 'arbequina' },
-      ],
-    },
+    { kind: 'tree-seed', named: true, pool: ['olive'] },
     { kind: 'treasure', min: BURROW_TREASURE_UNCOMMON_MIN, max: BURROW_TREASURE_UNCOMMON_MAX },
     { kind: 'fly-agaric' },
     { kind: 'skill-point' },
   ],
   rare: [
-    {
-      kind: 'seeds',
-      count: SEED_HEIRLOOM_COUNT,
-      pool: [
-        { crop: 'tomato', variety: 'san-marzano' },
-        { crop: 'raspberry', variety: 'black-raspberry' },
-        { crop: 'grape', variety: 'keknyelu' },
-      ],
-    },
-    {
-      kind: 'tree-seed',
-      pool: [
-        { tree: 'apple', variety: 'pink-lady' },
-        { tree: 'apricot', variety: 'klosterneuburger' },
-        { tree: 'cherry', variety: 'bing' },
-      ],
-    },
+    { kind: 'seeds', count: SEED_NAMED_COUNT, named: true, pool: ['tomato', 'raspberry', 'grape'] },
+    { kind: 'tree-seed', named: true, pool: ['apple', 'apricot', 'cherry'] },
     { kind: 'permit' },
     {
       kind: 'special-tool',

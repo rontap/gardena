@@ -43,7 +43,7 @@ describe('inspect.gauge', () => {
 
   test('inspect.gauge - cellGauge reads used against cap on every Store and water.stored against capacity on a pump or a well. A plot has none.', () => {
     const silo = new SeedSilo(rect())
-    silo.put('carrot', 'base', 0, 8)
+    silo.put('carrot', false, 0, 8)
     const spray = new SiloSpray(rect())
     spray.putAdditive('fertilizer', 15)
     const stores = [silo, new SiloSeed(rect()), new AdditiveStore(rect()), spray, new SiloProduce(rect())]

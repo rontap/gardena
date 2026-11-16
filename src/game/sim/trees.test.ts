@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { CROPS } from '../defs/crops.ts'
 import { AXES } from '../defs/items.ts'
 import { HARDNESS } from '../defs/rules.ts'
+import { EXPERT_TREE_CHANCE } from '../defs/skills.ts'
 import {
   TREES,
   TREE_HAPPY_START,
@@ -95,7 +96,7 @@ describe('trees.chop', () => {
     expect(wood[0].item).toEqual({ kind: 'wood', count: 1 })
     const grafts = w.drops.filter(d => d.item.kind === 'graft')
     expect(grafts).toHaveLength(1)
-    expect(grafts[0].item).toEqual({ kind: 'graft', crop: 'apple', variety: 'base', quality: 0, count: 2 })
+    expect(grafts[0].item).toEqual({ kind: 'graft', crop: 'apple', named: false, quality: 0, count: 2 })
     expect(w.drops.some(d => d.item.kind === 'weed' && d.at.col === stay.col && d.at.row === stay.row)).toBe(true)
     expect(w.cell(AT)).toBe(tree)
     expect(w.cell(below)).toBe(tree)
@@ -223,17 +224,17 @@ describe('trees.drink', () => {
     expect(CROPS.apricot.waterUsePerSec).toBe(0.002333)
     expect(CROPS.cherry.waterUsePerSec).toBe(0.003167)
     expect(CROPS.apple.waterUsePerSec).toBe(0.00375)
-    expect(CROPS.olive.fertUseMul).toBe(0.44)
-    expect(CROPS.apricot.fertUseMul).toBe(0.59)
+    expect(CROPS.olive.fertUseMul).toBe(0.5)
+    expect(CROPS.apricot.fertUseMul).toBe(0.66)
     expect(CROPS.cherry.fertUseMul).toBe(0.81)
     expect(CROPS.apple.fertUseMul).toBe(0.88)
-    expect(statsOf('apple', 'base', 0, []).fertUsePerSec).toBeCloseTo(PLANT_FERT_PER_SEC * CROPS.apple.fertUseMul, 12)
-    expect(statsOf('olive', 'base', 0, []).fertUsePerSec).toBeCloseTo(PLANT_FERT_PER_SEC * CROPS.olive.fertUseMul, 12)
-    expect(statsOf('carrot', 'base', 0, []).fertUsePerSec).not.toBe(statsOf('apple', 'base', 0, []).fertUsePerSec)
+    expect(statsOf('apple', false, 0, []).fertUsePerSec).toBeCloseTo(PLANT_FERT_PER_SEC * CROPS.apple.fertUseMul, 12)
+    expect(statsOf('olive', false, 0, []).fertUsePerSec).toBeCloseTo(PLANT_FERT_PER_SEC * CROPS.olive.fertUseMul, 12)
+    expect(statsOf('carrot', false, 0, []).fertUsePerSec).not.toBe(statsOf('apple', false, 0, []).fertUsePerSec)
     const w = new World()
     const tree = plantTree(w, 0, 0, { kind: 'pending' })
     tree.trunk = true
-    const st = statsOf('apple', 'base', 0, w.modifiers)
+    const st = statsOf('apple', false, 0, w.modifiers)
     const stages: { trunk: boolean; juvenile: number; y: Tree['yield'] }[] = [
       { trunk: true, juvenile: 0, y: { kind: 'pending' } },
       { trunk: false, juvenile: 0, y: { kind: 'pending' } },
@@ -325,6 +326,28 @@ describe('trees.chance', () => {
   })
 })
 
+describe('trees.expert', () => {
+  test('an owned Expert adds `EXPERT_TREE_CHANCE` to each end-of-day gain of the chance, for the trees in its group only', () => {
+    const w = new World()
+    const tree = plantTree(w, 1, 0, { kind: 'off', chance: -10 })
+    const endDay = () => {
+      tree.happiness = 0.8
+      tree.yield = { kind: 'off', chance: -10 }
+      w.clock.t = DAY_SECONDS - 0.001
+      const d = w.clock.day
+      for (let i = 0; i < 20 && w.clock.day === d; i++) w.tick(DT_MAX)
+    }
+    endDay()
+    expect(tree.yield).toEqual({ kind: 'off', chance: -10 + TREE_OFF_CHANCE.green })
+    w.family.owned.set('dry-warm-expert', 1)
+    endDay()
+    expect(tree.yield).toEqual({ kind: 'off', chance: -10 + TREE_OFF_CHANCE.green })
+    w.family.owned.set('rose-expert', 1)
+    endDay()
+    expect(tree.yield).toEqual({ kind: 'off', chance: -10 + TREE_OFF_CHANCE.green + EXPERT_TREE_CHANCE })
+  })
+})
+
 describe('trees.wild', () => {
   test('trees.wild', () => {
     const w = new World(1)
@@ -338,7 +361,7 @@ describe('trees.wild', () => {
     expect(found.juvenile).toBe(0)
     expect(found.tended).toBe(false)
     expect(found.trunk).toBe(false)
-    expect(found.variety).toBe('base')
+    expect(found.named).toBe(false)
     expect(found.happiness).toBe(TREE_HAPPY_START)
     expect(found.soil.water).toBe(TREE_WATER_MID)
     expect(found.soil.waterMax).toBe(TREE_WATER_MAX)
@@ -357,7 +380,7 @@ describe('water.pour', () => {
     const w = new World()
     const tree = plantTree(w, 1, 0, { kind: 'pending' })
     tree.soil.drink(TREE_WATER_MAX)
-    const st = statsOf('apple', 'base', 0, w.modifiers)
+    const st = statsOf('apple', false, 0, w.modifiers)
     const target = TREE_WATER_MID + st.waterTolerance
     w.seats[0].hand = { kind: 'hold', item: makeContainer('bucket', 20) }
     w.seats[0].actor.x = AT.col + 0.5

@@ -266,7 +266,12 @@ button svg {
 }
 
 .bar-sweep {
-  animation: bar-sweep 1s linear infinite;
+  --sweep-s: 1s;
+  animation: bar-sweep var(--sweep-s) linear infinite;
+}
+
+.bar-sweep-slow {
+  --sweep-s: 3s;
 }
 
 @keyframes bar-sweep {

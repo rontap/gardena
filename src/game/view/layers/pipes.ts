@@ -122,5 +122,5 @@ export function tunedCrop(world: World, s: Sprinkler): GrownCrop | undefined {
   if (s.tune.kind === 'crop') return s.tune.crop
   if (s.tune.kind === 'flat') return undefined
   const day = snapFlow(s.tune.day)
-  return PLANT_CROPS.find(crop => snapFlow(statsOf(crop, 'base', 0, world.modifiers).waterUsePerSec * DAY_SECONDS) === day)
+  return PLANT_CROPS.find(crop => snapFlow(statsOf(crop, false, 0, world.modifiers).waterUsePerSec * DAY_SECONDS) === day)
 }

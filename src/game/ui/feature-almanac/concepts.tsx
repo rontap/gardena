@@ -22,10 +22,10 @@ import {
 import { WEATHER_KINDS, WEATHER_NAME } from '../../defs/weather.ts'
 import { JAM_ROT, SKILLS } from '../../defs/skills.ts'
 import { INFUSE_REAGENTS, MILL_TRUFFLE_OUT } from '../../defs/items.ts'
-import { tierOf, VARIETY_TIERS } from '../../defs/varieties.ts'
+import { NAMED_KEYS } from '../../defs/varieties.ts'
 import { INFUSABLE_KINDS } from '../../sim/ids.ts'
 import { toolItem } from '../../sim/feature-burrow/burrow.ts'
-import { faceName, infuseGoodsText, REAGENT_NAME, tierLabel, type Face } from '../../sim/item.ts'
+import { faceName, infuseGoodsText, namedLabel, REAGENT_NAME, type Face } from '../../sim/item.ts'
 import { HARDNESS, type Rules } from '../../defs/rules.ts'
 import { EXPAND_LAND, itemInner, SKILL_POINT } from '../../view/svgs.ts'
 import { Coin, Label } from '../frame.tsx'
@@ -261,10 +261,6 @@ function MarketConcept() {
         {m.almanac_market_p3_b()}
         <AlmanacLink to={{ tab: 'concepts', id: 'skills' }}>{SKILLS.saleswoman.name}</AlmanacLink>
         {m.almanac_market_p3_c({ saleswoman: 2 })}
-        <AlmanacLink to={{ tab: 'concepts', id: 'skills' }}>{SKILLS.heirloom.name}</AlmanacLink>
-        {m.almanac_market_p3_d()}
-        <AlmanacLink to={{ tab: 'concepts', id: 'variety' }}>{m.almanac_concept_variety()}</AlmanacLink>
-        {m.almanac_market_p3_e({ heirloom: 5 })}
         <AlmanacLink to={{ tab: 'concepts', id: 'skills' }}>{SKILLS.jam.name}</AlmanacLink>
         {m.almanac_market_p3_g({ jam: JAM_ROT * 100 })}
         {m.almanac_market_p3_rotten_a()}
@@ -441,14 +437,14 @@ function entryCard(entry: BurrowEntry): EntryCard {
       }
     case 'seeds':
       return {
-        caption: m.almanac_caption_seeds({ tier: tierLabel(tierOf(entry.pool[0].variety)) }),
-        arts: entry.pool.map(p => itemInner({ kind: 'seeds', crop: p.crop, variety: p.variety, quality: 0, count: entry.count })),
+        caption: m.almanac_caption_seeds({ tier: namedLabel(entry.named) }),
+        arts: entry.pool.map(crop => itemInner({ kind: 'seeds', crop, named: entry.named, quality: 0, count: entry.count })),
         fill,
       }
     case 'tree-seed':
       return {
-        caption: m.almanac_caption_tree_seed({ tier: tierLabel(tierOf(entry.pool[0].variety)) }),
-        arts: entry.pool.map(p => itemInner({ kind: 'tree-seed', tree: p.tree, variety: p.variety, quality: 0 })),
+        caption: m.almanac_caption_tree_seed({ tier: namedLabel(entry.named) }),
+        arts: entry.pool.map(tree => itemInner({ kind: 'tree-seed', tree, named: entry.named, quality: 0 })),
         fill,
       }
     case 'weed':
@@ -528,7 +524,7 @@ function MushroomsConcept() {
       </div>
       <div>{m.almanac_mushrooms_happy({ max: MUSHROOM_HAPPY_MAX, min: MUSHROOM_HAPPY_MIN })}</div>
       <div>{m.almanac_mushrooms_p3()}</div>
-      <ShareGrid rows={VARIETY_TIERS.map(t => ({ key: t, label: tierLabel(t), share: MUSHROOM_TRUFFLE[t] }))} />
+      <ShareGrid rows={NAMED_KEYS.map(k => ({ key: k, label: namedLabel(k === 'named'), share: MUSHROOM_TRUFFLE[k] }))} />
       <div>{m.almanac_mushrooms_p4({ days: MUSHROOM_DAYS })}</div>
       <div>{m.almanac_mushrooms_p5({ n: MILL_TRUFFLE_OUT })}</div>
       <div>

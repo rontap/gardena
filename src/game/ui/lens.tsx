@@ -59,8 +59,7 @@ export const LENS_ROWS: Row[] = [
     blurb: () => m.hud_lens_variety_blurb(),
     swatches: [
       { face: 'bg-house', name: () => m.hud_swatch_base() },
-      { face: 'bg-leaf', name: () => m.hud_swatch_variant() },
-      { face: 'bg-ripe', name: () => m.hud_swatch_heirloom() },
+      { face: 'bg-ripe', name: () => m.hud_swatch_variant() },
     ],
   },
   {

@@ -1,6 +1,6 @@
 import type { WeatherKind } from '../sim/weather.ts'
 import { HAPPY_MAX } from './crops.ts'
-import type { VarietyTier } from './varieties.ts'
+import type { ByNamed } from './varieties.ts'
 
 export type MushroomId = 'fly-agaric' | 'truffle'
 
@@ -30,8 +30,4 @@ export function mushroomChance(weather: WeatherKind, rank: number, happiness: nu
   return (MUSHROOM_CHANCE[weather] + MUSHROOM_MYCOLOGIST[weather] * rank) * mul
 }
 
-export const MUSHROOM_TRUFFLE: { readonly [K in VarietyTier]: number } = {
-  base: 1 / 5,
-  variant: 1 / 3,
-  heirloom: 2 / 3,
-}
+export const MUSHROOM_TRUFFLE: ByNamed<number> = { plain: 1 / 5, named: 2 / 3 }

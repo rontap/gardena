@@ -9,13 +9,13 @@ test('Constant settings **Water per day** is `waterUsePerSec × daySeconds`; the
   const s = snapshot()
   expect(s.g.daySeconds).toBe(DAY_SECONDS)
   const { rows } = compute(s)
-  const potato = rows.find(r => r.id === 'potato' && r.variety === 'base')
+  const potato = rows.find(r => r.id === 'potato' && !r.named)
   expect(potato?.waterUsePerDay).toBe(CROPS.potato.waterUsePerSec * DAY_SECONDS)
   expect(potato?.totalWater).toBe(CROPS.potato.waterUsePerSec * CROPS.potato.growSeconds)
 
   const doubled = { ...s, g: { ...s.g, daySeconds: DAY_SECONDS * 2 } }
   const { rows: drows } = compute(doubled)
-  const potatoDay = drows.find(r => r.id === 'potato' && r.variety === 'base')
+  const potatoDay = drows.find(r => r.id === 'potato' && !r.named)
   expect(potatoDay?.waterUsePerDay).toBe(CROPS.potato.waterUsePerSec * DAY_SECONDS * 2)
   expect(potatoDay?.totalWater).toBe(potato?.totalWater)
 
@@ -24,7 +24,7 @@ test('Constant settings **Water per day** is `waterUsePerSec × daySeconds`; the
     crops: s.crops.map(c => (c.id === 'potato' ? { ...c, waterUsePerSec: 1.2 / s.g.daySeconds } : c)),
   }
   const { rows: erows } = compute(edited)
-  const potatoEdit = erows.find(r => r.id === 'potato' && r.variety === 'base')
+  const potatoEdit = erows.find(r => r.id === 'potato' && !r.named)
   expect(potatoEdit?.waterUsePerDay).toBe(1.2)
   expect(potatoEdit?.totalWater).toBe((1.2 / DAY_SECONDS) * CROPS.potato.growSeconds)
 
@@ -32,7 +32,7 @@ test('Constant settings **Water per day** is `waterUsePerSec × daySeconds`; the
   const header = csv.split('\n')[0]
   expect(header).toContain('water_use_per_day')
   expect(header.includes('water_use_per_sec')).toBe(false)
-  const line = csv.split('\n').find(l => l.startsWith('potato,annual,base,'))
+  const line = csv.split('\n').find(l => l.startsWith('potato,annual,plain,'))
   expect(line).toBeDefined()
   const i = header.split(',').indexOf('water_use_per_day')
   expect(Number(line?.split(',')[i])).toBe(CROPS.potato.waterUsePerSec * DAY_SECONDS)
@@ -41,7 +41,7 @@ test('Constant settings **Water per day** is `waterUsePerSec × daySeconds`; the
 test('#debug-balance **Pours** is long-run: `waterUsePerSec × growSeconds / pourSpan`. Till start is not a credit.', () => {
   const s = snapshot()
   const { rows } = compute(s)
-  const carrot = rows.find(r => r.id === 'carrot' && r.variety === 'base')
+  const carrot = rows.find(r => r.id === 'carrot' && !r.named)
   if (carrot === undefined) throw new Error('row')
   const use = CROPS.carrot.waterUsePerSec * CROPS.carrot.growSeconds
   const red = (s.g.soilWaterMid + CROPS.carrot.waterTolerance) / 2
@@ -53,7 +53,7 @@ test('#debug-balance **Pours** is long-run: `waterUsePerSec × growSeconds / pou
 test('tree water and Fertilizer are not 0', () => {
   const s = snapshot()
   const { rows } = compute(s)
-  const apple = rows.find(r => r.id === 'apple' && r.variety === 'base')
+  const apple = rows.find(r => r.id === 'apple' && !r.named)
   if (apple === undefined) throw new Error('row')
   const growSeconds = TREES.apple.juvenileSeconds
   const totalWater = CROPS.apple.waterUsePerSec * growSeconds

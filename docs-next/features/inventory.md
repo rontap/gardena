@@ -50,7 +50,7 @@ The Seed silo holds up to `SILO_SEED_CAP` seeds as stacks by crop and variety. *
 
 The Additive store holds up to `ADDITIVE_CAP_LITERS` litres of fertilizer, compost, Weed spray and sugar. Opening it puts those items from the hand and inventory into it. Taking one gives a bag of `ADDITIVE_BAG` litres (sugar: `SUGAR_BAG`), or fills the bag in hand.
 
-Buying seed packs and bags puts them directly into the store. Bought seeds are Plain; their quality is `seedBankQuality` of the `seed-bank` skill plus `FAMILIARITY_SEED_QUALITY` × the crop's familiarity, at most 1.
+Buying seed packs and bags puts them directly into the store. A pack with `Sku.flag` (`pack-soybean`, `pack-coffee`: `DLC_BnB`) is neither shown nor sold in a game without that flag. Bought seeds are Plain; their quality is `seedBankQuality` of the `seed-bank` skill plus `FAMILIARITY_SEED_QUALITY` × the crop's familiarity, at most 1.
 
 The field silos for vehicles (Seeding silo, Additive silo, Produce silo) use the same store rules; Auto-restock buys back what a vehicle took ([[features/vehicles]]).
 
@@ -101,7 +101,7 @@ Opening a chest, freezer, postbox, Seed silo, Additive store, Seeding silo, Addi
 | `inventory.swap` | taking a store row already in hand merges into it, averaging quality by count; taking a different row puts the held item back into that store, and on the ground only when the store has no room; an Additive store row tops the held bag up to its capacity, or swaps a bag of another kind | `inventory.test.ts` |
 | `inventory.silo-buy` | a click on a Seed silo Buy row buys one pack (`buy`), Ctrl+click buys in bulk (`buyPacks`); packs are Plain; `pack-chilli` shows after `unlock-infusion`, `pack-grass` after `unlock-landscaping` | `inventory.test.ts` |
 | `inventory.grass-silo` | `pack-grass` is not on Build; it is bought at the Seed silo and the Seeding silos and lands as a Plain grass stack, taken and stored like any other seed | `inventory.test.ts` |
-| `inventory.restock` | only field silos have Auto-restock; with it on, taking from a Plain row buys whole packs back up to the level before the take, a bag at a time for Additive silo rows, and stops when money runs out; Named and Heirloom rows and compost are not bought | `inventory.test.ts` |
+| `inventory.restock` | only field silos have Auto-restock; with it on, taking from a Plain row buys whole packs back up to the level before the take, a bag at a time for Additive silo rows, and stops when money runs out; Named rows and compost are not bought | `inventory.test.ts` |
 
 ## When you change this
 

@@ -4,7 +4,7 @@ export const SOIL_WATER_MID = 1
 export const SOIL_WATER_MAX = 2
 export const SOIL_TILL_WATER = 0.75
 export const FERT_PLOT_MAX = 1
-export const PLANT_FERT_PER_SEC = 0.00085
+export const PLANT_FERT_PER_SEC = 0.000875
 export const STUNT = 0.67
 export const WEED_WATER_PER_SEC = 0.008
 export const WEED_FERT_PER_SEC = (1 / 240) * 0.6 * 0.9
@@ -72,8 +72,12 @@ export class Soil {
     this.fertMax = fertMax
   }
 
-  get drowning(): boolean {
-    return this.water > this.waterMid
+  mid(waterMidMul: number): number {
+    return this.waterMid * waterMidMul
+  }
+
+  drowning(waterMidMul: number): boolean {
+    return this.water > this.mid(waterMidMul)
   }
 
   drink(liters: number): void {
@@ -93,7 +97,7 @@ export class Soil {
 
   starve(liters: number): void {
     const next = this.fertilizer - liters
-    this.fertilizer = next < 0 ? 0 : next
+    this.fertilizer = next < 0 ? 0 : next > this.fertMax ? this.fertMax : next
   }
 }
 

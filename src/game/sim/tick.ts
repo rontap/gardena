@@ -1,5 +1,5 @@
 import { FREEZER_ROT_MUL, ROTTEN_GROUND_DAYS } from '../defs/items.ts'
-import { jamRotMul } from '../defs/skills.ts'
+import { EXPERT_IDS, jamRotMul } from '../defs/skills.ts'
 import { CROPS } from '../defs/crops.ts'
 import { pumpBill } from '../defs/weather.ts'
 import { statsOf } from './modifiers.ts'
@@ -57,7 +57,7 @@ export function tickFreshness(world: World, dt: number): void {
   const rot = (f: FruitStack, mul: number) => {
     const next =
       f.freshness -
-      (dt * mul) / (statsOf(f.crop, f.variety, 0, world.modifiers).rotSeconds * jamRotMul(world.skillTier('jam'), f.freshness))
+      (dt * mul) / (statsOf(f.crop, f.named, 0, world.modifiers).rotSeconds * jamRotMul(world.skillTier('jam'), f.freshness))
     f.freshness = next < 0 ? 0 : next
   }
   const spoil = (item: Item, mul: number): Item => {
@@ -194,6 +194,7 @@ export function tickWorld(world: World, dt: number): void {
     world.contracts.takenToday = []
     world.contracts.repDay = world.contracts.rep
     world.contracts.ceoDay = world.ceo === 'unlocked'
+    world.contracts.expertDay = EXPERT_IDS.filter(id => world.skillTier(id) > 0)
     applyDayDemand(world)
     world.ping()
     return

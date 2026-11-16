@@ -1,6 +1,6 @@
 # Variants
 
-Code: `view/layers/ground.ts`, `view/layers/plots.ts`, `tileVariant` in `view/camera.ts`, `goodness` in `sim/noise.ts`, the face selectors `ripeGroup`, `fruitGroup`, `jamArt`, `spiritArt` in `view/svgs.ts`; see [[code-map]].
+Code: `view/layers/ground.ts`, `view/layers/plots.ts`, `tileVariant` in `view/camera.ts`, `goodness` in `sim/noise.ts`, the face selectors `ripeGroup`, `varietyGroup`, `jamArt`, `spiritArt` in `view/svgs.ts`; see [[code-map]].
 
 Art that changes from tile to tile, so a field does not repeat, and art that changes with a crop's variety, so the player can see which variety they hold.
 
@@ -43,27 +43,26 @@ Both files draw outside their 24-unit box. The atlas pads them by `EDGE_PAD` on 
 
 ## Variety faces
 
-A crop's variety is one of three tiers: Plain (`base`), Named (`variant`) and Heirloom (`heirloom`) ([[features/plants]]). A crop has one face for each variety it has, no more and no fewer: a spare face is art no player can reach, and a copy of the base face is a variety the player cannot tell apart.
+A crop's variety is Plain (`base`) or Named (`named`) ([[features/plants]]). A crop has one face for each variety it has, no more and no fewer: a spare face is art no player can reach, and a copy of the base face is a variety the player cannot tell apart.
 
 | art | groups | selector |
 |---|---|---|
-| ripe annual crop on a plot | `ripe`, `ripe-variant`, `ripe-heirloom` | `ripeGroup` |
-| ripe tree | the same three, in `prop-*-tree` | `treeAtlasStage` |
-| fruit | `base`, `variant`, `heirloom` | `fruitGroup` |
-| graft | `base`, `variant`, `heirloom` in `item-graft-*`; an annual crop's graft draws the apple cutting (`graftSpecies`) | `fruitGroup` |
-| wine and cider | `base`, `heirloom`; a Named cask draws `base` | `caskGroup` |
+| ripe annual crop on a plot | `ripe`, `ripe-named` | `ripeGroup` |
+| ripe tree | the same two, in `prop-*-tree` | `treeAtlasStage` |
+| fruit | `base`, `named` | `varietyGroup` |
+| graft | `base`, `named` in `item-graft-*`; an annual crop's graft draws the apple cutting (`graftSpecies`) | `varietyGroup` |
+| wine and cider | `base`, `named` | `varietyGroup` |
 
 Growing, dead and unripe stages carry no variety: the player cannot tell the variety until the fruit colours. The variety shows in the fruit's colour and shape only, never in a leaf or canopy tint.
 
-A variety that renames its product draws its own file; every other variety of that crop draws the crop's face. `jamArt` and `spiritArt` are the only places this is decided (`view.named-face`):
+A Named variety that renames its product draws its own file; every other jar or bottle of that crop draws the crop's face. `jamArt` and `spiritArt` are the only places this is decided (`view.named-face`):
 
 | variety | product | file |
 |---|---|---|
-| `concord` | jam | `item-jam-concord` |
-| `black-raspberry` | jam | `item-jam-black-raspberry` |
-| `san-marzano` | passata, sold in a can | `item-passata` |
-| any tomato | ketchup | `item-ketchup` |
-| `klosterneuburger` | brandy | `item-spirit-palinka` |
+| Named raspberry (Black raspberry) | jam | `item-jam-black-raspberry` |
+| Named tomato (San Marzano) | passata, sold in a can | `item-passata` |
+| Plain tomato | ketchup | `item-ketchup` |
+| Named apricot (Klosterneuburger) | brandy | `item-spirit-palinka` |
 
 An infused good draws its plain face with `overlay-infused.svg` in the top-right corner ([[features/machines]]).
 
@@ -71,12 +70,12 @@ An infused good draws its plain face with `overlay-infused.svg` in the top-right
 
 | id | rule | test |
 |---|---|---|
-| `view.variety` | ripe, fruit, cask, tree and graft faces pick the variety's tier as the group; one crop has at most one `variant` and one `heirloom` | `atlas.test.ts` |
+| `view.variety` | ripe, fruit, cask, tree and graft faces pick Plain or Named as the group | `atlas.test.ts` |
 | `view.named-face` | `jamArt` and `spiritArt` decide every renamed product face, and each face they name has a file | `atlas.test.ts` |
 | `view.groups` | each file carries exactly the groups the code asks for | `atlas.test.ts` |
 | `view.edge` | `tile-dirt-edge` and `tile-dirt-inset` are padded to 32 units; `tile-dirt-0` stays 24 | `atlas.test.ts` |
 
 ## When you change this
 
-- A new variety: a ripe group, a fruit group, and a graft group for its species if it can be grafted; `atlas.test.ts` will name any missing one.
+- A new Named variety: a `ripe-named` group, a `named` fruit group, and a `named` graft group for its species if it can be grafted; `atlas.test.ts` will name any missing one.
 - A new ground kind: a band in `ground.ts` and its tiles, drawn on the grass base.

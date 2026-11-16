@@ -385,7 +385,7 @@ export function canPull(src: PadCell, cargo: Cargo, drops: readonly Drop[], pick
   }
   if (src.kind === 'seed-silo' || src.kind === 'silo-seed') {
     return src.seeds.some(st => {
-      const item: Item = { kind: 'seeds', crop: st.crop, variety: st.variety, quality: st.quality, count: st.count }
+      const item: Item = { kind: 'seeds', crop: st.crop, named: st.named, quality: st.quality, count: st.count }
       return st.count > 0 && pickTakes(pick, item) && cargoCouldTake(cargo, item)
     })
   }
@@ -427,7 +427,7 @@ function pullSlots(slots: Slot[], cargo: Cargo, pick: Pick): void {
 function pullSilo(silo: SeedStore, cargo: Cargo, pick: Pick): void {
   for (let i = 0; i < silo.seeds.length; ) {
     const st = silo.seeds[i]
-    const item: Item = { kind: 'seeds', crop: st.crop, variety: st.variety, quality: st.quality, count: st.count }
+    const item: Item = { kind: 'seeds', crop: st.crop, named: st.named, quality: st.quality, count: st.count }
     if (!pickTakes(pick, item)) {
       i += 1
       continue
@@ -527,7 +527,7 @@ function cargoCouldTake(cargo: Cargo, item: Item): boolean {
     if (item.kind !== 'seeds') return false
     if (cargo.trailer.hopper.kind === 'empty') return item.count > 0
     const h = cargo.trailer.hopper.item
-    if (h.crop !== item.crop || h.variety !== item.variety) return false
+    if (h.crop !== item.crop || h.named !== item.named) return false
     return h.count < TRAILER_CAP
   }
   if (!sprayBag(item)) return false
@@ -544,12 +544,12 @@ function giveCargo(cargo: Cargo, item: Item): boolean {
     const have = cargo.trailer.hopper.kind === 'empty' ? 0 : cargo.trailer.hopper.item.count
     if (cargo.trailer.hopper.kind === 'hold') {
       const h = cargo.trailer.hopper.item
-      if (h.crop !== item.crop || h.variety !== item.variety) return false
+      if (h.crop !== item.crop || h.named !== item.named) return false
     }
     const n = item.count < TRAILER_CAP - have ? item.count : TRAILER_CAP - have
     if (n <= 0) return false
     if (cargo.trailer.hopper.kind === 'empty') {
-      cargo.trailer.hopper = { kind: 'hold', item: { kind: 'seeds', crop: item.crop, variety: item.variety, quality: item.quality, count: n } }
+      cargo.trailer.hopper = { kind: 'hold', item: { kind: 'seeds', crop: item.crop, named: item.named, quality: item.quality, count: n } }
     } else {
       cargo.trailer.hopper.item.quality =
         (cargo.trailer.hopper.item.quality * cargo.trailer.hopper.item.count + item.quality * n) /
@@ -1316,15 +1316,15 @@ function autoDrive(w: World, v: Vehicle, pose: Extract<VehiclePose, { kind: 'fie
 function harvestItem(w: World, c: Cell): Item | undefined {
   if (c.kind === 'ripe') {
     const p = c.plant
-    return { kind: 'fruit', ...fruitStack(p.crop, p.variety, p.quality, 1, p.stats(w.modifiers).sale, p.freshness, false) }
+    return { kind: 'fruit', ...fruitStack(p.crop, p.named, p.quality, 1, p.stats(w.modifiers).sale, p.freshness, false) }
   }
   if (c.kind === 'growing') {
     const m = c.plant.maturity
-    if (m < 0.2) return { kind: 'seeds', crop: c.plant.crop, variety: c.plant.variety, quality: c.plant.quality, count: 1 }
+    if (m < 0.2) return { kind: 'seeds', crop: c.plant.crop, named: c.plant.named, quality: c.plant.quality, count: 1 }
     if (m > 0.8) {
       const p = c.plant
       const q = w.bakeQuality(p)
-      return { kind: 'fruit', ...fruitStack(p.crop, p.variety, q, 1, statsOf(p.crop, p.variety, q, w.modifiers).sale, m, false) }
+      return { kind: 'fruit', ...fruitStack(p.crop, p.named, q, 1, statsOf(p.crop, p.named, q, w.modifiers).sale, m, false) }
     }
     return undefined
   }
@@ -1344,7 +1344,7 @@ function boomCell(w: World, t: Trailer, at: Coord): boolean {
       const variant = Math.floor(w.rng.stream('gen').at(3, at.col, at.row) * 3) as 0 | 1 | 2
       w.setCell(at, { kind: 'turf', soil: c.soil, turf: new Turf(variant) })
     } else {
-      w.setCell(at, { kind: 'growing', soil: c.soil, plant: new Plant(seeds.crop, seeds.variety, seeds.quality) })
+      w.setCell(at, { kind: 'growing', soil: c.soil, plant: new Plant(seeds.crop, seeds.named, seeds.quality) })
     }
     seeds.count -= 1
     if (seeds.count === 0) t.hopper = { kind: 'empty' }

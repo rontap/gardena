@@ -48,7 +48,7 @@ test('sprinkler.legacy — a head saved before the slider still pours: flat is f
   const w = withSprinkler()
   expect(tuneDay(w, w.sprinklerAt(AT)!)).toBeCloseTo(SPRINKLER_TILE_DAY, 10)
   w.tuneSprinkler(AT, { kind: 'crop', crop: 'potato' })
-  const want = statsOf('potato', 'base', 0, w.modifiers).waterUsePerSec * DAY_SECONDS
+  const want = statsOf('potato', false, 0, w.modifiers).waterUsePerSec * DAY_SECONDS
   expect(tuneDay(w, w.sprinklerAt(AT)!)).toBeCloseTo(want, 10)
 })
 
@@ -72,7 +72,7 @@ test('sprinkler.hud — the HUD is one slider: the litres set, the range it move
 
 test('sprinkler.face — a head wears the crop that drinks exactly what it pours, and wears none between two crops', () => {
   const w = withSprinkler()
-  const potato = statsOf('potato', 'base', 0, w.modifiers).waterUsePerSec * DAY_SECONDS
+  const potato = statsOf('potato', false, 0, w.modifiers).waterUsePerSec * DAY_SECONDS
   w.tuneSprinkler(AT, { kind: 'rate', day: potato })
   expect(tunedCrop(w, w.sprinklerAt(AT)!)).toBe('potato')
   w.tuneSprinkler(AT, { kind: 'rate', day: snapFlow(potato) + SPRINKLER_STEP })

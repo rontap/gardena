@@ -18,7 +18,7 @@ import {
 } from '../defs/items.ts'
 import { RESEARCH, SKUS } from '../defs/research.ts'
 import { SKILLS } from '../defs/skills.ts'
-import { qualityMul, VARIETIES } from '../defs/varieties.ts'
+import { namedOptions, qualityMul } from '../defs/varieties.ts'
 import { millNeed, millProduct, millRecipeOf } from './feature-machines/machine.ts'
 import { machineOfSku, recipesOf } from './feature-machines/recipe.ts'
 import { ANNUAL_IDS, MILL_RECIPES, packSku } from './ids.ts'
@@ -40,10 +40,10 @@ import type { Demand } from './feature-contracts/market.h.ts'
 import { DT_MAX, World } from './world.ts'
 
 describe('infusion.chilli', () => {
-  test("`AnnualId` includes `chilli`. No `unlock-chilli`. `pack-chilli` `PACK_N` at 10, show and buy `unlock-infusion`, `'base'` quality 0. `growSeconds` 190, slower than potato, faster than vanilla. `rotSeconds` longer than potato. One Variety `'base'`. No `better-chilli`.", () => {
+  test("`AnnualId` includes `chilli`. No `unlock-chilli`. `pack-chilli` `PACK_N` at 10, show and buy `unlock-infusion`, Plain quality 0. `growSeconds` 190, slower than potato, faster than vanilla. `rotSeconds` longer than potato. Plain only. No `better-chilli`.", () => {
     expect(ANNUAL_IDS).toContain('chilli')
     expect(CROPS.chilli.cls).toBe('fruit')
-    expect(VARIETIES.chilli).toEqual(['base'])
+    expect(namedOptions('chilli')).toEqual([false])
     expect(Object.keys(RESEARCH).includes('unlock-chilli')).toBe(false)
     expect('better-chilli' in SKILLS).toBe(false)
     expect(packSku('chilli')).toBe('pack-chilli')
@@ -52,7 +52,7 @@ describe('infusion.chilli', () => {
       unlock: 'unlock-infusion',
       show: 'unlock-infusion',
     })
-    expect(skuItem('pack-chilli')).toEqual({ kind: 'seeds', crop: 'chilli', variety: 'base', quality: 0, count: 5 })
+    expect(skuItem('pack-chilli')).toEqual({ kind: 'seeds', crop: 'chilli', named: false, quality: 0, count: 5 })
     expect(CROPS.chilli.growSeconds).toBe(190)
     expect(CROPS.chilli.growSeconds).toBeLessThan(CROPS.vanilla.growSeconds)
     expect(CROPS.chilli.growSeconds).toBeGreaterThan(CROPS.potato.growSeconds)
@@ -65,7 +65,7 @@ describe('infusion.item', () => {
     const jam: Item = {
       kind: 'jam',
       crop: 'grape',
-      variety: 'base',
+      named: false,
       quality: 0,
       count: 1,
       unitSale: 1,
@@ -81,7 +81,7 @@ describe('infusion.item', () => {
     const cask: Item = {
       kind: 'cask',
       cask: 'wine',
-      variety: 'base',
+      named: false,
       quality: 0,
       count: 1,
       unitSale: 1,
@@ -91,14 +91,14 @@ describe('infusion.item', () => {
     const spirit: Item = {
       kind: 'spirit',
       spirit: 'vodka',
-      variety: 'base',
+      named: false,
       quality: 0,
       count: 1,
       unitSale: 1,
       infused: false,
     }
     expect(stackable(spirit, { ...spirit, infused: true })).toBe(false)
-    expect(millProduct('olive', 'base', 0)).toMatchObject({ kind: 'oil', infused: false })
+    expect(millProduct('olive', false, 0)).toMatchObject({ kind: 'oil', infused: false })
   })
 })
 
@@ -114,13 +114,13 @@ describe('infusion.extract', () => {
     expect(MILL_RECIPES).toEqual(['sugar-cane', 'olive', 'wheat', 'grass', 'vanilla', 'chilli', 'truffle'])
     expect(millNeed('vanilla')).toBe(MILL_VANILLA_IN)
     expect(millNeed('chilli')).toBe(MILL_CHILLI_IN)
-    const vanilla = millProduct('vanilla', 'base', 0)
+    const vanilla = millProduct('vanilla', false, 0)
     expect(vanilla).toEqual({ kind: 'vanilla-extract', quality: 0, count: MILL_VANILLA_OUT })
     expect('unitSale' in vanilla).toBe(false)
-    const flakes = millProduct('chilli', 'base', 0)
+    const flakes = millProduct('chilli', false, 0)
     expect(flakes).toEqual({ kind: 'flakes', quality: 0, count: MILL_CHILLI_OUT })
     expect('unitSale' in flakes).toBe(false)
-    expect(millProduct('grass', 'base', 0)).toMatchObject({ kind: 'extract', infused: false })
+    expect(millProduct('grass', false, 0)).toMatchObject({ kind: 'extract', infused: false })
     expect((STALL_IDS as readonly string[]).includes('extract')).toBe(false)
     expect((STALL_IDS as readonly string[]).includes('flakes')).toBe(false)
     expect((STALL_IDS as readonly string[]).includes('vanilla-extract')).toBe(false)
@@ -142,7 +142,7 @@ describe('machines.mill-vanilla', () => {
   test("Mill recipe `'vanilla'`: `MILL_VANILLA_IN` 1 vanilla fruit → `{ kind: 'vanilla-extract'; quality }` count `MILL_VANILLA_OUT` 4. Not `'extract'`. `millProductName('vanilla')` is `vanilla extract`. Grass mill makes an `'extract'` bag. `MILL_RECIPES` order sugar-cane olive wheat grass vanilla chilli truffle. Almanac vanilla-extract plate is Ingredients via `recipesUsing`, not a fruit-row plate.", () => {
     expect(millNeed('vanilla')).toBe(MILL_VANILLA_IN)
     expect(millProductName('vanilla').toLowerCase()).toContain('vanilla extract')
-    expect(millRecipeOf({ kind: 'fruit', crop: 'vanilla', variety: 'base', quality: 0.5, count: 1, unitSale: 1, freshness: 1, cut: false })).toBe(
+    expect(millRecipeOf({ kind: 'fruit', crop: 'vanilla', named: false, quality: 0.5, count: 1, unitSale: 1, freshness: 1, cut: false })).toBe(
       'vanilla',
     )
     const w = new World(1)
@@ -155,7 +155,7 @@ describe('machines.mill-vanilla', () => {
       item: {
         kind: 'fruit',
         crop: 'vanilla',
-        variety: 'base',
+        named: false,
         quality: 0.5,
         count: MILL_VANILLA_IN,
         unitSale: 1,
@@ -179,7 +179,7 @@ describe('machines.mill-chilli', () => {
   test("Mill recipe `'chilli'`: `MILL_CHILLI_IN` 3 chilli fruit → `{ kind: 'flakes'; quality }` count `MILL_CHILLI_OUT` 2. Not stall. `millProductName('chilli')` is `flakes`.", () => {
     expect(millNeed('chilli')).toBe(MILL_CHILLI_IN)
     expect(millProductName('chilli').toLowerCase()).toContain('flakes')
-    expect(millRecipeOf({ kind: 'fruit', crop: 'chilli', variety: 'base', quality: 0.25, count: 3, unitSale: 1, freshness: 1, cut: false })).toBe(
+    expect(millRecipeOf({ kind: 'fruit', crop: 'chilli', named: false, quality: 0.25, count: 3, unitSale: 1, freshness: 1, cut: false })).toBe(
       'chilli',
     )
     const w = new World(1)
@@ -192,7 +192,7 @@ describe('machines.mill-chilli', () => {
       item: {
         kind: 'fruit',
         crop: 'chilli',
-        variety: 'base',
+        named: false,
         quality: 0.25,
         count: MILL_CHILLI_IN,
         unitSale: 1,
@@ -215,7 +215,7 @@ describe('infusion.overlay', () => {
     const jam: Item = {
       kind: 'jam',
       crop: 'grape',
-      variety: 'base',
+      named: false,
       quality: 0,
       count: 1,
       unitSale: 1,
@@ -258,7 +258,7 @@ describe('infusion.machine', () => {
     const jam: Item = {
       kind: 'jam',
       crop: 'grape',
-      variety: 'base',
+      named: false,
       quality: 0.4,
       count: 1,
       unitSale: 72,
@@ -267,7 +267,7 @@ describe('infusion.machine', () => {
     w.seats[0].hand = { kind: 'hold', item: jam }
     w.enqueue({ act: 'infuse', at: AT })
     drain(w)
-    expect(inf.lock).toEqual({ kind: 'jam', crop: 'grape', variety: 'base' })
+    expect(inf.lock).toEqual({ kind: 'jam', crop: 'grape', named: false })
     expect(inf.units).toBe(INFUSE_IN)
     w.seats[0].hand = { kind: 'hold', item: { ...jam, infused: true } }
     w.enqueue({ act: 'infuse', at: AT })
@@ -284,7 +284,7 @@ describe('infusion.machine', () => {
     expect(inf.units).toBe(0)
     expect(inf.lock).toBe('none')
     const out = w.drops.find(d => d.item.kind === 'jam')
-    expect(out?.item).toMatchObject({ kind: 'jam', crop: 'grape', variety: 'base', quality: 0.4, unitSale: 72, infused: true, count: 1 })
+    expect(out?.item).toMatchObject({ kind: 'jam', crop: 'grape', named: false, quality: 0.4, unitSale: 72, infused: true, count: 1 })
     const oil: Item = { kind: 'oil', quality: 0.2, count: 1, unitSale: 96, infused: false }
     w.seats[0].hand = { kind: 'hold', item: oil }
     w.enqueue({ act: 'infuse', at: AT })
@@ -336,11 +336,11 @@ describe('infusion.furnace', () => {
 describe('infusion.stall', () => {
   test('Infused clean `V_inf` pays `V_inf × mul(sat, good)` and does not raise `sat`. Plain trapezoid still raises `sat`. Infused samples sat at the start of that good.', () => {
     const w = new World(1)
-    w.stall.oil.takeSpirit('base', 2, 100, false)
-    w.stall.oil.takeSpirit('base', 3, 100, true)
+    w.stall.oil.takeSpirit(false, 2, 100, false)
+    w.stall.oil.takeSpirit(false, 3, 100, true)
     w.stall.oil.sat = 0.4
     const infV = 300
-    const cap = SAT_IMPACT_CRAFT.base
+    const cap = SAT_IMPACT_CRAFT.plain
     expect(w.marketGain()).toBeCloseTo(
       saleUnits(0.4, 2, SAT_STEP_CRAFT, cap, 100, 0).paid + infV * mul(0.4, cap),
       9,
@@ -370,9 +370,9 @@ describe('infusion.stall', () => {
     w.seats[0].inventory[1] = { kind: 'hold', item: { kind: 'bread', quality: 0.5, count: 1, unitSale: 108 } }
     w.seats[0].inventory[2] = {
       kind: 'hold',
-      item: { kind: 'jam', crop: 'grape', variety: 'base', quality: 0, count: 1, unitSale: 72, infused: true },
+      item: { kind: 'jam', crop: 'grape', named: false, quality: 0, count: 1, unitSale: 72, infused: true },
     }
-    w.stall['jam-grape'].takeSpirit('base', 1, 72, true)
+    w.stall['jam-grape'].takeSpirit(false, 1, 72, true)
     const s = dump(w)
     const loaded = parse(JSON.stringify(s))
     expect(loaded.ok).toBe(true)
@@ -398,9 +398,9 @@ describe('infusion.stall', () => {
     expect(loaded.world.seats[0].inventory[1]).toEqual({ kind: 'hold', item: { kind: 'bread', quality: 0.5, count: 1, unitSale: 108 } })
     expect(loaded.world.seats[0].inventory[2]).toEqual({
       kind: 'hold',
-      item: { kind: 'jam', crop: 'grape', variety: 'base', quality: 0, count: 1, unitSale: 72, infused: true },
+      item: { kind: 'jam', crop: 'grape', named: false, quality: 0, count: 1, unitSale: 72, infused: true },
     })
-    expect(loaded.world.stall['jam-grape'].worth.base.infused).toBe(72)
+    expect(loaded.world.stall['jam-grape'].worth.plain.infused).toBe(72)
     expect((STALL_IDS as readonly string[]).includes('bread')).toBe(true)
     expect((STALL_IDS as readonly string[]).includes('flakes')).toBe(false)
   })
@@ -428,7 +428,7 @@ describe('infusion.rep', () => {
     const jam = (n: number, infused: boolean) => ({
       kind: 'jam' as const,
       crop: 'grape' as const,
-      variety: 'base' as const,
+      named: false as const,
       quality: 0,
       count: n,
       unitSale: 72,
@@ -456,7 +456,7 @@ describe('infusion.rep', () => {
 
     const prize = new World(1)
     prize.contracts.active.push({
-      offer: { ...offer, prize: { kind: 'tree-seed', tree: 'cherry', variety: 'base' } },
+      offer: { ...offer, prize: { kind: 'tree-seed', tree: 'cherry', named: false, count: 1 } },
       dueDay: 10,
       bins: [{ demand, filled: 0, infusedFilled: 0 }],
     })
@@ -496,6 +496,6 @@ describe('infusion.rep', () => {
     expect(parsed.ok).toBe(true)
     if (!parsed.ok) return
     expect(parsed.world.contracts.active[0].bins[0].infusedFilled).toBe(2)
-    expect(Accepts(demand, 'jam-grape', lineItem('jam-grape', 'base', 1))).toBe(true)
+    expect(Accepts(demand, 'jam-grape', lineItem('jam-grape', false, 1))).toBe(true)
   })
 })

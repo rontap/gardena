@@ -37,19 +37,19 @@ export function prizeBandOf(min: PrizeBandMin, difficulty: number): PrizeBand {
 
 export const COMPANY_PRIZES: { readonly [K in CompanyId]: readonly [PrizeTemplate, PrizeTemplate, PrizeTemplate, PrizeTemplate] } = {
   'whole-cart': [
-    { kind: 'tree-seed', tree: 'cherry', variety: 'base' },
-    { kind: 'tree-seed', tree: 'apricot', variety: 'base' },
+    { kind: 'tree-seed', tree: 'cherry' },
+    { kind: 'tree-seed', tree: 'apricot' },
     { kind: 'pool', pool: 'named-trees', count: 1 },
-    { kind: 'pool-or-vanilla', pool: 'heirloom-trees', count: 1, vanilla: 1 },
+    { kind: 'pool', pool: 'named-trees', count: 2 },
   ],
   'little-lid': [
-    { kind: 'tree-seed', tree: 'apple', variety: 'base' },
+    { kind: 'tree-seed', tree: 'apple' },
     { kind: 'trees', trees: ['olive', 'cherry'] },
     { kind: 'pool', pool: 'plain-trees', count: 1 },
     { kind: 'pool', pool: 'named-trees', count: 1 },
   ],
   'trade-jo': [
-    { kind: 'tree-seed', tree: 'apple', variety: 'base' },
+    { kind: 'tree-seed', tree: 'apple' },
     { kind: 'skill-points', n: 1 },
     { kind: 'skill-points', n: 1 },
     { kind: 'tool' },
@@ -62,15 +62,15 @@ export const COMPANY_PRIZES: { readonly [K in CompanyId]: readonly [PrizeTemplat
   ],
   'halbert-eijn': [
     { kind: 'from-cash', pool: 'fruit-annuals' },
+    { kind: 'pool', pool: 'named-annuals', count: 1 },
     { kind: 'pool', pool: 'named-annuals', count: 2 },
-    { kind: 'pool', pool: 'heirloom-annuals', count: 1 },
     { kind: 'tool' },
   ],
   intercrop: [
     { kind: 'from-cash', pool: 'starter-crops' },
     { kind: 'from-cash', pool: 'fruit-annuals' },
-    { kind: 'pool', pool: 'named-annuals', count: 4 },
-    { kind: 'pool-or-vanilla', pool: 'heirloom-annuals', count: 2, vanilla: 2 },
+    { kind: 'pool', pool: 'named-annuals', count: 2 },
+    { kind: 'pool-or-vanilla', pool: 'named-annuals', count: 3, vanilla: 3 },
   ],
 }
 

@@ -21,7 +21,6 @@ import {
 } from '../../defs/burrow.ts'
 import { AXES, COMPOST_VALUE, FURNACE_VALUE, PICKAXES, SHOVELS } from '../../defs/items.ts'
 import { catalogEntries } from '../../defs/catalog.ts'
-import { tierOf } from '../../defs/varieties.ts'
 import { chunkOf, chunkRect, frontOf, isReserved, type ChunkId, type Coord } from '../building.ts'
 import { onCell } from '../drop.ts'
 import { dump, parse } from '../feature-save/save.ts'
@@ -93,7 +92,7 @@ function fits(rarity: BurrowRarity, d: BurrowDig): boolean {
   const it = f.item
   switch (rarity) {
     case 'common':
-      if (it.kind === 'seeds' || it.kind === 'tree-seed') return tierOf(it.variety) === 'base'
+      if (it.kind === 'seeds' || it.kind === 'tree-seed') return !it.named
       if (it.kind === 'shovel' || it.kind === 'pickaxe' || it.kind === 'axe') {
         const uses = toolUses(it)
         return ['better-shovel', 'better-pickaxe', 'axe'].includes(it.id) && (it.usesLeft === uses || it.usesLeft === Math.floor(uses / 2))
@@ -101,11 +100,11 @@ function fits(rarity: BurrowRarity, d: BurrowDig): boolean {
       if (it.kind === 'treasure') return it.coins >= BURROW_TREASURE_MIN && it.coins <= BURROW_TREASURE_MAX
       return it.kind === 'weed'
     case 'uncommon':
-      if (it.kind === 'seeds' || it.kind === 'tree-seed') return tierOf(it.variety) === 'variant'
+      if (it.kind === 'tree-seed') return it.named && it.tree === 'olive'
       if (it.kind === 'treasure') return it.coins >= BURROW_TREASURE_UNCOMMON_MIN && it.coins <= BURROW_TREASURE_UNCOMMON_MAX
       return it.kind === 'fly-agaric' && it.count === AGARIC_LOOT_COUNT
     case 'rare':
-      if (it.kind === 'seeds' || it.kind === 'tree-seed') return tierOf(it.variety) === 'heirloom'
+      if (it.kind === 'seeds' || it.kind === 'tree-seed') return it.named
       if (it.kind === 'shovel' || it.kind === 'pickaxe' || it.kind === 'axe') {
         return ['rotary-shovel', 'diamond-pickaxe', 'electric-chainsaw'].includes(it.id) && it.usesLeft === Math.round(toolUses(it) * BURROW_SPECIAL_SHARE)
       }
@@ -382,7 +381,7 @@ describe('burrow.items', () => {
       ),
     )
     expect([...seen.common].sort()).toEqual(['axe', 'pickaxe', 'seeds', 'shovel', 'treasure', 'tree-seed', 'weed'])
-    expect([...seen.uncommon].sort()).toEqual(['fly-agaric', 'seeds', 'skill-point', 'treasure', 'tree-seed'])
+    expect([...seen.uncommon].sort()).toEqual(['fly-agaric', 'skill-point', 'treasure', 'tree-seed'])
     expect([...seen.rare].sort()).toEqual(['axe', 'permit', 'pickaxe', 'seeds', 'shovel', 'tree-seed', 'truffle'])
   })
 })
@@ -419,7 +418,7 @@ describe('burrow.point', () => {
 })
 
 describe('burrow.truffle', () => {
-  test("`{ kind: 'truffle'; count }`. Countable, composts and burns like Fly agaric, no store takes it. Only Rare burrows give it; only Uncommon burrows give Fly agaric. Each rarity has five entries. Has a name and an Almanac entry.", () => {
+  test("`{ kind: 'truffle'; count }`. Countable, composts and burns like Fly agaric, no store takes it. Only Rare burrows give it; only Uncommon burrows give Fly agaric. Common and Rare have five entries, Uncommon four. Has a name and an Almanac entry.", () => {
     const w = new World(1)
     const item = { kind: 'truffle' as const, count: 1 }
     expect('count' in item).toBe(true)
@@ -431,7 +430,7 @@ describe('burrow.truffle', () => {
     expect(catalogEntries(1).some(e => e.id === 'truffle')).toBe(true)
     expect(BURROW_RARITIES.filter(r => BURROW_ENTRIES[r].some(e => e.kind === 'truffle'))).toEqual(['rare'])
     expect(BURROW_RARITIES.filter(r => BURROW_ENTRIES[r].some(e => e.kind === 'fly-agaric'))).toEqual(['uncommon'])
-    expect(BURROW_RARITIES.map(r => BURROW_ENTRIES[r].length)).toEqual([5, 5, 5])
+    expect(BURROW_RARITIES.map(r => BURROW_ENTRIES[r].length)).toEqual([5, 4, 5])
   })
 })
 

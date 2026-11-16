@@ -47,8 +47,8 @@ import { DT_MAX, World } from '../world.ts'
 import { HAPPY_START } from '../../defs/crops.ts'
 import { ADDITIVE_BASE, PAD, Refuel, SILO_BASE, Tree, WAREHOUSE_BASE, warehousePads } from '../building.ts'
 import { boomHits, dropoffPad, emptyVehicleSlots, hangarPad, hitchP, kindVMax, makeQuad, padCenter, seekSpeed, siloPad, stopXY, surfaceMul, takeupPad, trailerRear, trailerUsed, transferRefuel, transferUnload, type PadCell } from './vehicle.ts'
-import { ANY, PICK_TYPES, goodsOf, narrowGood, narrowType, narrowVariety, padGoodsOf, padTypesOf, pickTakes, sampleItem, typeOf, goodOf, varietiesOf, type PadGoods } from './pick.ts'
-import { VARIETIES } from '../../defs/varieties.ts'
+import { ANY, PICK_TYPES, goodsOf, narrowGood, narrowType, narrowVariety, padGoodsOf, padTypesOf, pickTakes, sampleItem, typeOf, goodOf, namedOptionsOf, type PadGoods } from './pick.ts'
+import { namedOptions } from '../../defs/varieties.ts'
 import { SPIRIT_KINDS, STILL_CROPS } from '../ids.ts'
 import type { Item } from '../item.ts'
 import { isSolid } from '../plot.ts'
@@ -390,7 +390,7 @@ describe('vehicles I', () => {
     const fruit = {
       kind: 'fruit' as const,
       crop: 'carrot' as const,
-      variety: 'base' as const, quality: 0 as const,
+      named: false as const, quality: 0 as const,
       count: 1,
       unitSale: 4,
       freshness: 1,
@@ -562,7 +562,7 @@ describe('vehicles II', () => {
     w.buyTrailer(AT, 'seed')
     w.deploy(1, AT, 1)
     parkSwap(w)
-    w.seats[0].hand = { kind: 'hold', item: { kind: 'seeds', crop: 'carrot', variety: 'base', quality: 0, count: 20 } }
+    w.seats[0].hand = { kind: 'hold', item: { kind: 'seeds', crop: 'carrot', named: false, quality: 0, count: 20 } }
     w.swapTrailer(1, 0)
     const south = { col: 11, row: 16 }
     w.setCell(south, { kind: 'empty', soil: new Soil(1, 1, 0.03) })
@@ -575,7 +575,7 @@ describe('vehicles II', () => {
     expect(bed.kind).toBe('growing')
     if (bed.kind !== 'growing') throw new Error('growing')
     expect(bed.plant.crop).toBe('carrot')
-    expect(bed.plant.variety).toBe('base')
+    expect(bed.plant.named).toBe(false)
   })
 
   describe('vehicles.seeder', () => {
@@ -585,12 +585,12 @@ describe('vehicles II', () => {
     w.buyTrailer(AT, 'seed')
     w.deploy(1, AT, 1)
     parkSwap(w)
-    w.seats[0].hand = { kind: 'hold', item: { kind: 'seeds', crop: 'grass', variety: 'base', quality: 0, count: 8 } }
+    w.seats[0].hand = { kind: 'hold', item: { kind: 'seeds', crop: 'grass', named: false, quality: 0, count: 8 } }
     w.swapTrailer(1, 0)
     const t = w.trailers[0]
     expect(t.kind).toBe('seed')
     if (t.kind !== 'seed') throw new Error('seed')
-    expect(t.hopper).toEqual({ kind: 'hold', item: { kind: 'seeds', crop: 'grass', variety: 'base', quality: 0, count: 8 } })
+    expect(t.hopper).toEqual({ kind: 'hold', item: { kind: 'seeds', crop: 'grass', named: false, quality: 0, count: 8 } })
     const south = { col: 11, row: 16 }
     w.setCell(south, { kind: 'empty', soil: new Soil(1, 1, 0.03) })
     w.seats[0].actor.x = fieldTractor(w).pose.x
@@ -709,15 +709,15 @@ describe('vehicles II', () => {
     const dead = { col: 11, row: 15 }
     const rotten = { col: 12, row: 15 }
     const weed = { col: 13, row: 16 }
-    const ripePlant = new Plant('carrot', 'base', 0)
+    const ripePlant = new Plant('carrot', false, 0)
     ripePlant.freshness = 0.9
-    const youngPlant = new Plant('wheat', 'base', 0)
+    const youngPlant = new Plant('wheat', false, 0)
     youngPlant.maturity = 0.1
-    const midPlant = new Plant('tomato', 'base', 0)
+    const midPlant = new Plant('tomato', false, 0)
     midPlant.maturity = 0.5
-    const latePlant = new Plant('potato', 'base', 0)
+    const latePlant = new Plant('potato', false, 0)
     latePlant.maturity = 0.9
-    const deadPlant = new Plant('raspberry', 'base', 0)
+    const deadPlant = new Plant('raspberry', false, 0)
     w.setCell(ripe, { kind: 'ripe', soil: soil(), plant: ripePlant })
     w.setCell(young, { kind: 'growing', soil: soil(), plant: youngPlant })
     w.setCell(mid, { kind: 'growing', soil: soil(), plant: midPlant })
@@ -769,7 +769,7 @@ describe('vehicles II', () => {
     const fruit = {
       kind: 'fruit' as const,
       crop: 'carrot' as const,
-      variety: 'base' as const, quality: 0 as const,
+      named: false as const, quality: 0 as const,
       count: 1,
       unitSale: 4,
       freshness: 1,
@@ -978,7 +978,7 @@ describe('vehicles II', () => {
     v.pose = { kind: 'field', x: 16.5, y: 11.5, heading: 0, speed: 0, driver: 0 }
     v.slots[0] = {
       kind: 'hold',
-      item: { kind: 'fruit', crop: 'sugar-cane', variety: 'base', quality: 0, count: 5, unitSale: 5, freshness: 1, cut: false },
+      item: { kind: 'fruit', crop: 'sugar-cane', named: false, quality: 0, count: 5, unitSale: 5, freshness: 1, cut: false },
     }
     w.unload()
     const mill = w.cell(millAt)
@@ -1115,10 +1115,10 @@ describe('vehicles II', () => {
   })
 
   test('A Load or Unload stop carries a `Pick` that narrows what moves: `any`, then a `PickType`, then a `PickGood`, then a variety by tier or by name. Each step must match for the item to move. A new stop is `any`. The pick only narrows — the building\'s `accept` still decides. The building declares the types each pad side handles.', () => {
-    const carrot: Item = { kind: 'fruit', crop: 'carrot', variety: 'base', quality: 0, count: 1, unitSale: 4, freshness: 1, cut: false }
-    const marzano: Item = { kind: 'fruit', crop: 'tomato', variety: 'san-marzano', quality: 0, count: 1, unitSale: 4, freshness: 1, cut: false }
-    const tomato: Item = { kind: 'fruit', crop: 'tomato', variety: 'base', quality: 0, count: 1, unitSale: 4, freshness: 1, cut: false }
-    const palinka: Item = { kind: 'spirit', spirit: 'brandy', variety: 'klosterneuburger', quality: 0, count: 1, unitSale: 9, infused: false }
+    const carrot: Item = { kind: 'fruit', crop: 'carrot', named: false, quality: 0, count: 1, unitSale: 4, freshness: 1, cut: false }
+    const marzano: Item = { kind: 'fruit', crop: 'tomato', named: true, quality: 0, count: 1, unitSale: 4, freshness: 1, cut: false }
+    const tomato: Item = { kind: 'fruit', crop: 'tomato', named: false, quality: 0, count: 1, unitSale: 4, freshness: 1, cut: false }
+    const palinka: Item = { kind: 'spirit', spirit: 'brandy', named: true, quality: 0, count: 1, unitSale: 9, infused: false }
     const wood: Item = { kind: 'wood', count: 3 }
     expect(typeOf(carrot)).toBe('fruit')
     expect(typeOf(palinka)).toBe('alcohol')
@@ -1132,26 +1132,26 @@ describe('vehicles II', () => {
     expect(pickTakes(narrowType('fruit'), palinka)).toBe(false)
     expect(pickTakes(narrowGood('fruit', 'tomato'), marzano)).toBe(true)
     expect(pickTakes(narrowGood('fruit', 'tomato'), carrot)).toBe(false)
-    const named = narrowVariety('fruit', 'tomato', 'san-marzano')
+    const named = narrowVariety('fruit', 'tomato', true)
     expect(pickTakes(named, marzano)).toBe(true)
     expect(pickTakes(named, tomato)).toBe(false)
-    const basic = narrowVariety('fruit', 'tomato', 'base')
+    const basic = narrowVariety('fruit', 'tomato', false)
     expect(pickTakes(basic, tomato)).toBe(true)
     expect(pickTakes(basic, marzano)).toBe(false)
-    expect(pickTakes(narrowVariety('alcohol', 'brandy', 'klosterneuburger'), palinka)).toBe(true)
-    expect(pickTakes(narrowVariety('compostable', 'wood', 'base'), wood)).toBe(false)
-    PICK_TYPES.forEach(t => goodsOf(t).forEach(g => expect(typeOf(sampleItem(t, g, 'base'))).toBe(t)))
-    expect(varietiesOf('alcohol', 'brandy')).toEqual(VARIETIES.apricot)
-    expect(varietiesOf('alcohol', 'vodka')).toEqual(VARIETIES.potato)
-    expect(varietiesOf('alcohol', 'beer')).toEqual(VARIETIES.wheat)
-    expect(varietiesOf('alcohol', 'wine')).toEqual(VARIETIES.grape)
-    expect(varietiesOf('alcohol', 'cider')).toEqual(VARIETIES.apple)
-    expect(varietiesOf('alcohol', 'mixed')).toEqual([])
-    expect(varietiesOf('fruit', 'tomato')).toEqual(VARIETIES.tomato)
-    expect(varietiesOf('produce', 'jam-cherry')).toEqual(VARIETIES.cherry)
-    expect(varietiesOf('produce', 'flour')).toEqual([])
-    expect(varietiesOf('tool', 'axe')).toEqual([])
-    expect(varietiesOf('compostable', 'wood')).toEqual([])
+    expect(pickTakes(narrowVariety('alcohol', 'brandy', true), palinka)).toBe(true)
+    expect(pickTakes(narrowVariety('compostable', 'wood', false), wood)).toBe(false)
+    PICK_TYPES.forEach(t => goodsOf(t).forEach(g => expect(typeOf(sampleItem(t, g, false))).toBe(t)))
+    expect(namedOptionsOf('alcohol', 'brandy')).toEqual(namedOptions('apricot'))
+    expect(namedOptionsOf('alcohol', 'vodka')).toEqual(namedOptions('potato'))
+    expect(namedOptionsOf('alcohol', 'beer')).toEqual(namedOptions('wheat'))
+    expect(namedOptionsOf('alcohol', 'wine')).toEqual(namedOptions('grape'))
+    expect(namedOptionsOf('alcohol', 'cider')).toEqual(namedOptions('apple'))
+    expect(namedOptionsOf('alcohol', 'mixed')).toEqual([])
+    expect(namedOptionsOf('fruit', 'tomato')).toEqual(namedOptions('tomato'))
+    expect(namedOptionsOf('produce', 'jam-cherry')).toEqual(namedOptions('cherry'))
+    expect(namedOptionsOf('produce', 'flour')).toEqual([])
+    expect(namedOptionsOf('tool', 'axe')).toEqual([])
+    expect(namedOptionsOf('compostable', 'wood')).toEqual([])
     const w = farm()
     expect(w.stopAt({ col: 11, row: 16 })).toEqual({ kind: 'goto', at: { col: 11, row: 16 } })
     w.buy('buy-chest')
@@ -1210,7 +1210,7 @@ describe('vehicles II', () => {
     expect(t.working).toBe(0)
     if (t.pose.kind !== 'field') return
     expect(t.pose.speed).toBeCloseTo(bare, 2)
-    trailer.hopper = { kind: 'hold', item: { kind: 'seeds', crop: 'carrot', variety: 'base', quality: 0.5, count: 200 } }
+    trailer.hopper = { kind: 'hold', item: { kind: 'seeds', crop: 'carrot', named: false, quality: 0.5, count: 200 } }
     t.pose.x = 9.5
     for (let i = 0; i < 30; i++) w.tick(DT_MAX)
     expect(t.working).toBeGreaterThan(0)
@@ -1291,7 +1291,7 @@ describe('vehicles II', () => {
     if (v.kind !== 'quad') return
     v.slots[0] = {
       kind: 'hold',
-      item: { kind: 'fruit', crop: 'carrot', variety: 'base', quality: 0, count: 1, unitSale: 4, freshness: 1, cut: false },
+      item: { kind: 'fruit', crop: 'carrot', named: false, quality: 0, count: 1, unitSale: 4, freshness: 1, cut: false },
     }
     v.pose = { kind: 'field', x: 16.5, y: 11.5, heading: 0, speed: 0, driver: 'none' }
     v.running = true
@@ -1324,7 +1324,7 @@ describe('vehicles.stop-building', () => {
     if (v.kind !== 'quad') throw new Error('quad')
     v.slots[0] = {
       kind: 'hold',
-      item: { kind: 'fruit', crop: 'carrot', variety: 'base', quality: 0, count: 1, unitSale: 4, freshness: 1, cut: false },
+      item: { kind: 'fruit', crop: 'carrot', named: false, quality: 0, count: 1, unitSale: 4, freshness: 1, cut: false },
     }
     v.pose = { kind: 'field', x: tile.col + 0.5, y: tile.row + 0.5, heading: 0, speed: 0, driver: 'none' }
     v.route = 1

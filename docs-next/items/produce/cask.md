@@ -12,14 +12,14 @@ Bottles collected from a Barrel. The longer the barrel ages after it matures, th
 
 ## Variants
 
-A Barrel takes one crop and one variety, so every bottle has exactly one variety. A bottle of a Named or Heirloom variety is a specialty bottle: the `specialty` skill raises its price.
+A Barrel takes one crop and one variety, so every bottle is Plain or Named. A bottle of a Named variety is a specialty bottle: the `specialty` skill raises its price.
 
-| crop | Plain | Named | Heirloom |
-|---|---|---|---|
-| [[items/crops/grape]] (`wine`) | Wine | Concord: Wine | Kéknyelű: **Premium wine** |
-| [[items/crops/apple]] (`cider`) | Cider | Kingston Black: Cider | Pink Lady: **Premium cider** |
+| crop | Plain | Named |
+|---|---|---|
+| [[items/crops/grape]] (`wine`) | Wine | Kéknyelű: **Premium wine** |
+| [[items/crops/apple]] (`cider`) | Cider | Pink Lady: **Premium cider** |
 
-Heirloom bottles are named Premium (`caskName`); Named bottles show the plain name and store their variety on the item. Each bottle also carries `infused`. An infused bottle shows **Infused {name}** ([[features/machines]]).
+Named bottles are named Premium (`caskName`). Each bottle also carries `infused`. An infused bottle shows **Infused {name}** ([[features/machines]]).
 
 ## Properties
 
@@ -41,15 +41,15 @@ age multiplier
  B = BARREL_MATURE + BARREL_AGE: the multiplier stops rising
 ```
 
-The Alcohol best-for multiplier is above 1 for Kingston Black and Kéknyelű (Alcohol varieties), below 1 for Concord and Pink Lady, and 1 for Plain.
+The Alcohol best-for multiplier is `NAMED_SALE` for Kéknyelű (an Alcohol variety) and 1 for Pink Lady and for Plain.
 
 Bottles merge only with the same cask, variety and `infused`. No freshness.
 
 ## Selling
 
-`unitSale`, at the Market × the `saleswoman` skill, × the `specialty` skill for Named and Heirloom varieties, and for wine × the `heirloom` skill for Heirloom varieties (not cider); then the price drop applies ([[features/market]]).
+`unitSale`, at the Market × the `saleswoman` skill, × the `specialty` skill for a Named variety; then the price drop applies ([[features/market]]).
 
 ## Affected by
 
-- `saleswoman`, `specialty`, `heirloom` (wine only) skills.
+- `saleswoman`, `specialty` skills.
 - Infusion ([[items/buildings/infuser]]): infused bottles sell without adding to the price drop, and raise contract reputation by up to 25% ([[features/machines]]).

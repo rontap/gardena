@@ -14,7 +14,8 @@ import {
   pickShown,
   sampleItem,
   typeIcon,
-  varietiesOf,
+  cropOfGood,
+  namedOptionsOf,
   type Pick,
   type PickGood,
   type PickType,
@@ -22,7 +23,7 @@ import {
 import type { PadCell } from '../../sim/feature-vehicles/vehicle.ts'
 import { CASK_NAME, SPIRIT_NAME, type Item } from '../../sim/item.ts'
 import { CROP_NAME, varietyName } from '../../defs/crops.ts'
-import { tierOf, type VarietyId } from '../../defs/varieties.ts'
+import { namedKey } from '../../defs/varieties.ts'
 import { faceGfx } from '../../view/svgs.ts'
 import type { World } from '../../sim/world.ts'
 import { ITEM_TRAILER_HARVEST, ITEM_TRAILER_SEED, ITEM_TRAILER_SPRAY, ITEM_TRACTOR, QUAD } from '../../view/svgs.ts'
@@ -478,7 +479,7 @@ function PickRow({
   const goods = type === 'any' ? [] : padGoodsOf(pad, type).filter(g => pickShown(g, world.flags))
   const oneGood = goods.length === 1
   const good = pick.step === 'any' || pick.step === 'type' ? (oneGood ? goods[0] : 'any') : pick.good
-  const varieties = type === 'any' || good === 'any' ? [] : varietiesOf(type, good)
+  const varieties = type === 'any' || good === 'any' ? [] : namedOptionsOf(type, good)
   const set = (q: Pick) => world.setStopPick(route.id, i, q)
   return (
     <div className="mt-1 ml-6 flex flex-wrap items-center gap-1">
@@ -503,13 +504,13 @@ function PickRow({
           label={m.vehicles_pick_variety()}
           disabled={false}
           chosen={
-            pick.step === 'variety' ? varietyRow(type, good, pick.variety) : anyRow(m.vehicles_pick_any_variety())
+            pick.step === 'variety' ? varietyRow(type, good, pick.named) : anyRow(m.vehicles_pick_any_variety())
           }
           rows={[
             anyRow(m.vehicles_pick_any_variety()),
-            ...varieties.map(v => varietyRow(type, good, v)),
+            ...varieties.map(named => varietyRow(type, good, named)),
           ]}
-          onPick={id => set(id === 'any' ? narrowGood(type, good) : narrowVariety(type, good, id as VarietyId))}
+          onPick={id => set(id === 'any' ? narrowGood(type, good) : narrowVariety(type, good, id === 'named'))}
         />
       )}
     </div>
@@ -527,16 +528,16 @@ function typeRow(type: PickType): Row {
 }
 
 function goodRow(type: PickType, good: PickGood): Row {
-  return { id: good, label: goodLabel(type, good), item: sampleItem(type, good, 'base'), tint: '' }
+  return { id: good, label: goodLabel(type, good), item: sampleItem(type, good, false), tint: '' }
 }
 
-function varietyRow(type: PickType, good: PickGood, v: VarietyId): Row {
-  const tier = tierOf(v)
+function varietyRow(type: PickType, good: PickGood, named: boolean): Row {
+  const crop = cropOfGood(type, good)
   return {
-    id: v,
-    label: v === 'base' ? m.vehicles_tier_base() : varietyName(v),
-    item: sampleItem(type, good, v),
-    tint: tier === 'variant' ? 'bg-water/25' : tier === 'heirloom' ? 'bg-ripe/30' : '',
+    id: namedKey(named),
+    label: named && crop !== 'none' ? varietyName(crop) : m.vehicles_tier_base(),
+    item: sampleItem(type, good, named),
+    tint: named ? 'bg-ripe/30' : '',
   }
 }
 

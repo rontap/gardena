@@ -1,6 +1,6 @@
 import { m } from '../../paraglide/messages.js'
 import { CROPS, cropVariety } from '../defs/crops.ts'
-import { VARIETY_IDS, type VarietyId } from '../defs/varieties.ts'
+import { NAMED_KEYS, namedKey, type NamedKey } from '../defs/varieties.ts'
 import { YARD, type Coord } from './building.ts'
 import { caskName, jamJarName, SPIRIT_NAME } from './item.ts'
 import {
@@ -52,17 +52,17 @@ export function isSpiritStall(id: StallGoodId): boolean {
   return (SPIRIT_KINDS as readonly string[]).includes(id) || (CASK_IDS as readonly string[]).includes(id)
 }
 
-export function stallGoodName(id: StallGoodId, variety: VarietyId): string {
+export function stallGoodName(id: StallGoodId, named: boolean): string {
   if (id === 'sugar') return m.names_item_sugar()
-  if (id === 'wine' || id === 'cider') return caskName(id, variety)
+  if (id === 'wine' || id === 'cider') return caskName(id, named)
   if (id === 'oil') return m.names_item_oil()
   if (id === 'flour') return m.names_item_flour()
   if (id === 'bread') return m.names_item_bread()
   if (id === 'honey') return m.names_item_honey()
   if (id === 'vodka' || id === 'beer' || id === 'brandy' || id === 'mixed') return SPIRIT_NAME[id]()
-  if (id.startsWith('jam-')) return jamJarName(id.slice(4) as JamCrop, variety)
+  if (id.startsWith('jam-')) return jamJarName(id.slice(4) as JamCrop, named)
   if (!isCropStall(id)) throw new Error(`stallGoodName: ${id}`)
-  return cropVariety(id, variety)
+  return cropVariety(id, named)
 }
 
 export type InfusedBins = { [K in InfusedKey]: number }
@@ -80,15 +80,15 @@ export function stallX(id: StallGoodId, mods: readonly Modifier[]): number {
   return CROPS[id].sale * saleMul(id, mods)
 }
 
-function emptyBins(): { [K in VarietyId]: InfusedBins } {
-  return Object.fromEntries(VARIETY_IDS.map(v => [v, { plain: 0, infused: 0 }])) as { [K in VarietyId]: InfusedBins }
+function emptyBins(): { [K in NamedKey]: InfusedBins } {
+  return { plain: { plain: 0, infused: 0 }, named: { plain: 0, infused: 0 } }
 }
 
 export class StallGood {
   readonly id: StallGoodId
   sat: number
-  readonly stock: { [K in VarietyId]: InfusedBins }
-  readonly worth: { [K in VarietyId]: InfusedBins }
+  readonly stock: { [K in NamedKey]: InfusedBins }
+  readonly worth: { [K in NamedKey]: InfusedBins }
 
   constructor(id: StallGoodId) {
     this.id = id
@@ -97,30 +97,30 @@ export class StallGood {
     this.worth = emptyBins()
   }
 
-  take(variety: VarietyId, count: number, unitWorth: number): void {
-    this.stock[variety].plain += count
-    this.worth[variety].plain += count * unitWorth
+  take(named: boolean, count: number, unitWorth: number): void {
+    this.stock[namedKey(named)].plain += count
+    this.worth[namedKey(named)].plain += count * unitWorth
   }
 
   takeSugar(liters: number, unitSale: number): void {
-    this.stock.base.plain += liters
-    this.worth.base.plain += liters * unitSale
+    this.stock.plain.plain += liters
+    this.worth.plain.plain += liters * unitSale
   }
 
   takeBaked(count: number, unitSale: number): void {
-    this.stock.base.plain += count
-    this.worth.base.plain += count * unitSale
+    this.stock.plain.plain += count
+    this.worth.plain.plain += count * unitSale
   }
 
-  takeSpirit(variety: VarietyId, count: number, unitSale: number, infused: boolean): void {
+  takeSpirit(named: boolean, count: number, unitSale: number, infused: boolean): void {
     const k = infusedKey(infused)
-    this.stock[variety][k] += count
-    this.worth[variety][k] += count * unitSale
+    this.stock[namedKey(named)][k] += count
+    this.worth[namedKey(named)][k] += count * unitSale
   }
 }
 
 export function binCount(g: StallGood): number {
-  return VARIETY_IDS.reduce((n, variety) => n + g.stock[variety].plain + g.stock[variety].infused, 0)
+  return NAMED_KEYS.reduce((n, k) => n + g.stock[k].plain + g.stock[k].infused, 0)
 }
 
 export type StallMap = { [K in StallGoodId]: StallGood }

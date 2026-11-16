@@ -9,19 +9,17 @@ import { SKUS } from '../../defs/research.ts'
 import { TREES, TREE_RATE_HAPPY, TREE_RATE_ON } from '../../defs/trees.ts'
 import {
   ALMANAC_AT,
-  HEIRLOOM_AT,
-  HEIRLOOM_PLACE_AT,
-  HEIRLOOM_PURPOSE_AT,
+  NAMED_AT,
+  NAMED_PLACE_AT,
+  NAMED_PURPOSE_AT,
+  NAMED_SALE,
+  namedKey,
+  namedOf,
+  namedOptions,
   needsNeighbour,
-  PURPOSE_MUL,
-  tierOf,
-  VARIANT_AT,
-  VARIANT_PURPOSE_AT,
-  VARIETIES,
-  VARIETY,
   type AlmanacEntry,
+  type NamedKey,
   type Purpose,
-  type VarietyId,
 } from '../../defs/varieties.ts'
 import { PLANT_CROPS, TREE_IDS, type GrownCrop, type TreeId } from '../../sim/ids.ts'
 import { faceName, type Face } from '../../sim/item.ts'
@@ -37,8 +35,8 @@ import { BLUE, BROWN, GREEN, Portrait } from './almanac-cards.tsx'
 import type { AlmanacDone } from './almanac.tsx'
 import { AlmanacTip, skuEntry, STAGES, toolIds, TREE_STAGES, type Price, type ToolFamily } from './nav.tsx'
 
-function fruitFace(crop: GrownCrop, variety: VarietyId, sale: number): Face {
-  return { kind: 'fruit', crop, variety, quality: 0, count: 1, unitSale: sale, freshness: 1, cut: false }
+function fruitFace(crop: GrownCrop, named: boolean, sale: number): Face {
+  return { kind: 'fruit', crop, named, quality: 0, count: 1, unitSale: sale, freshness: 1, cut: false }
 }
 
 type Better = 'less' | 'more'
@@ -58,7 +56,7 @@ function goodness(v: number, s: Scale): number {
 type GroupScales = { water: Scale; range: Scale; fert: Scale; sale: Scale; fresh: Scale }
 
 function groupScales(crops: readonly GrownCrop[]): GroupScales {
-  const all = crops.flatMap(crop => VARIETIES[crop].map(variety => statsOf(crop, variety, 0, [])))
+  const all = crops.flatMap(crop => namedOptions(crop).map(named => statsOf(crop, named, 0, [])))
   const of = (f: (s: Stats) => number, better: Better) => scaleOf(all.map(f), better)
   return {
     water: of(s => s.waterUsePerSec, 'less'),
@@ -72,7 +70,7 @@ function groupScales(crops: readonly GrownCrop[]): GroupScales {
 const PLANT_SCALES = groupScales(PLANT_CROPS)
 const TREE_SCALES = groupScales(TREE_IDS)
 const GROW_SCALE = scaleOf(
-  PLANT_CROPS.flatMap(crop => VARIETIES[crop].map(variety => statsOf(crop, variety, 0, []).growSeconds)),
+  PLANT_CROPS.flatMap(crop => namedOptions(crop).map(named => statsOf(crop, named, 0, []).growSeconds)),
   'less',
 )
 const SEED_SCALE = scaleOf(PLANT_CROPS.map(crop => CROPS[crop].seed), 'less')
@@ -85,7 +83,7 @@ const PURPOSE_LABEL: { readonly [K in Purpose]: () => string } = {
   alcohol: m.names_purpose_alcohol,
 }
 
-const BEST_NOTE: { readonly [K in Purpose]: (p: { on: number; off: number; crop: string }) => string } = {
+const BEST_NOTE: { readonly [K in Purpose]: (p: { on: number; crop: string }) => string } = {
   produce: m.almanac_best_produce,
   processed: m.almanac_best_processed,
   alcohol: m.almanac_best_alcohol,
@@ -114,17 +112,16 @@ function studied(n: number, level: number, line: Line): Line {
   return n >= level ? line : { kind: 'unknown', label: line.label, left: level - n }
 }
 
-function varietyLines(crop: GrownCrop, variety: VarietyId, n: number, tree: boolean): Line[] {
-  if (variety === 'base') return []
-  const { tier, purpose } = VARIETY[variety]
-  const { on, off } = PURPOSE_MUL[tier]
-  const best = studied(n, tier === 'variant' ? VARIANT_PURPOSE_AT : HEIRLOOM_PURPOSE_AT, {
+function varietyLines(crop: GrownCrop, named: boolean, n: number, tree: boolean): Line[] {
+  if (!named) return []
+  const { purpose } = namedOf(crop)
+  const best = studied(n, NAMED_PURPOSE_AT, {
     kind: 'note',
     label: m.almanac_stat_best_for(),
     value: PURPOSE_LABEL[purpose](),
-    note: BEST_NOTE[purpose]({ on, off, crop: CROP_NAME[crop]() }),
+    note: BEST_NOTE[purpose]({ on: NAMED_SALE, crop: CROP_NAME[crop]() }),
   })
-  if (tier !== 'heirloom' || n < HEIRLOOM_PLACE_AT || !needsNeighbour(variety)) return [best]
+  if (n < NAMED_PLACE_AT || !needsNeighbour(crop, true)) return [best]
   const args = { crop: CROP_NAME[crop](), reach: NEIGHBOUR_REACH }
   return [
     best,
@@ -154,15 +151,14 @@ function waterLines(st: Stats, g: GroupScales, mid: number, n: number): Line[] {
   ]
 }
 
-function plantLines(crop: GrownCrop, variety: VarietyId, n: number, rules: Rules): Line[] {
-  const st = statsOf(crop, variety, 0, [difficultyModifier(rules.difficulty)])
+function plantLines(crop: GrownCrop, named: boolean, n: number, rules: Rules): Line[] {
+  const st = statsOf(crop, named, 0, [difficultyModifier(rules.difficulty)])
   const g = PLANT_SCALES
-  const seed: Line[] =
-    variety === 'base'
-      ? [{ kind: 'bar', label: m.almanac_stat_seed_price(), value: <Coin n={CROPS[crop].seed} />, good: goodness(CROPS[crop].seed, SEED_SCALE) }]
-      : []
+  const seed: Line[] = named
+    ? []
+    : [{ kind: 'bar', label: m.almanac_stat_seed_price(), value: <Coin n={CROPS[crop].seed} />, good: goodness(CROPS[crop].seed, SEED_SCALE) }]
   return [
-    ...varietyLines(crop, variety, n, false),
+    ...varietyLines(crop, named, n, false),
     { kind: 'bar', label: m.almanac_stat_sell(), value: <Coin n={st.sale} />, good: goodness(st.sale, g.sale) },
     ...seed,
     studied(n, entryAt('grow'), {
@@ -171,7 +167,7 @@ function plantLines(crop: GrownCrop, variety: VarietyId, n: number, rules: Rules
       value: daysText(st.growSeconds),
       good: goodness(st.growSeconds, GROW_SCALE),
     }),
-    ...waterLines(st, g, SOIL_WATER_MID, n),
+    ...waterLines(st, g, SOIL_WATER_MID * st.waterMidMul, n),
     studied(n, entryAt('fert'), {
       kind: 'bar',
       label: m.almanac_stat_fert(),
@@ -187,12 +183,12 @@ function plantLines(crop: GrownCrop, variety: VarietyId, n: number, rules: Rules
   ]
 }
 
-function treeLines(tree: TreeId, variety: VarietyId, n: number, rules: Rules): Line[] {
-  const st = statsOf(tree, variety, 0, [difficultyModifier(rules.difficulty)])
+function treeLines(tree: TreeId, named: boolean, n: number, rules: Rules): Line[] {
+  const st = statsOf(tree, named, 0, [difficultyModifier(rules.difficulty)])
   const def = TREES[tree]
   const g = TREE_SCALES
   return [
-    ...varietyLines(tree, variety, n, true),
+    ...varietyLines(tree, named, n, true),
     { kind: 'bar', label: m.almanac_stat_sell(), value: <Coin n={st.sale} />, good: goodness(st.sale, g.sale) },
     studied(n, entryAt('grow'), {
       kind: 'bar',
@@ -206,7 +202,7 @@ function treeLines(tree: TreeId, variety: VarietyId, n: number, rules: Rules): L
       value: m.almanac_days_in_season({ n: round2(days(def.fruitSeconds / (TREE_RATE_ON + TREE_RATE_HAPPY))) }),
       good: goodness(def.fruitSeconds, FRUIT_EVERY_SCALE),
     }),
-    ...waterLines(st, g, TREE_WATER_MID, n),
+    ...waterLines(st, g, TREE_WATER_MID * st.waterMidMul, n),
     studied(n, entryAt('fert'), {
       kind: 'bar',
       label: m.almanac_stat_fert(),
@@ -222,33 +218,30 @@ function treeLines(tree: TreeId, variety: VarietyId, n: number, rules: Rules): L
   ]
 }
 
-function foundVarieties(crop: GrownCrop, n: number): VarietyId[] {
-  return VARIETIES[crop].filter(v => {
-    const tier = tierOf(v)
-    if (tier === 'base') return true
-    return n >= (tier === 'variant' ? VARIANT_AT : HEIRLOOM_AT)
-  })
+function foundVarieties(crop: GrownCrop, n: number): readonly NamedKey[] {
+  return namedOptions(crop)
+    .filter(named => !named || n >= NAMED_AT)
+    .map(namedKey)
 }
 
-function varietyLabel(variety: VarietyId): string {
-  return variety === 'base' ? m.almanac_variety_plain() : varietyName(variety)
+function varietyLabel(crop: GrownCrop, key: NamedKey): string {
+  return key === 'named' ? varietyName(crop) : m.almanac_variety_plain()
 }
 
-
-function PlantGrowing({ crop, variety }: { crop: GrownCrop; variety: VarietyId }) {
+function PlantGrowing({ crop, named }: { crop: GrownCrop; named: boolean }) {
   const stage = STAGES[useCycle(STAGES.length)]
   return (
     <svg
       className="h-16 w-16"
       viewBox="0 0 24 24"
-      dangerouslySetInnerHTML={{ __html: cropInner(crop, stage === 'ripe' ? ripeGroup(variety) : stage) }}
+      dangerouslySetInnerHTML={{ __html: cropInner(crop, stage === 'ripe' ? ripeGroup(named) : stage) }}
     />
   )
 }
 
-function TreeGrowing({ tree, variety }: { tree: TreeId; variety: VarietyId }) {
+function TreeGrowing({ tree, named }: { tree: TreeId; named: boolean }) {
   const stage = TREE_STAGES[useCycle(TREE_STAGES.length)]
-  return <svg className="h-20 w-10" viewBox="0 0 24 48" dangerouslySetInnerHTML={{ __html: treeStage(tree, stage, variety) }} />
+  return <svg className="h-20 w-10" viewBox="0 0 24 48" dangerouslySetInnerHTML={{ __html: treeStage(tree, stage, named) }} />
 }
 
 const RATING_DOTS = [0, 1, 2, 3, 4] as const
@@ -312,23 +305,24 @@ function CropShell({
   n: number
   done: AlmanacDone
   ground: string
-  growing: (variety: VarietyId) => ReactNode
-  lines: (variety: VarietyId) => Line[]
+  growing: (named: boolean) => ReactNode
+  lines: (named: boolean) => Line[]
 }) {
-  const [variety, setVariety] = useState<VarietyId>('base')
+  const [key, setKey] = useState<NamedKey>('plain')
+  const named = key === 'named'
   const found = foundVarieties(crop, n)
-  const fruit = (v: VarietyId) => fruitFace(crop, v, statsOf(crop, v, 0, []).sale)
-  const products = recipesUsing(fruit(variety)).filter(r => recipeOpen(r.machine, done))
+  const fruit = fruitFace(crop, named, statsOf(crop, named, 0, []).sale)
+  const products = recipesUsing(fruit).filter(r => recipeOpen(r.machine, done))
   return (
     <>
       <div className="mb-2 text-lg leading-relaxed text-ink">{CROP_NAME[crop]()}</div>
       <p className="mb-4 text-base leading-relaxed text-ink/75">{CROPS[crop].desc()}</p>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Portrait caption={m.almanac_caption_fruit()} fill={BROWN}>
-          <svg className="h-16 w-16" viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: faceGfx(fruit(variety)) }} />
+          <svg className="h-16 w-16" viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: faceGfx(fruit) }} />
         </Portrait>
         <Portrait caption={m.almanac_caption_growing()} fill={ground}>
-          {growing(variety)}
+          {growing(named)}
         </Portrait>
         {products.length > 0 && <ProductArrow />}
         {products.map((recipe, i) => (
@@ -336,31 +330,31 @@ function CropShell({
         ))}
       </div>
       <Tabs.Root
-        value={variety}
+        value={key}
         onValueChange={v => {
           const next = found.find(x => x === v)
           if (next === undefined) throw new Error(v)
-          setVariety(next)
+          setKey(next)
         }}
       >
-        {VARIETIES[crop].length > 1 && (
+        {namedOptions(crop).length > 1 && (
           <Tabs.List className={`mb-3 ${tabSelectListClass}`}>
-            {found.map(v => (
-              <Tabs.Trigger key={v} value={v} className={tabSelectClass}>
-                {varietyLabel(v)}
+            {found.map(k => (
+              <Tabs.Trigger key={k} value={k} className={tabSelectClass}>
+                {varietyLabel(crop, k)}
               </Tabs.Trigger>
             ))}
-            {found.length < VARIETIES[crop].length && (
+            {found.length < namedOptions(crop).length && (
               <Tabs.Trigger value="unknown" disabled className={tabSelectClass}>
                 {m.almanac_variety_unknown()}
               </Tabs.Trigger>
             )}
           </Tabs.List>
         )}
-        {found.map(v => (
-          <Tabs.Content key={v} value={v}>
+        {found.map(k => (
+          <Tabs.Content key={k} value={k}>
             <div className="grid grid-cols-[max-content_5rem_1fr] items-center gap-x-3 gap-y-2">
-              {lines(v).map(line => (
+              {lines(k === 'named').map(line => (
                 <LineCells key={line.label} line={line} />
               ))}
             </div>
@@ -378,8 +372,8 @@ export function CropPane({ crop, n, done, rules }: { crop: GrownCrop; n: number;
       n={n}
       done={done}
       ground={BROWN}
-      growing={v => <PlantGrowing crop={crop} variety={v} />}
-      lines={v => plantLines(crop, v, n, rules)}
+      growing={named => <PlantGrowing crop={crop} named={named} />}
+      lines={named => plantLines(crop, named, n, rules)}
     />
   )
 }
@@ -391,8 +385,8 @@ export function TreePane({ tree, n, done, rules }: { tree: TreeId; n: number; do
       n={n}
       done={done}
       ground={GREEN}
-      growing={v => <TreeGrowing tree={tree} variety={v} />}
-      lines={v => treeLines(tree, v, n, rules)}
+      growing={named => <TreeGrowing tree={tree} named={named} />}
+      lines={named => treeLines(tree, named, n, rules)}
     />
   )
 }

@@ -49,7 +49,7 @@ async function setCrop(page: Page, at: At, growing: boolean): Promise<void> {
         w.setCell(a, e.bare('soft', 0))
         return
       }
-      w.setCell(a, { kind: 'growing', soil: new e.Soil(0.2, 1, 0.03), plant: new e.Plant('carrot', 'base', 0) })
+      w.setCell(a, { kind: 'growing', soil: new e.Soil(0.2, 1, 0.03), plant: new e.Plant('carrot', false, 0) })
     },
     [at, growing] as const,
   )
@@ -100,7 +100,7 @@ test('vertical spray is oriented like its AoE, both facings', async ({ page }) =
       cells.forEach((c: { col: number; row: number }) => {
         const kind = w.cell(c).kind
         if (w.inWorld(c) && kind !== 'pump' && kind !== 'house' && kind !== 'warehouse' && kind !== 'postbox')
-          w.setCell(c, { kind: 'growing', soil: new e.Soil(0.2, 1, 0.03), plant: new e.Plant('carrot', 'base', 0) })
+          w.setCell(c, { kind: 'growing', soil: new e.Soil(0.2, 1, 0.03), plant: new e.Plant('carrot', false, 0) })
       })
       ;(window as unknown as { __aoe: unknown }).__aoe = cells
     }, [rotate, PUMP_EDGE, PUMP_VERTEX] as const)
@@ -193,7 +193,7 @@ test('a barrel bubbles while it ages and stops when it is done', async ({ page }
     w.confirmPlace({ col: 18, row: 6 })
     const c = w.cell({ col: 18, row: 6 })
     c.crop = 'grape'
-    c.feed = [{ variety: 'base', quality: 0, count: e.BARREL_CAP }]
+    c.feed = [{ named: false, quality: 0, count: e.BARREL_CAP }]
     c.age = 0
     w.ping()
   })
@@ -222,7 +222,7 @@ test('a still with no water shows no steam; steam follows progress', async ({ pa
     w.buy('buy-still')
     w.confirmPlace(at)
     const c = w.cell(at)
-    c.load = { kind: 'spirit', feed: [{ crop: 'potato', variety: 'base', quality: 0, count: e.STILL_CAP }] }
+    c.load = { kind: 'spirit', feed: [{ crop: 'potato', named: false, quality: 0, count: e.STILL_CAP }] }
     c.progress = 0
     w.ping()
   })

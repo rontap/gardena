@@ -68,6 +68,7 @@ export function gateLine(world: World, id: SkuId, state: RowState): string {
   if (state !== 'not-researched') return REASON[state]()
   const sku = SKUS[id]
   if (sku.need === 'prize') return m.hud_prize_not_sale()
+  if (sku.need === 'off') return m.hud_sku_off()
   if (sku.unlock !== 'start' && !world.done.has(sku.unlock)) return m.hud_needs_research({ name: RESEARCH[sku.unlock].name })
   if (sku.need.length > 0) return m.hud_needs_or({ names: sku.need.map(r => RESEARCH[r].name).join(' or ') })
   return REASON[state]()
@@ -108,7 +109,7 @@ export function SkuCallout({ world, id }: { world: World; id: SkuId }) {
           <span>{skuDesc(id, world.pace)}</span>
           {made.kind === 'seeds' && (
             <span className="mt-1 block">
-              {cropVariety(made.crop, 'base')} {m.hud_shop_seed({ n: 0 })}
+              {cropVariety(made.crop, false)} {m.hud_shop_seed({ n: 0 })}
             </span>
           )}
           {recipes.length > 0 && (

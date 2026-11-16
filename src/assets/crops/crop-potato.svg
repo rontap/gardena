@@ -33,7 +33,7 @@
     <rect fill="#cfc6b0" x="17" y="17" width="1" height="1"/>
     <rect fill="#1c1710" x="19" y="19" width="1" height="1"/>
   </g>
-  <g id="ripe-variant">
+  <g id="ripe-named">
     <rect fill="#1c1710" x="3" y="8" width="18" height="9"/>
     <rect fill="#6bc04a" x="4" y="9" width="16" height="7"/>
     <rect fill="#3a6232" x="7" y="11" width="10" height="3"/>

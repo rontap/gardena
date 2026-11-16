@@ -24,14 +24,14 @@ import {
   WEED_SPRAY_BAG,
 } from '../../defs/items.ts'
 import { ANNUAL_IDS, BARREL_CROPS, JAM_CROPS, MILL_RECIPES, PLANT_CROPS, STILL_CROPS, TREE_IDS, type GrownCrop, type JamCrop, type MillRecipe } from '../ids.ts'
-import { tierOf, VARIETIES, type VarietyId } from '../../defs/varieties.ts'
+import { namedOptions } from '../../defs/varieties.ts'
 import { barrelNeed, jamSugar, millNeed, millWork } from './machine.ts'
 import { Barrel, CompostBox, Grinder, JamMachine, Mill, PotStill } from '../building.ts'
 import {
   BARREL_PINS,
   GRIND_PINS,
+  GRIND_NAMED_PINS,
   GRIND_PLAIN_PINS,
-  GRIND_VARIANT_PINS,
   JAM_PINS,
   MACHINE_IDS,
   MILL_PINS,
@@ -42,7 +42,7 @@ import {
   recipesUsing,
 } from './recipe.ts'
 import type { Ingredient, Recipe } from './recipe.ts'
-import { faceName, type Face } from '../item.ts'
+import { compostValue, faceName, type Face } from '../item.ts'
 
 const BASE = { shape: 'rect', col: 10, row: 12, w: 1, h: 1 } as const
 
@@ -69,11 +69,11 @@ describe('recipes.table', () => {
 
   test('row counts follow the collapsed products, not the variety count', () => {
     expect(recipesOf('mill').length).toBe(MILL_RECIPES.length)
-    expect(recipesOf('jam').length).toBe(8)
+    expect(recipesOf('jam').length).toBe(7)
     expect(recipesOf('still').length).toBe(STILL_CROPS.length + 3)
     expect(recipesOf('barrel').length).toBe(BARREL_CROPS.length * 2)
     expect(recipesOf('grinder').length).toBe(2)
-    expect(recipesOf('compost-box').length).toBe(5)
+    expect(recipesOf('compost-box').length).toBe(9)
     expect(recipesOf('furnace').length).toBe(7)
     expect(recipesOf('infuser').length).toBe(5)
     expect(recipesOf('refuel').length).toBe(4)
@@ -133,89 +133,102 @@ describe('recipes.table', () => {
     expect(recipesOf('still').filter(spray)).toHaveLength(1)
   })
 
-  test('`machines.jam-sugar` — Sugar is per jar: `san-marzano` none, tomato twice a jam, everything else `JAM_SUGAR`. A jar at 0 carries no sugar input.', () => {
-    expect(jamSugar('grape', 'concord')).toBe(JAM_SUGAR)
-    expect(jamSugar('tomato', 'base')).toBe(KETCHUP_SUGAR)
-    expect(jamSugar('tomato', 'green-zebra')).toBe(KETCHUP_SUGAR)
+  test('`machines.jam-sugar` — Sugar is per jar: Named tomato none, Plain tomato twice a jam, everything else `JAM_SUGAR`. A jar at 0 carries no sugar input.', () => {
+    expect(jamSugar('grape', true)).toBe(JAM_SUGAR)
+    expect(jamSugar('tomato', false)).toBe(KETCHUP_SUGAR)
     expect(KETCHUP_SUGAR).toBe(2 * JAM_SUGAR)
-    expect(jamSugar('tomato', 'san-marzano')).toBe(0)
+    expect(jamSugar('tomato', true)).toBe(0)
     recipesOf('jam').forEach(r => {
       expect(unitsOf(r.inputs[0])).toBe(JAM_IN)
       const out = r.out
       if (out.kind !== 'exact' || out.face.kind !== 'jam') throw new Error('jam row')
-      const sugar = jamSugar(out.face.crop, out.face.variety)
+      const sugar = jamSugar(out.face.crop, out.face.named)
       expect(litersOf(r.inputs)).toEqual(sugar === 0 ? [] : [sugar])
     })
   })
 
-  test('grinder yields the seed range in lockstep with every crop and variety', () => {
-    const [plain, variant] = recipesOf('grinder')
+  test('grinder yields the seed range in lockstep with every crop, Plain and Named', () => {
+    const [plain, named] = recipesOf('grinder')
     expect(plain.out).toMatchObject({ kind: 'range', min: GRIND_MIN, max: GRIND_MAX })
-    expect(variant.out).toMatchObject({ kind: 'range', min: GRIND_MIN, max: GRIND_MAX })
-    const pins = [...PLANT_CROPS, ...TREE_IDS].flatMap(crop => VARIETIES[crop].map(v => [crop, v]))
-    expect(GRIND_PINS.map(p => [p.crop, p.variety])).toEqual(pins)
-    expect(GRIND_VARIANT_PINS.every(p => ANNUAL_IDS.some(a => a === p.crop) && tierOf(p.variety) === 'variant')).toBe(true)
-    expect(GRIND_PLAIN_PINS).toEqual(GRIND_PINS.filter(p => !GRIND_VARIANT_PINS.includes(p)))
+    expect(named.out).toMatchObject({ kind: 'range', min: GRIND_MIN, max: GRIND_MAX })
+    const pins = [...PLANT_CROPS, ...TREE_IDS].flatMap(crop => namedOptions(crop).map(n => [crop, n]))
+    expect(GRIND_PINS.map(p => [p.crop, p.named])).toEqual(pins)
+    expect(GRIND_NAMED_PINS.every(p => ANNUAL_IDS.some(a => a === p.crop) && p.named)).toBe(true)
+    expect(GRIND_PLAIN_PINS).toEqual(GRIND_PINS.filter(p => !GRIND_NAMED_PINS.includes(p)))
     const input = plain.inputs[0]
     expect(input.kind).toBe('any')
     expect(plain.out.kind).toBe('range')
     if (input.kind !== 'any' || plain.out.kind !== 'range') return
-    expect(input.faces.map(f => (f.kind === 'fruit' ? [f.crop, f.variety] : []))).toEqual(
-      GRIND_PLAIN_PINS.map(p => [p.crop, p.variety]),
+    expect(input.faces.map(f => (f.kind === 'fruit' ? [f.crop, f.named] : []))).toEqual(
+      GRIND_PLAIN_PINS.map(p => [p.crop, p.named]),
     )
     expect(
-      plain.out.faces.map(f => (f.kind === 'seeds' ? ['seeds', f.crop, f.variety] : f.kind === 'tree-seed' ? ['tree-seed', f.tree, f.variety] : [])),
+      plain.out.faces.map(f => (f.kind === 'seeds' ? ['seeds', f.crop, f.named] : f.kind === 'tree-seed' ? ['tree-seed', f.tree, f.named] : [])),
     ).toEqual(
       GRIND_PLAIN_PINS.map(p =>
         ANNUAL_IDS.some(a => a === p.crop)
-          ? ['seeds', p.crop, p.variety]
-          : ['tree-seed', p.crop, 'base'],
+          ? ['seeds', p.crop, p.named]
+          : ['tree-seed', p.crop, false],
       ),
     )
   })
 
-  test("`recipesOf('grinder')` is two rows. Second row is annual `variant` fruit only, yield that Variety's seeds. First row is every other grind pin: `'base'` and `heirloom` annuals plus tree fruit. Trees never join the second row. Sim `grindProduct` is unchanged.", () => {
-    const [plain, variant] = recipesOf('grinder')
-    const vIn = variant.inputs[0]
-    const vOut = variant.out
+  test("`recipesOf('grinder')` is two rows. Second row is annual Named fruit only, yield Named seeds. First row is every other grind pin: Plain annuals plus tree fruit. Trees never join the second row. Sim `grindProduct` is unchanged.", () => {
+    const [plain, named] = recipesOf('grinder')
+    const vIn = named.inputs[0]
+    const vOut = named.out
     expect(vIn.kind).toBe('any')
     expect(vOut.kind).toBe('range')
     if (vIn.kind !== 'any' || vOut.kind !== 'range') return
-    expect(vIn.faces.map(f => (f.kind === 'fruit' ? [f.crop, f.variety] : []))).toEqual(
-      GRIND_VARIANT_PINS.map(p => [p.crop, p.variety]),
+    expect(vIn.faces.map(f => (f.kind === 'fruit' ? [f.crop, f.named] : []))).toEqual(
+      GRIND_NAMED_PINS.map(p => [p.crop, p.named]),
     )
-    expect(vOut.faces.map(f => (f.kind === 'seeds' ? [f.crop, f.variety] : []))).toEqual(
-      GRIND_VARIANT_PINS.map(p => [p.crop, p.variety]),
+    expect(vOut.faces.map(f => (f.kind === 'seeds' ? [f.crop, f.named] : []))).toEqual(
+      GRIND_NAMED_PINS.map(p => [p.crop, p.named]),
     )
     const pIn = plain.inputs[0]
     if (pIn.kind !== 'any') return
-    expect(pIn.faces.some(f => f.kind === 'fruit' && ANNUAL_IDS.some(a => a === f.crop) && tierOf(f.variety) === 'variant')).toBe(false)
+    expect(pIn.faces.some(f => f.kind === 'fruit' && ANNUAL_IDS.some(a => a === f.crop) && f.named)).toBe(false)
     expect(pIn.faces.some(f => f.kind === 'fruit' && TREE_IDS.some(t => t === f.crop))).toBe(true)
   })
 
-  test('Compost lists five recipes. Fruit: any `CropId`. Green: weed, grass. Rotten: `CropClass` faces, amount `COMPOST_NEED / COMPOST_VALUE.rotten` (10). Mushroom: Fly agaric, Truffle, amount `COMPOST_NEED / COMPOST_VALUE[\'fly-agaric\']`. Ash: `one`, amount `COMPOST_NEED / COMPOST_VALUE.ash`. Sim still counts `COMPOST_NEED` waste. Empty box cycles all list rows.', () => {
-    const [fruit, green, rotten, mushroom, ash] = recipesOf('compost-box')
-    expect(recipesOf('compost-box').length).toBe(5)
+  test('Compost rows cover exactly the item kinds `COMPOST_VALUE` takes: the panel shows every item the box accepts and no item it refuses.', () => {
+    const kinds = recipesOf('compost-box').flatMap(r => r.inputs.flatMap(i => (i.kind === 'any' ? i.faces : [i.face]).map(f => f.kind)))
+    expect([...new Set(kinds)].sort()).toEqual(Object.keys(COMPOST_VALUE).sort())
+  })
+
+  test('Compost lists nine recipes. Fruit: any `CropId`. Pulled weed: `one`, amount `COMPOST_NEED / COMPOST_VALUE.weed`. Cut grass: `one`, amount `COMPOST_NEED / COMPOST_VALUE.grass`. Rotten: `CropClass` faces, amount `COMPOST_NEED / COMPOST_VALUE.rotten` (20). Mushroom: Fly agaric, Truffle, amount `COMPOST_NEED / COMPOST_VALUE[\'fly-agaric\']`. Ash, Wood: `one`. Seeds: any annual. Dead plant: `CropClass` faces. Sugar is not compost. Sim still counts `COMPOST_NEED` waste. Empty box cycles all list rows.', () => {
+    const [fruit, weed, grass, rotten, mushroom, ash, wood, seeds, dead] = recipesOf('compost-box')
+    expect(recipesOf('compost-box').length).toBe(9)
+    expect(wood.inputs[0].kind === 'one' && wood.inputs[0].face.kind).toBe('wood')
+    expect(unitsOf(wood.inputs[0])).toBe(COMPOST_NEED / COMPOST_VALUE.wood)
+    expect(compostValue({ kind: 'sugar', liters: 5, capacityLiters: 5, unitSale: 0, quality: 0 })).toBe(0)
+    expect(seeds.inputs[0].kind === 'any' && seeds.inputs[0].faces.map(f => (f.kind === 'seeds' ? f.crop : ''))).toEqual([...ANNUAL_IDS])
+    expect(unitsOf(seeds.inputs[0])).toBe(COMPOST_NEED / COMPOST_VALUE.seeds)
+    expect(dead.inputs[0].kind === 'any' && dead.inputs[0].faces.map(f => (f.kind === 'dead' ? f.cls : ''))).toEqual(['root', 'grain', 'fruit'])
+    expect(unitsOf(dead.inputs[0])).toBe(COMPOST_NEED / COMPOST_VALUE.dead)
     expect(fruit.inputs[0].kind).toBe('any')
-    expect(green.inputs[0].kind).toBe('any')
+    expect(weed.inputs[0].kind === 'one' && weed.inputs[0].face.kind).toBe('weed')
+    expect(grass.inputs[0].kind === 'one' && grass.inputs[0].face.kind).toBe('grass')
     expect(rotten.inputs[0].kind).toBe('any')
     expect(mushroom.inputs[0].kind).toBe('any')
     expect(ash.inputs[0].kind).toBe('one')
-    if (fruit.inputs[0].kind !== 'any' || green.inputs[0].kind !== 'any' || rotten.inputs[0].kind !== 'any') return
+    if (fruit.inputs[0].kind !== 'any' || rotten.inputs[0].kind !== 'any') return
     if (mushroom.inputs[0].kind !== 'any') return
     expect(fruit.inputs[0].faces.map(f => (f.kind === 'fruit' ? f.crop : ''))).toEqual([...PLANT_CROPS, ...TREE_IDS])
-    expect(green.inputs[0].faces.map(f => f.kind)).toEqual(['weed', 'grass'])
     expect(mushroom.inputs[0].faces.map(f => f.kind)).toEqual(['fly-agaric', 'truffle'])
     expect(unitsOf(mushroom.inputs[0])).toBe(COMPOST_NEED / COMPOST_VALUE['fly-agaric'])
     expect(rotten.inputs[0].faces.map(f => (f.kind === 'rotten' ? f.cls : ''))).toEqual(['root', 'grain', 'fruit'])
     expect(ash.inputs[0].kind === 'one' && ash.inputs[0].face.kind).toBe('ash')
     expect(unitsOf(fruit.inputs[0])).toBe(COMPOST_NEED / COMPOST_VALUE.fruit)
-    expect(unitsOf(green.inputs[0])).toBe(COMPOST_NEED / COMPOST_VALUE.weed)
+    expect(unitsOf(weed.inputs[0])).toBe(COMPOST_NEED / COMPOST_VALUE.weed)
+    expect(unitsOf(grass.inputs[0])).toBe(COMPOST_NEED / COMPOST_VALUE.grass)
     expect(unitsOf(rotten.inputs[0])).toBe(COMPOST_NEED / COMPOST_VALUE.rotten)
-    expect(unitsOf(rotten.inputs[0])).toBe(10)
+    expect(unitsOf(rotten.inputs[0])).toBe(20)
     expect(unitsOf(ash.inputs[0])).toBe(COMPOST_NEED / COMPOST_VALUE.ash)
     expect(fruit.out).toMatchObject({ kind: 'exact', amount: { kind: 'liters', l: COMPOST_LITERS } })
-    expect(green.out).toMatchObject({ kind: 'exact', amount: { kind: 'liters', l: COMPOST_LITERS } })
+    expect(weed.out).toMatchObject({ kind: 'exact', amount: { kind: 'liters', l: COMPOST_LITERS } })
+    expect(grass.out).toMatchObject({ kind: 'exact', amount: { kind: 'liters', l: COMPOST_LITERS } })
     expect(rotten.out).toMatchObject({ kind: 'exact', amount: { kind: 'liters', l: COMPOST_LITERS } })
     expect(ash.out).toMatchObject({ kind: 'exact', amount: { kind: 'liters', l: COMPOST_LITERS } })
   })
@@ -271,13 +284,13 @@ describe('recipes.state', () => {
 
   test('a full still with no progress is thirsty', () => {
     const still = new PotStill(BASE)
-    still.load = { kind: 'spirit', feed: [{ crop: 'potato', variety: 'base', quality: 0, count: STILL_CAP }] }
+    still.load = { kind: 'spirit', feed: [{ crop: 'potato', named: false, quality: 0, count: STILL_CAP }] }
     expect(craftState(still, 1).kind).toBe('thirsty')
   })
 
   test('a running still pins to its spirit', () => {
     const still = new PotStill(BASE)
-    still.load = { kind: 'spirit', feed: [{ crop: 'potato', variety: 'base', quality: 0, count: STILL_CAP }] }
+    still.load = { kind: 'spirit', feed: [{ crop: 'potato', named: false, quality: 0, count: STILL_CAP }] }
     still.progress = 0.5
     const craft = craftState(still, 1)
     expect(craft.kind).toBe('working')
@@ -292,8 +305,8 @@ describe('recipes.state', () => {
     still.load = {
       kind: 'spirit',
       feed: [
-        { crop: 'potato', variety: 'base', quality: 0, count: 5 },
-        { crop: 'wheat', variety: 'base', quality: 0, count: 5 },
+        { crop: 'potato', named: false, quality: 0, count: 5 },
+        { crop: 'wheat', named: false, quality: 0, count: 5 },
       ],
     }
     still.progress = 0.5
@@ -326,7 +339,7 @@ describe('recipes.state', () => {
     expect(craftState(jam, 1)).toMatchObject({ kind: 'filling', at: 1, have: 0, need: JAM_SUGAR })
     const passata = new JamMachine(BASE)
     passata.crop = 'tomato'
-    passata.variety = 'san-marzano'
+    passata.named = true
     passata.fruit = JAM_IN
     passata.sugar = 0
     expect(craftState(passata, 1).kind).toBe('working')
@@ -335,7 +348,7 @@ describe('recipes.state', () => {
   test('a barrel counts down to maturity', () => {
     const barrel = new Barrel(BASE)
     barrel.crop = 'grape'
-    barrel.feed = [{ variety: 'base', quality: 0, count: BARREL_CAP }]
+    barrel.feed = [{ named: false, quality: 0, count: BARREL_CAP }]
     const craft = craftState(barrel, 1)
     expect(craft).toMatchObject({ kind: 'working', progress: 0, left: BARREL_MATURE })
   })
@@ -373,7 +386,7 @@ describe('recipes.haste', () => {
     expect(hasted.kind === 'working' && hasted.left).toBeCloseTo(millWork('wheat') / (1.1 * 1.2))
 
     const still = new PotStill(BASE)
-    still.load = { kind: 'spirit', feed: [{ crop: 'potato', variety: 'base', quality: 0, count: STILL_CAP }] }
+    still.load = { kind: 'spirit', feed: [{ crop: 'potato', named: false, quality: 0, count: STILL_CAP }] }
     still.progress = 0.5
     const distilled = craftState(still, 1.1)
     expect(distilled.kind === 'working' && distilled.left).toBeCloseTo(STILL_SECONDS * 0.5)
@@ -382,7 +395,7 @@ describe('recipes.haste', () => {
 
     const barrel = new Barrel(BASE)
     barrel.crop = 'grape'
-    barrel.feed = [{ variety: 'base', quality: 0, count: 5 }]
+    barrel.feed = [{ named: false, quality: 0, count: 5 }]
     const aged = craftState(barrel, 1.1, 1.2)
     expect(aged.kind === 'working' && aged.left).toBe(BARREL_MATURE)
 
@@ -391,7 +404,7 @@ describe('recipes.haste', () => {
 })
 
 function fruit(crop: GrownCrop): Face {
-  return { kind: 'fruit', crop, variety: 'base', quality: 0, count: 1, unitSale: 0, freshness: 0.2, cut: false }
+  return { kind: 'fruit', crop, named: false, quality: 0, count: 1, unitSale: 0, freshness: 0.2, cut: false }
 }
 
 function outKind(r: Recipe): string {
@@ -423,8 +436,8 @@ describe('machines.recipes-using', () => {
     ])
     expect(recipesUsing(fruit('carrot'))).toEqual([])
     expect(recipesUsing(fruit('potato')).map(r => [r.machine, outKind(r)])).toEqual([['still', 'vodka']])
-    expect(recipesUsing({ kind: 'grass', count: 1 }).map(r => r.machine)).toEqual(['mill'])
-    expect(recipesUsing({ kind: 'weed', count: 1 })).toEqual([])
+    expect(recipesUsing({ kind: 'grass', count: 1 }).map(r => r.machine)).toEqual(['mill', 'compost-box'])
+    expect(recipesUsing({ kind: 'weed', count: 1 }).map(r => r.machine)).toEqual(['compost-box'])
     expect(recipesUsing({ kind: 'water' })).toEqual(recipesOf('still'))
     const sugarJams = recipesOf('jam').filter(r => litersOf(r.inputs).length > 0)
     expect(sugarJams.length).toBe(recipesOf('jam').length - 1)
@@ -440,58 +453,52 @@ describe('machines.recipes-using', () => {
     expect(recipesUsing({ kind: 'flour', quality: 0, count: 1, unitSale: 0 }).map(r => r.machine)).toEqual(['furnace'])
     expect(recipesUsing({ kind: 'flakes', quality: 0, count: 1 }).every(r => r.machine === 'infuser')).toBe(true)
     expect(recipesUsing({ kind: 'vanilla-extract', quality: 0, count: 1 }).every(r => r.machine === 'infuser')).toBe(true)
-    expect(recipesUsing({ kind: 'wood', count: 1 }).map(r => r.machine)).toEqual(['furnace', 'refuel'])
+    expect(recipesUsing({ kind: 'wood', count: 1 }).map(r => r.machine)).toEqual(['compost-box', 'furnace', 'refuel'])
     expect(recipesUsing({ kind: 'ash', count: 1 }).map(r => r.machine)).toEqual(['compost-box'])
   })
 })
 
 describe('machines.recipe-source', () => {
-  test('Mill, jam, still and barrel pin every variety of their crops (grass: one). Named jam titles on `concord` `black-raspberry` `san-marzano`; every other tomato is Ketchup.', () => {
+  test('Mill, jam, still and barrel pin Plain and, where the crop has one, Named (grass: one). Named jam titles on raspberry and tomato; Plain tomato is Ketchup.', () => {
     expect(MILL_PINS.filter(p => p.recipe === 'grass').length).toBe(1)
-    expect(MILL_PINS.filter(p => p.recipe === 'wheat').map(p => p.variety)).toEqual([...VARIETIES.wheat])
-    expect(JAM_PINS.filter(p => p.crop === 'tomato').map(p => p.variety)).toEqual([...VARIETIES.tomato])
-    expect(STILL_PINS.filter(p => p.crop === 'apricot').map(p => p.variety)).toEqual([...VARIETIES.apricot])
-    expect(BARREL_PINS.filter(p => p.crop === 'grape').map(p => p.variety)).toEqual([...VARIETIES.grape])
+    expect(MILL_PINS.filter(p => p.recipe === 'wheat').map(p => p.named)).toEqual([...namedOptions('wheat')])
+    expect(JAM_PINS.filter(p => p.crop === 'tomato').map(p => p.named)).toEqual([...namedOptions('tomato')])
+    expect(STILL_PINS.filter(p => p.crop === 'apricot').map(p => p.named)).toEqual([...namedOptions('apricot')])
+    expect(BARREL_PINS.filter(p => p.crop === 'grape').map(p => p.named)).toEqual([...namedOptions('grape')])
     expect(recipesOf('still')[recipesOf('still').length - 1].inputs[0].kind).toBe('any')
 
-    const jamName = (crop: JamCrop, variety: VarietyId): string =>
-      faceName({ kind: 'jam', crop, variety, quality: 0, count: 1, unitSale: 0, infused: false })
-    expect(jamName('grape', 'concord')).toBe('Grape jelly')
-    expect(jamName('raspberry', 'black-raspberry')).toBe('Black raspberry jam')
-    expect(jamName('tomato', 'san-marzano')).toBe('Passata')
-    expect(jamName('tomato', 'base')).toBe('Ketchup')
-    expect(jamName('tomato', 'green-zebra')).toBe('Ketchup')
-    expect(jamName('apricot', 'blenheim')).toContain('jam')
-    expect(jamName('cherry', 'bing')).toContain('jam')
+    const jamName = (crop: JamCrop, named: boolean): string =>
+      faceName({ kind: 'jam', crop, named, quality: 0, count: 1, unitSale: 0, infused: false })
+    expect(jamName('raspberry', true)).toBe('Black raspberry jam')
+    expect(jamName('tomato', true)).toBe('Passata')
+    expect(jamName('tomato', false)).toBe('Ketchup')
+    expect(jamName('apricot', true)).toContain('jam')
+    expect(jamName('cherry', true)).toContain('jam')
   })
 
   test('recipe.collapse -- rows of one machine and one crop whose product reads and draws the same merge into one row cycling the varieties. A product the player can tell apart keeps its own row.', () => {
     const wine = recipesOf('barrel').filter(r => r.out.kind === 'exact' && r.out.face.kind === 'cask' && r.out.face.cask === 'wine')
     expect(wine).toHaveLength(2)
-    const merged = wine[0].inputs[0]
-    expect(merged.kind === 'any' && merged.faces.map(f => (f.kind === 'fruit' ? f.variety : ''))).toEqual(['base', 'concord'])
+    const plain = wine[0].inputs[0]
+    expect(plain.kind === 'one' && plain.face.kind === 'fruit' && plain.face.named).toBe(false)
     const alone = wine[1].inputs[0]
-    expect(alone.kind === 'one' && alone.face.kind === 'fruit' && alone.face.variety).toBe('keknyelu')
+    expect(alone.kind === 'one' && alone.face.kind === 'fruit' && alone.face.named).toBe(true)
 
     const apricotJam = recipesOf('jam')[0].inputs[0]
-    expect(apricotJam.kind === 'any' && apricotJam.faces.map(f => (f.kind === 'fruit' ? f.variety : ''))).toEqual([
-      'base',
-      'blenheim',
-      'klosterneuburger',
-    ])
+    expect(apricotJam.kind === 'any' && apricotJam.faces.map(f => (f.kind === 'fruit' ? f.named : ''))).toEqual([false, true])
     const brandy = recipesOf('still').filter(
       r => r.out.kind === 'exact' && r.out.face.kind === 'spirit' && r.out.face.spirit === 'brandy',
     )
     expect(brandy).toHaveLength(2)
   })
 
-  test('`recipesUsing` matches a `one` input on crop + variety, and a collapsed `any` input whose faces are all one crop. It never matches the grinder, furnace or mixed-still rows, which take many crops.', () => {
-    const fruit = (crop: GrownCrop, variety: VarietyId) =>
-      ({ kind: 'fruit', crop, variety, quality: 0, count: 1, unitSale: 0, freshness: 1, cut: false }) as const
-    expect(recipesUsing(fruit('wheat', 'red-fife')).map(r => r.machine)).toEqual(['mill', 'still'])
-    const marzano = recipesUsing(fruit('tomato', 'san-marzano'))
+  test('`recipesUsing` matches a `one` input on crop + `named`, and a collapsed `any` input whose faces are all one crop. It never matches the grinder, furnace or mixed-still rows, which take many crops.', () => {
+    const fruit = (crop: GrownCrop, named: boolean) =>
+      ({ kind: 'fruit', crop, named, quality: 0, count: 1, unitSale: 0, freshness: 1, cut: false }) as const
+    expect(recipesUsing(fruit('wheat', true)).map(r => r.machine)).toEqual(['mill', 'still'])
+    const marzano = recipesUsing(fruit('tomato', true))
     expect(marzano.map(r => r.machine)).toEqual(['jam'])
-    expect(marzano[0].out.kind === 'exact' && marzano[0].out.face.kind === 'jam' && marzano[0].out.face.variety).toBe('san-marzano')
-    expect(recipesUsing(fruit('tomato', 'green-zebra')).map(r => r.machine)).toEqual(['jam'])
+    expect(marzano[0].out.kind === 'exact' && marzano[0].out.face.kind === 'jam' && marzano[0].out.face.named).toBe(true)
+    expect(recipesUsing(fruit('tomato', false)).map(r => r.machine)).toEqual(['jam'])
   })
 })

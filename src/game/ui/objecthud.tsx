@@ -35,7 +35,7 @@ function perDay(n: number): string {
 }
 
 function cropDay(world: World, crop: GrownCrop): number {
-  return statsOf(crop, 'base', 0, world.modifiers).waterUsePerSec * DAY_SECONDS
+  return statsOf(crop, false, 0, world.modifiers).waterUsePerSec * DAY_SECONDS
 }
 
 function sprinklerSpec(world: World, at: Vertex): HudSpec | undefined {
@@ -53,7 +53,7 @@ function sprinklerSpec(world: World, at: Vertex): HudSpec | undefined {
       crop,
       label: CROP_NAME[crop](),
       day: snapFlow(cropDay(world, crop)),
-      icon: cropInner(crop, ripeGroup('base')),
+      icon: cropInner(crop, ripeGroup(false)),
     })),
     set: day => {
       world.tuneSprinkler(at, { kind: 'rate', day: snapFlow(day) })
@@ -163,14 +163,11 @@ function varietySpec(world: World, at: Vertex): HudSpec | undefined {
     chrome: 'rows',
     rows: [
       { kind: 'check', id: 'base', label: m.sensors_base(), on: c.baseOn },
-      { kind: 'check', id: 'variant', label: m.sensors_variant(), on: c.variant },
-      { kind: 'check', id: 'heirloom', label: m.names_rarity_heirloom(), on: c.heirloom },
+      { kind: 'check', id: 'named', label: m.sensors_variant(), on: c.named },
     ],
     pick: id => {
-      if (id === 'base') world.tuneSensor({ k: 'variety', at, base: !c.baseOn, variant: c.variant, heirloom: c.heirloom })
-      else if (id === 'variant') {
-        world.tuneSensor({ k: 'variety', at, base: c.baseOn, variant: !c.variant, heirloom: c.heirloom })
-      } else world.tuneSensor({ k: 'variety', at, base: c.baseOn, variant: c.variant, heirloom: !c.heirloom })
+      if (id === 'base') world.tuneSensor({ k: 'variety', at, base: !c.baseOn, named: c.named })
+      else world.tuneSensor({ k: 'variety', at, base: c.baseOn, named: !c.named })
     },
   }
 }

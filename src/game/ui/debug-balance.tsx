@@ -1,5 +1,5 @@
 import { CROP_NAME, cropVariety } from '../defs/crops.ts'
-import type { Purpose } from '../defs/varieties.ts'
+import type { NamedKey, Purpose } from '../defs/varieties.ts'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Btn, Chrome } from './frame.tsx'
 import { Check } from './debug-balance-check.tsx'
@@ -144,7 +144,7 @@ export function Pair({ children }: { children: ReactNode }) {
 type Highlight = 'off' | 'prefs' | 'best'
 
 function fit(row: Row, path: Purpose, n: number | null): string {
-  if (n === null || row.purpose === 'base') return ''
+  if (n === null || row.purpose === undefined) return ''
   return row.purpose === path ? 'bg-grass/25' : 'bg-roof/20'
 }
 
@@ -219,7 +219,7 @@ export function DebugBalance() {
   const pristine = sameState(state, ORIGIN)
   const g = state.g
   const og = ORIGIN.g
-  const shown = showVarieties ? rows : rows.filter(r => r.variety === 'base')
+  const shown = showVarieties ? rows : rows.filter(r => !r.named)
   const broken = shown.some(r => parityOk(r, pristine) === false)
 
   const setG = (patch: Partial<Globals>) =>
@@ -235,17 +235,12 @@ export function DebugBalance() {
     })
   const setCrop = (id: CropEdit['id'], patch: Partial<CropEdit>) =>
     setState(s => ({ ...s, crops: s.crops.map(c => (c.id === id ? { ...c, ...patch } : c)) }))
-  const setGrow = (tier: 'base' | 'variant' | 'heirloom', n: number) =>
-    setState(s => ({ ...s, g: { ...s.g, varietyGrow: { ...s.g.varietyGrow, [tier]: n } } }))
-  const setTol = (tier: 'base' | 'variant' | 'heirloom', n: number) =>
-    setState(s => ({ ...s, g: { ...s.g, varietyTol: { ...s.g.varietyTol, [tier]: n } } }))
-  const setRot = (tier: 'base' | 'variant' | 'heirloom', n: number) =>
-    setState(s => ({ ...s, g: { ...s.g, varietyRot: { ...s.g.varietyRot, [tier]: n } } }))
-  const setPurpose = (tier: 'variant' | 'heirloom', key: 'on' | 'off', n: number) =>
-    setState(s => ({
-      ...s,
-      g: { ...s.g, purpose: { ...s.g.purpose, [tier]: { ...s.g.purpose[tier], [key]: n } } },
-    }))
+  const setGrow = (key: NamedKey, n: number) =>
+    setState(s => ({ ...s, g: { ...s.g, varietyGrow: { ...s.g.varietyGrow, [key]: n } } }))
+  const setTol = (key: NamedKey, n: number) =>
+    setState(s => ({ ...s, g: { ...s.g, varietyTol: { ...s.g.varietyTol, [key]: n } } }))
+  const setRot = (key: NamedKey, n: number) =>
+    setState(s => ({ ...s, g: { ...s.g, varietyRot: { ...s.g.varietyRot, [key]: n } } }))
 
   const groups = state.crops.map(c => ({
     c,
@@ -361,115 +356,39 @@ export function DebugBalance() {
             </Cat>
 
             <Cat title="Variety">
-              <Pair>
-                <Field k="Named on-purpose sale">
-                  <Pct
-                    wide
-                    max={300}
-                    value={g.purpose.variant.on}
-                    dirty={g.purpose.variant.on !== og.purpose.variant.on}
-                    onChange={n => setPurpose('variant', 'on', n)}
-                  />
-                </Field>
-                <Field k="Named off-purpose sale">
-                  <Pct
-                    wide
-                    max={150}
-                    value={g.purpose.variant.off}
-                    dirty={g.purpose.variant.off !== og.purpose.variant.off}
-                    onChange={n => setPurpose('variant', 'off', n)}
-                  />
-                </Field>
-              </Pair>
-              <Pair>
-                <Field k="Heirloom on-purpose sale">
-                  <Pct
-                    wide
-                    max={300}
-                    value={g.purpose.heirloom.on}
-                    dirty={g.purpose.heirloom.on !== og.purpose.heirloom.on}
-                    onChange={n => setPurpose('heirloom', 'on', n)}
-                  />
-                </Field>
-                <Field k="Heirloom off-purpose sale">
-                  <Pct
-                    wide
-                    max={150}
-                    value={g.purpose.heirloom.off}
-                    dirty={g.purpose.heirloom.off !== og.purpose.heirloom.off}
-                    onChange={n => setPurpose('heirloom', 'off', n)}
-                  />
-                </Field>
-              </Pair>
+              <Field k="Named on-purpose sale">
+                <Pct
+                  wide
+                  max={300}
+                  value={g.namedSale}
+                  dirty={g.namedSale !== og.namedSale}
+                  onChange={n => setG({ namedSale: n })}
+                />
+              </Field>
               <Pair>
                 <Field k="Plain grow time">
-                  <Pct wide max={150} value={g.varietyGrow.base} dirty={g.varietyGrow.base !== og.varietyGrow.base} onChange={n => setGrow('base', n)} />
+                  <Pct wide max={150} value={g.varietyGrow.plain} dirty={g.varietyGrow.plain !== og.varietyGrow.plain} onChange={n => setGrow('plain', n)} />
                 </Field>
                 <Field k="Named grow time">
-                  <Pct
-                    wide
-                    max={150}
-                    value={g.varietyGrow.variant}
-                    dirty={g.varietyGrow.variant !== og.varietyGrow.variant}
-                    onChange={n => setGrow('variant', n)}
-                  />
+                  <Pct wide max={150} value={g.varietyGrow.named} dirty={g.varietyGrow.named !== og.varietyGrow.named} onChange={n => setGrow('named', n)} />
                 </Field>
               </Pair>
-              <Field k="Heirloom grow time">
-                <Pct
-                  wide
-                  max={150}
-                  value={g.varietyGrow.heirloom}
-                  dirty={g.varietyGrow.heirloom !== og.varietyGrow.heirloom}
-                  onChange={n => setGrow('heirloom', n)}
-                />
-              </Field>
               <Pair>
                 <Field k="Plain water-fert band">
-                  <Pct wide max={150} value={g.varietyTol.base} dirty={g.varietyTol.base !== og.varietyTol.base} onChange={n => setTol('base', n)} />
+                  <Pct wide max={150} value={g.varietyTol.plain} dirty={g.varietyTol.plain !== og.varietyTol.plain} onChange={n => setTol('plain', n)} />
                 </Field>
                 <Field k="Named water-fert band">
-                  <Pct
-                    wide
-                    max={150}
-                    value={g.varietyTol.variant}
-                    dirty={g.varietyTol.variant !== og.varietyTol.variant}
-                    onChange={n => setTol('variant', n)}
-                  />
+                  <Pct wide max={150} value={g.varietyTol.named} dirty={g.varietyTol.named !== og.varietyTol.named} onChange={n => setTol('named', n)} />
                 </Field>
               </Pair>
-              <Field k="Heirloom water-fert band">
-                <Pct
-                  wide
-                  max={150}
-                  value={g.varietyTol.heirloom}
-                  dirty={g.varietyTol.heirloom !== og.varietyTol.heirloom}
-                  onChange={n => setTol('heirloom', n)}
-                />
-              </Field>
               <Pair>
                 <Field k="Plain time to rot">
-                  <Pct wide max={150} value={g.varietyRot.base} dirty={g.varietyRot.base !== og.varietyRot.base} onChange={n => setRot('base', n)} />
+                  <Pct wide max={150} value={g.varietyRot.plain} dirty={g.varietyRot.plain !== og.varietyRot.plain} onChange={n => setRot('plain', n)} />
                 </Field>
                 <Field k="Named time to rot">
-                  <Pct
-                    wide
-                    max={150}
-                    value={g.varietyRot.variant}
-                    dirty={g.varietyRot.variant !== og.varietyRot.variant}
-                    onChange={n => setRot('variant', n)}
-                  />
+                  <Pct wide max={150} value={g.varietyRot.named} dirty={g.varietyRot.named !== og.varietyRot.named} onChange={n => setRot('named', n)} />
                 </Field>
               </Pair>
-              <Field k="Heirloom time to rot">
-                <Pct
-                  wide
-                  max={150}
-                  value={g.varietyRot.heirloom}
-                  dirty={g.varietyRot.heirloom !== og.varietyRot.heirloom}
-                  onChange={n => setRot('heirloom', n)}
-                />
-              </Field>
             </Cat>
 
             <Cat title="Jam machine">
@@ -659,9 +578,9 @@ export function DebugBalance() {
                 {groups.flatMap(({ c, rows: rs }) =>
                   rs.map(r => {
                     const o = ORIGIN_CROP[c.id]
-                    const base = r.variety === 'base'
+                    const base = !r.named
                     return (
-                      <tr key={`${c.id}:${r.variety}`} className="border-t border-ink/10">
+                      <tr key={`${c.id}:${r.named}`} className="border-t border-ink/10">
                         <td className={`${td} ${sticky}`}>
                           <CropName row={r} />
                         </td>
@@ -813,7 +732,7 @@ export function DebugBalance() {
               </thead>
               <tbody>
                 {shown.map((r, i) => (
-                  <tr key={`${r.id}:${r.variety}:inc`} className="border-t border-ink/10">
+                  <tr key={`${r.id}:${r.named}:inc`} className="border-t border-ink/10">
                     <td className={`${td} ${sticky}`}>
                       <CropName row={r} />
                     </td>
@@ -889,7 +808,7 @@ export function DebugBalance() {
               </thead>
               <tbody>
                 {shown.map((r, i) => (
-                  <tr key={`${r.id}:${r.variety}:clk`} className="border-t border-ink/10">
+                  <tr key={`${r.id}:${r.named}:clk`} className="border-t border-ink/10">
                     <td className={`${td} ${sticky}`}>
                       <CropName row={r} />
                     </td>
@@ -956,7 +875,7 @@ export function DebugBalance() {
               </thead>
               <tbody>
                 {shown.map(r => (
-                  <tr key={`${r.id}:${r.variety}:der`} className="border-t border-ink/10">
+                  <tr key={`${r.id}:${r.named}:der`} className="border-t border-ink/10">
                     <td className={`${td} ${sticky}`}>
                       <CropName row={r} />
                     </td>
@@ -1013,13 +932,13 @@ export function DebugBalance() {
 }
 
 function CropName({ row }: { row: Row }) {
-  if (row.variety === 'base') {
+  if (!row.named) {
     return <span className="font-semibold">{CROP_NAME[row.id]()}</span>
   }
   return (
     <span className="flex items-center gap-1 pl-4 text-ink/75">
       <span className="text-ink/35">└</span>
-      {cropVariety(row.id, row.variety)}
+      {cropVariety(row.id, row.named)}
     </span>
   )
 }

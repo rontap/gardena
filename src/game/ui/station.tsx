@@ -10,18 +10,14 @@ import {
   FAMILIARITY_SEED_QUALITY,
   FAMILIARITY_VAR_BONUS,
   familiarityMax,
-  HEIRLOOM_AT,
-  HEIRLOOM_PLACE_AT,
-  HEIRLOOM_PURPOSE_AT,
+  hasNamed,
+  NAMED_AT,
+  NAMED_PLACE_AT,
+  NAMED_PURPOSE_AT,
+  namedOf,
   needsNeighbour,
-  tierVariety,
-  VARIANT_AT,
-  VARIANT_PURPOSE_AT,
-  VARIETIES,
-  VARIETY,
   type AlmanacEntry,
   type Purpose,
-  type VarietyId,
 } from '../defs/varieties.ts'
 import { SAT_STEP_FRUIT } from '../sim/feature-contracts/market.ts'
 import type { Coord } from '../sim/building.ts'
@@ -45,17 +41,7 @@ function useTick(): void {
   }, [])
 }
 
-type TipKind =
-  | 'variety'
-  | 'seed'
-  | 'recover'
-  | 'almanac'
-  | 'variant'
-  | 'heirloom'
-  | 'variantPurpose'
-  | 'heirloomPlace'
-  | 'heirloomPurpose'
-  | 'point'
+type TipKind = 'variety' | 'seed' | 'recover' | 'almanac' | 'named' | 'namedPurpose' | 'namedPlace' | 'point'
 
 type Tip = { kind: TipKind; n: number; crop: GrownCrop } | undefined
 
@@ -78,10 +64,8 @@ function tipName(tip: { kind: TipKind; crop: GrownCrop }): string {
   if (tip.kind === 'recover') return m.hud_station_recover_name()
   if (tip.kind === 'point') return m.hud_station_point_name()
   if (tip.kind === 'almanac') return m.hud_station_almanac_name()
-  if (tip.kind === 'heirloomPlace') return m.hud_station_place_name()
-  const tier = tip.kind === 'variant' || tip.kind === 'variantPurpose' ? 'variant' : 'heirloom'
-  const v = tierVariety(tip.crop, tier)
-  return v === undefined ? '' : cropVariety(tip.crop, v)
+  if (tip.kind === 'namedPlace') return m.hud_station_place_name()
+  return cropVariety(tip.crop, true)
 }
 
 function tipBody(tip: { kind: TipKind; n: number; crop: GrownCrop }): string {
@@ -100,16 +84,12 @@ function tipBody(tip: { kind: TipKind; n: number; crop: GrownCrop }): string {
       list: entries.map(e => ENTRY_LABEL[e]().toLowerCase()).join(', '),
     })
   }
-  const tier = tip.kind === 'variant' || tip.kind === 'variantPurpose' ? 'variant' : 'heirloom'
-  const v = tierVariety(tip.crop, tier)
-  if (v === undefined) return ''
-  const name = cropVariety(tip.crop, v)
-  if (tip.kind === 'variant') return m.hud_station_variant_tip({ name })
-  if (tip.kind === 'heirloom') return m.hud_station_heirloom_tip({ name })
-  if (tip.kind === 'heirloomPlace') {
-    return needsNeighbour(v) ? m.hud_station_place_tip({ name }) : m.hud_station_place_none_tip({ name })
+  const name = cropVariety(tip.crop, true)
+  if (tip.kind === 'named') return m.hud_station_named_tip({ name })
+  if (tip.kind === 'namedPlace') {
+    return needsNeighbour(tip.crop, true) ? m.hud_station_place_tip({ name }) : m.hud_station_place_none_tip({ name })
   }
-  return m.hud_station_purpose_tip({ name, purpose: PURPOSE_LABEL[VARIETY[v].purpose]() })
+  return m.hud_station_purpose_tip({ name, purpose: PURPOSE_LABEL[namedOf(tip.crop).purpose]() })
 }
 
 function shown(world: World, crop: GrownCrop): boolean {
@@ -140,7 +120,7 @@ export function StationUi({ world, at, onClose }: { world: World; at: Coord; onC
             <div className="flex items-center gap-3">
               <span className="shrink-0 text-base text-ink">{m.hud_station_now()}</span>
               <span className="min-w-0 flex-1 truncate text-base font-semibold text-ink">
-                {cropVariety(cell.crop, cell.variety)}
+                {cropVariety(cell.crop, cell.named)}
               </span>
               <Bar value={cell.progress} color="bg-study" track="bg-ink/20" className="h-2 w-40 shrink-0" />
               <span className="w-14 shrink-0 text-right text-sm tabular-nums text-ink/55">
@@ -184,20 +164,20 @@ function CropCard({ crop, n, onTip }: { crop: GrownCrop; n: number; onTip: (t: T
   const pct = (x: number) => Math.round(x * 1000) / 10
   const chips = [...gains(crop, n, pct), ...unlocks(crop, n)]
   const done = n >= max
+  const found = hasNamed(crop) && n >= NAMED_AT
   return (
     <div className="flex flex-col gap-2 bg-ink/6 px-3 py-2">
       <div className="flex items-center gap-2">
         <svg className="h-6 w-6 shrink-0" viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: fruitInner(crop) }} />
-        {found(crop, n).map(t => (
+        {found && (
           <svg
-            key={t.kind}
-            onPointerEnter={() => onTip({ kind: t.kind, n, crop })}
+            onPointerEnter={() => onTip({ kind: 'named', n, crop })}
             onPointerLeave={() => onTip(undefined)}
             className="h-6 w-6 shrink-0"
             viewBox="0 0 24 24"
-            dangerouslySetInnerHTML={{ __html: fruitVarietyInner(crop, t.variety) }}
+            dangerouslySetInnerHTML={{ __html: fruitVarietyInner(crop, true) }}
           />
-        ))}
+        )}
         <span className="min-w-0 flex-1 truncate text-base font-semibold text-ink">{CROP_NAME[crop]()}</span>
         <span className={`shrink-0 text-sm ${done ? 'text-study' : 'text-ink/55'}`}>
           {done ? m.hud_station_done() : m.hud_station_row({ n, max })}
@@ -223,15 +203,6 @@ function CropCard({ crop, n, onTip }: { crop: GrownCrop; n: number; onTip: (t: T
   )
 }
 
-function found(crop: GrownCrop, n: number): { kind: TipKind; variety: VarietyId }[] {
-  const out: { kind: TipKind; variety: VarietyId }[] = []
-  const variant = tierVariety(crop, 'variant')
-  if (n >= VARIANT_AT && variant !== undefined) out.push({ kind: 'variant', variety: variant })
-  const heirloom = tierVariety(crop, 'heirloom')
-  if (n >= HEIRLOOM_AT && heirloom !== undefined) out.push({ kind: 'heirloom', variety: heirloom })
-  return out
-}
-
 type Tone = 'study' | 'almanac' | 'variety'
 type Chip = { kind: TipKind; icon?: string; text: string; tone: Tone }
 
@@ -252,30 +223,20 @@ function unlocks(crop: GrownCrop, n: number): Chip[] {
       text: m.hud_station_almanac_chip({ n: entries.length }),
     })
   }
-  const variant = tierVariety(crop, 'variant')
-  if (variant !== undefined && n >= VARIANT_PURPOSE_AT) {
+  if (hasNamed(crop) && n >= NAMED_PURPOSE_AT) {
     out.push({
-      kind: 'variantPurpose',
+      kind: 'namedPurpose',
       tone: 'variety',
-      icon: fruitVarietyInner(crop, variant),
-      text: m.hud_station_best_for({ purpose: PURPOSE_LABEL[VARIETY[variant].purpose]() }),
+      icon: fruitVarietyInner(crop, true),
+      text: m.hud_station_best_for({ purpose: PURPOSE_LABEL[namedOf(crop).purpose]() }),
     })
   }
-  const heirloom = tierVariety(crop, 'heirloom')
-  if (heirloom !== undefined && n >= HEIRLOOM_PLACE_AT) {
+  if (hasNamed(crop) && n >= NAMED_PLACE_AT) {
     out.push({
-      kind: 'heirloomPlace',
+      kind: 'namedPlace',
       tone: 'variety',
-      icon: fruitVarietyInner(crop, heirloom),
-      text: needsNeighbour(heirloom) ? m.hud_station_place_chip() : m.hud_station_place_free_chip(),
-    })
-  }
-  if (heirloom !== undefined && n >= HEIRLOOM_PURPOSE_AT) {
-    out.push({
-      kind: 'heirloomPurpose',
-      tone: 'variety',
-      icon: fruitVarietyInner(crop, heirloom),
-      text: m.hud_station_best_for({ purpose: PURPOSE_LABEL[VARIETY[heirloom].purpose]() }),
+      icon: fruitVarietyInner(crop, true),
+      text: needsNeighbour(crop, true) ? m.hud_station_place_chip() : m.hud_station_place_free_chip(),
     })
   }
   if (n >= familiarityMax(crop)) {
@@ -291,7 +252,7 @@ function unlocks(crop: GrownCrop, n: number): Chip[] {
 
 function gains(crop: GrownCrop, n: number, pct: (x: number) => number): Chip[] {
   const out: Chip[] = []
-  if (VARIETIES[crop].length > 1) {
+  if (hasNamed(crop)) {
     out.push({ kind: 'variety', tone: 'study', text: m.hud_station_variety({ n: pct(n * FAMILIARITY_VAR_BONUS) }) })
   }
   out.push({ kind: 'seed', tone: 'study', text: m.hud_station_seed({ n: pct(n * FAMILIARITY_SEED_QUALITY) }) })

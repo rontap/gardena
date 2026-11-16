@@ -1,5 +1,5 @@
 import { CHEST_SLOTS } from '../../defs/items.ts'
-import { VARIETY_IDS } from '../../defs/varieties.ts'
+import { NAMED_KEYS } from '../../defs/varieties.ts'
 import { Actor } from '../actor.ts'
 import {
   AdditiveStore,
@@ -203,7 +203,7 @@ function makeStallMap(s: Save['stall']): StallMap {
     const src = s[id]
     const g = new StallGood(id)
     g.sat = src.sat
-    VARIETY_IDS.forEach(r => {
+    NAMED_KEYS.forEach(r => {
       g.stock[r] = { plain: src.stock[r].plain, infused: src.stock[r].infused }
       g.worth[r] = { plain: src.worth[r].plain, infused: src.worth[r].infused }
     })
@@ -356,7 +356,7 @@ function makeLive(cell: Exclude<SaveCell, { kind: 'occ' }>): Cell {
       tree.boost = cell.boost
       tree.boosted = cell.boosted
       tree.trunk = cell.trunk
-      tree.variety = cell.variety
+      tree.named = cell.named
       return tree
     }
     case 'chest': {
@@ -384,7 +384,7 @@ function makeLive(cell: Exclude<SaveCell, { kind: 'occ' }>): Cell {
     case 'grinder': {
       const g = new Grinder(cell.base)
       g.crop = cell.crop
-      g.variety = cell.variety
+      g.named = cell.named
       g.quality = cell.quality
       g.units = cell.units
       g.progress = cell.progress
@@ -400,7 +400,7 @@ function makeLive(cell: Exclude<SaveCell, { kind: 'occ' }>): Cell {
     case 'mill': {
       const mill = new Mill(cell.base)
       mill.recipe = cell.recipe
-      mill.variety = cell.variety
+      mill.named = cell.named
       mill.quality = cell.quality
       mill.units = cell.units
       mill.progress = cell.progress
@@ -410,7 +410,7 @@ function makeLive(cell: Exclude<SaveCell, { kind: 'occ' }>): Cell {
     case 'jam': {
       const jam = new JamMachine(cell.base)
       jam.crop = cell.crop
-      jam.variety = cell.variety
+      jam.named = cell.named
       jam.quality = cell.quality
       jam.fruit = cell.fruit
       jam.sugar = cell.sugar
@@ -478,7 +478,7 @@ function makeLive(cell: Exclude<SaveCell, { kind: 'occ' }>): Cell {
     case 'station': {
       const station = new ResearchStation(cell.base)
       station.crop = cell.crop
-      station.variety = cell.variety
+      station.named = cell.named
       station.quality = cell.quality
       station.units = cell.units
       station.progress = cell.progress
@@ -618,8 +618,7 @@ function makeLive(cell: Exclude<SaveCell, { kind: 'occ' }>): Cell {
     case 'sensor-variety': {
       const made = new VarietySensor(cell.base)
       made.baseOn = cell.baseOn
-      made.variant = cell.variant
-      made.heirloom = cell.heirloom
+      made.named = cell.named
       made.out = cell.out
       made.hold = cell.hold
       return made
@@ -674,7 +673,7 @@ function makeSoil(s: SaveSoil): Soil {
 }
 
 function makePlant(p: SavePlant): Plant {
-  const plant = new Plant(p.crop, p.variety, p.quality)
+  const plant = new Plant(p.crop, p.named, p.quality)
   plant.maturity = p.maturity
   plant.freshness = p.freshness
   plant.happiness = p.happiness
@@ -722,5 +721,6 @@ function liveContracts(s: SaveContracts, rep: number, repDay: number): Contracts
     rep,
     repDay,
     ceoDay: s.ceoDay,
+    expertDay: s.expertDay.slice(),
   }
 }

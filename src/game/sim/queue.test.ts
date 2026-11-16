@@ -15,13 +15,13 @@ import { QUEUE_CAP, World } from './world.ts'
 const AT = { col: 10, row: 12 }
 
 function ripe(crop: PlantCrop): Plant {
-  const p = new Plant(crop, 'base', 0)
+  const p = new Plant(crop, false, 0)
   p.maturity = 1
   return p
 }
 
 function fruit(crop: GrownCrop, count: number): Extract<Item, { kind: 'fruit' }> {
-  return { kind: 'fruit', crop, variety: 'base', quality: 0, count, unitSale: 1, freshness: 1, cut: false }
+  return { kind: 'fruit', crop, named: false, quality: 0, count, unitSale: 1, freshness: 1, cut: false }
 }
 
 describe('world.queue', () => {

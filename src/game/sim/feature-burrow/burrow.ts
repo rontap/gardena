@@ -97,14 +97,10 @@ function findOf(entry: BurrowEntry, pick: number, u: number): BurrowFind {
   switch (entry.kind) {
     case 'treasure':
       return { kind: 'item', item: { kind: 'treasure', coins: entry.min + Math.floor(u * (entry.max - entry.min + 1)) } }
-    case 'seeds': {
-      const p = pickOf(entry.pool, pick)
-      return { kind: 'item', item: { kind: 'seeds', crop: p.crop, variety: p.variety, quality: 0, count: entry.count } }
-    }
-    case 'tree-seed': {
-      const p = pickOf(entry.pool, pick)
-      return { kind: 'item', item: { kind: 'tree-seed', tree: p.tree, variety: p.variety, quality: 0 } }
-    }
+    case 'seeds':
+      return { kind: 'item', item: { kind: 'seeds', crop: pickOf(entry.pool, pick), named: entry.named, quality: 0, count: entry.count } }
+    case 'tree-seed':
+      return { kind: 'item', item: { kind: 'tree-seed', tree: pickOf(entry.pool, pick), named: entry.named, quality: 0 } }
     case 'weed':
       return { kind: 'item', item: { kind: 'weed', count: WEED_LOOT_COUNT } }
     case 'fly-agaric':

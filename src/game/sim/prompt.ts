@@ -1,8 +1,7 @@
 import { m } from '../../paraglide/messages.js'
 import { CROP_NAME, cropVariety } from '../defs/crops.ts'
 import { Fruits, is } from '../defs/contracts.ts'
-import { tierOf, type VarietyId } from '../defs/varieties.ts'
-import { inWorld, sortVariety, sorterBase, sorterCells, warehousePads, type Barrel, type Coord, type Facing, type Furnace, type Grinder, type Infuser, type JamMachine, type Mill, type PotStill, type Refuel, type ResearchStation, type Sorter, type Tree } from './building.ts'
+import { inWorld, sorterBase, sorterCells, warehousePads, type Barrel, type Coord, type Facing, type Furnace, type Grinder, type Infuser, type JamMachine, type Mill, type PotStill, type Refuel, type ResearchStation, type Sorter, type Tree } from './building.ts'
 import { onCell, topIndex } from './drop.ts'
 import type { CropId, GrownCrop, JamCrop, MillRecipe, SensorKind, SkuId } from './ids.ts'
 import { DAY_SECONDS } from './clock.ts'
@@ -40,7 +39,6 @@ import {
   skuLabel,
   spiritName,
   stackable,
-  tierLabel,
   toolName,
   type Hand,
   type Item,
@@ -49,8 +47,8 @@ import {
   barrelAccept,
   barrelCropOf,
   barrelNeed,
+  feedNamed,
   feedUnits,
-  feedVariety,
   fruitCrop,
   grindAccept,
   jamCropOf,
@@ -121,6 +119,9 @@ const CROP_LABEL: { readonly [K in CropId]: () => string } = {
   vanilla: m.names_crop_vanilla,
   chilli: m.names_crop_chilli,
   'sugar-cane': m.names_crop_sugar_cane,
+  soybean: m.names_crop_soybean,
+  lavender: m.names_crop_lavender,
+  coffee: m.names_crop_coffee,
   grass: m.names_sku_pack_grass,
   apple: m.names_crop_apple,
   apricot: m.names_crop_apricot,
@@ -769,7 +770,7 @@ export function readPrompt(w: World, at: Coord): Prompt {
   if (cell.kind === 'barrel') {
     const look = barrelLook(cell, w.act.hand, w.hasSkill('expert-brewer'))
     if (barrelCollectOk(cell, w.act.hand) && cell.crop !== 'none') {
-      const name = caskName(CASK_OF[cell.crop], feedVariety(cell.feed)).toLowerCase()
+      const name = caskName(CASK_OF[cell.crop], feedNamed(cell.feed)).toLowerCase()
       return intent(m.prompt_collect({ name }), { act: 'barrel', at })
     }
     if (barrelDumpOk(cell, w.act.hand)) {
@@ -787,8 +788,8 @@ export function readPrompt(w: World, at: Coord): Prompt {
         return intent(m.prompt_fill_named({ name: m.names_item_honey().toLowerCase() }), { act: 'jam', at })
       }
       const crop = jamCropOf(w.act.hand.item)
-      const variety = w.act.hand.item.kind === 'fruit' ? w.act.hand.item.variety : 'base'
-      return intent(jamDumpPrompt(crop, variety), { act: 'jam', at })
+      const named = w.act.hand.item.kind === 'fruit' && w.act.hand.item.named
+      return intent(jamDumpPrompt(crop, named), { act: 'jam', at })
     }
     return { kind: 'blocked', text: look }
   }
@@ -925,7 +926,7 @@ export function readPrompt(w: World, at: Coord): Prompt {
     return intent(m.prompt_pour_extract(), { act: 'extract', at })
   }
   if (cell.kind === 'ripe') {
-    if (sameFruitInHand(w, cell.plant.crop, cell.plant.variety) && !canHarvestHand(w, cell.plant.crop, cell.plant.variety)) {
+    if (sameFruitInHand(w, cell.plant.crop, cell.plant.named) && !canHarvestHand(w, cell.plant.crop, cell.plant.named)) {
       return { kind: 'blocked', text: HAND_FULL }
     }
     return intent(m.prompt_harvest(), { act: 'harvest', at })
@@ -999,19 +1000,19 @@ export function tallSiteOk(w: World, at: Coord): boolean {
   return placeSolidOk(w, at) && placeSolidOk(w, { col: at.col, row: at.row + 1 })
 }
 
-function canHarvestHand(w: World, crop: CropId, variety: VarietyId): boolean {
+function canHarvestHand(w: World, crop: CropId, named: boolean): boolean {
   if (w.act.hand.kind === 'empty') return true
   const it = w.act.hand.item
   if (crop === 'grass') return false
-  if (!is(it)(Fruits[crop](variety))) return false
+  if (!is(it)(Fruits[crop](named))) return false
   return 'count' in it && it.count < w.stackMax(it)
 }
 
-function sameFruitInHand(w: World, crop: CropId, variety: VarietyId): boolean {
+function sameFruitInHand(w: World, crop: CropId, named: boolean): boolean {
   if (w.act.hand.kind !== 'hold') return false
   const it = w.act.hand.item
   if (crop === 'grass') return false
-  return is(it)(Fruits[crop](variety))
+  return is(it)(Fruits[crop](named))
 }
 
 function handFullFor(w: World, item: Item): boolean {
@@ -1047,7 +1048,7 @@ export function millLook(mill: Mill, hand: Hand): string {
   if (mill.recipe !== 'none' && hand.kind === 'hold') {
     if (millRecipeOf(hand.item) !== undefined && millAccept(mill, hand.item) === undefined) {
       const locked =
-        mill.recipe === 'grass' || mill.recipe === 'truffle' ? millProductName(mill.recipe) : cropVariety(mill.recipe, mill.variety)
+        mill.recipe === 'grass' || mill.recipe === 'truffle' ? millProductName(mill.recipe) : cropVariety(mill.recipe, mill.named)
       return labeled(name, m.prompt_only({ product: locked }))
     }
   }
@@ -1062,7 +1063,7 @@ export function grindLook(g: Grinder, hand: Hand): string {
   if (g.crop !== 'none' && hand.kind === 'hold') {
     const take = grindAccept(g, hand.item)
     if (fruitCrop(hand.item) !== undefined && take === undefined) {
-      return labeled(name, m.prompt_only({ product: cropVariety(g.crop, g.variety) }))
+      return labeled(name, m.prompt_only({ product: cropVariety(g.crop, g.named) }))
     }
   }
   if (g.crop === 'none') return name
@@ -1091,7 +1092,7 @@ export function barrelLook(barrel: Barrel, hand: Hand, brewer: boolean): string 
   const n = feedUnits(barrel.feed)
   const need = barrel.crop === 'none' ? 5 : barrelNeed(barrel.crop)
   if (n === need && barrel.age >= BARREL_MATURE && barrel.crop !== 'none' && !brewer) {
-    return labeled(name, m.prompt_collect({ name: caskName(CASK_OF[barrel.crop], feedVariety(barrel.feed)).toLowerCase() }))
+    return labeled(name, m.prompt_collect({ name: caskName(CASK_OF[barrel.crop], feedNamed(barrel.feed)).toLowerCase() }))
   }
   if (n === need && barrel.age >= BARREL_MATURE) {
     return labeled(name, m.prompt_aging_d({ n: Math.floor(barrel.age / DAY_SECONDS) }))
@@ -1100,12 +1101,12 @@ export function barrelLook(barrel: Barrel, hand: Hand, brewer: boolean): string 
   if (hand.kind === 'hold' && fruitCrop(hand.item) !== undefined) {
     if (barrelCropOf(hand.item) === undefined) return labeled(name, m.prompt_grapes_or_apples())
     if (barrel.crop !== 'none' && barrelAccept(barrel, hand.item) === undefined) {
-      return labeled(name, m.prompt_only({ product: cropVariety(barrel.crop, feedVariety(barrel.feed)) }))
+      return labeled(name, m.prompt_only({ product: cropVariety(barrel.crop, feedNamed(barrel.feed)) }))
     }
     if (n === need) return labeled(name, m.prompt_full())
   }
   if (barrel.crop === 'none') return labeled(name, m.prompt_n_cap({ n, cap: 5 }))
-  return labeled(name, m.prompt_n_cap_crop({ n, cap: need, crop: cropVariety(barrel.crop, feedVariety(barrel.feed)) }))
+  return labeled(name, m.prompt_n_cap_crop({ n, cap: need, crop: cropVariety(barrel.crop, feedNamed(barrel.feed)) }))
 }
 
 function barrelDumpOk(barrel: Barrel, hand: Hand): boolean {
@@ -1119,35 +1120,35 @@ function barrelCollectOk(barrel: Barrel, hand: Hand): boolean {
   return (
     hand.item.kind === 'cask' &&
     hand.item.cask === CASK_OF[barrel.crop] &&
-    hand.item.variety === feedVariety(barrel.feed)
+    hand.item.named === feedNamed(barrel.feed)
   )
 }
 
 export function jamLook(jam: JamMachine, hand: Hand): string {
   const name = m.names_building_jam()
-  if (jam.crop !== 'none' && jam.fruit >= JAM_IN && jam.sugar >= jamSugar(jam.crop, jam.variety)) {
+  if (jam.crop !== 'none' && jam.fruit >= JAM_IN && jam.sugar >= jamSugar(jam.crop, jam.named)) {
     return labeled(name, m.prompt_working_pct({ n: Math.floor(jam.progress * 100) }))
   }
   if (jam.crop !== 'none' && hand.kind === 'hold') {
     if (jamCropOf(hand.item) !== undefined && jamFruitAccept(jam, hand.item) === 0) {
-      return labeled(name, m.prompt_only({ product: cropVariety(jam.crop, jam.variety) }))
+      return labeled(name, m.prompt_only({ product: cropVariety(jam.crop, jam.named) }))
     }
   }
   if (jam.crop === 'none' && jam.fruit === 0 && jam.sugar === 0) return name
   const fruitLine =
     jam.crop === 'none'
       ? undefined
-      : labeled(name, m.prompt_n_cap_crop({ n: jam.fruit, cap: JAM_IN, crop: jamJarName(jam.crop, jam.variety) }))
+      : labeled(name, m.prompt_n_cap_crop({ n: jam.fruit, cap: JAM_IN, crop: jamJarName(jam.crop, jam.named) }))
   const buf = m.prompt_jam_buffer({ sugar: jam.sugar, cap: JAM_BUFFER })
   if (fruitLine !== undefined) return `${fruitLine}\n${buf}`
   return buf
 }
 
-function jamDumpPrompt(crop: JamCrop | undefined, variety: VarietyId): string {
+function jamDumpPrompt(crop: JamCrop | undefined, named: boolean): string {
   if (crop === undefined) return m.prompt_make_jam()
-  const jar = jamJar(crop, variety)
+  const jar = jamJar(crop, named)
   if (!jar.named) return m.prompt_make_jam()
-  return m.prompt_make({ name: variety === 'base' || variety === 'green-zebra' ? jar.name.toLowerCase() : jar.name })
+  return m.prompt_make({ name: named ? jar.name : jar.name.toLowerCase() })
 }
 
 function feedKind(item: Item): boolean {
@@ -1182,8 +1183,8 @@ function labeled(name: string, detail: string): string {
 export function stationLook(st: ResearchStation, hand: Hand, familiarityOf: (crop: GrownCrop) => number): string {
   const name = m.prompt_station()
   if (hand.kind === 'hold' && hand.item.kind === 'fruit' && stationAccept(st, hand.item, familiarityOf) === undefined) {
-    if (st.crop !== 'none' && (st.crop !== hand.item.crop || st.variety !== hand.item.variety)) {
-      return labeled(name, m.prompt_only({ product: cropVariety(st.crop, st.variety) }))
+    if (st.crop !== 'none' && (st.crop !== hand.item.crop || st.named !== hand.item.named)) {
+      return labeled(name, m.prompt_only({ product: cropVariety(st.crop, st.named) }))
     }
     return labeled(name, m.prompt_station_full({ name: CROP_NAME[hand.item.crop]() }))
   }
@@ -1192,7 +1193,7 @@ export function stationLook(st: ResearchStation, hand: Hand, familiarityOf: (cro
   return labeled(
     name,
     m.prompt_station_busy({
-      name: cropVariety(st.crop, st.variety),
+      name: cropVariety(st.crop, st.named),
       left: st.units,
       n: Math.floor(st.progress * 100),
     }),
@@ -1233,12 +1234,12 @@ export function furnaceLook(furnace: Furnace, hand: Hand): string {
 }
 
 function infuserGoodName(lock: Exclude<Infuser['lock'], 'none'>): string {
-  if (lock.kind === 'jam') return jamJarName(lock.crop, lock.variety)
-  if (lock.kind === 'cask') return caskName(lock.cask, lock.variety)
+  if (lock.kind === 'jam') return jamJarName(lock.crop, lock.named)
+  if (lock.kind === 'cask') return caskName(lock.cask, lock.named)
   if (lock.kind === 'oil') return m.names_item_oil()
   if (lock.kind === 'extract') return m.names_item_extract()
-  if (lock.spirit === 'mixed') return spiritName('mixed', 'base')
-  return spiritName(lock.spirit, lock.variety)
+  if (lock.spirit === 'mixed') return spiritName('mixed', false)
+  return spiritName(lock.spirit, lock.named)
 }
 
 export function infuserLook(inf: Infuser, hand: Hand): string {
@@ -1259,12 +1260,12 @@ export function infuserLook(inf: Infuser, hand: Hand): string {
       if (inf.lock.kind === 'extract') return labeled(m.names_building_infuser(), m.prompt_only({ product: m.names_item_extract() }))
       if (inf.lock.kind === 'spirit' && inf.lock.spirit === 'mixed') return m.prompt_mixed_only()
       if (inf.lock.kind === 'jam') {
-        return labeled(m.names_building_infuser(), m.prompt_only({ product: cropVariety(inf.lock.crop, inf.lock.variety) }))
+        return labeled(m.names_building_infuser(), m.prompt_only({ product: cropVariety(inf.lock.crop, inf.lock.named) }))
       }
       if (inf.lock.kind === 'cask') {
-        return labeled(m.names_building_infuser(), m.prompt_only({ product: cropVariety(CROP_OF_CASK[inf.lock.cask], inf.lock.variety) }))
+        return labeled(m.names_building_infuser(), m.prompt_only({ product: cropVariety(CROP_OF_CASK[inf.lock.cask], inf.lock.named) }))
       }
-      return labeled(m.names_building_infuser(), m.prompt_only({ product: cropVariety(CROP_OF_SPIRIT[inf.lock.spirit], inf.lock.variety) }))
+      return labeled(m.names_building_infuser(), m.prompt_only({ product: cropVariety(CROP_OF_SPIRIT[inf.lock.spirit], inf.lock.named) }))
     }
   }
   if (inf.progress >= 1) return m.hud_craft_blocked()
@@ -1281,7 +1282,7 @@ export function infuserLook(inf: Infuser, hand: Hand): string {
 }
 
 export function treeLine(cell: Tree): string {
-  const name = m.prompt_tree({ name: cropVariety(cell.species, cell.variety) })
+  const name = m.prompt_tree({ name: cropVariety(cell.species, cell.named) })
   if (cell.trunk) return labeled(name, m.prompt_trunk())
   if (cell.juvenile < 1) return labeled(name, m.prompt_growing())
   if (cell.yield.kind === 'on') return labeled(name, m.prompt_on_season())
@@ -1290,10 +1291,5 @@ export function treeLine(cell: Tree): string {
 
 export function sorterLook(c: Sorter): string {
   if (c.held === 'none') return m.names_building_sorter()
-  const v = sortVariety(c.held)
-  const tier = v === undefined ? 'base' : tierOf(v)
-  if (c.progress >= 1) {
-    return labeled(m.names_building_sorter(), m.prompt_sorter_full({ tier: tierLabel(tier) }))
-  }
   return labeled(m.names_building_sorter(), m.prompt_sorter_sorting({ name: faceName(c.held) }))
 }

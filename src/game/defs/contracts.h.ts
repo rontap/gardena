@@ -1,54 +1,27 @@
 import { CASK_OF, SPIRIT_OF, type GrownCrop, type JamCrop } from '../sim/ids.ts'
 import type { Item } from '../sim/item.ts'
-import { VARIETIES } from './varieties.ts'
 
-export declare const Base: 'base'
-export type Base = typeof Base
+export declare const Plain: false
+export type Plain = typeof Plain
+
+export declare const Named: true
+export type Named = typeof Named
 
 export declare const Mixed: 'mixed'
 export type Mixed = typeof Mixed
 
-export declare const GreenZebra: 'green-zebra'
-export type GreenZebra = typeof GreenZebra
-export declare const PinkLady: 'pink-lady'
-export type PinkLady = typeof PinkLady
-export declare const Blenheim: 'blenheim'
-export type Blenheim = typeof Blenheim
-export declare const Bing: 'bing'
-export type Bing = typeof Bing
-export declare const KingstonBlack: 'kingston-black'
-export type KingstonBlack = typeof KingstonBlack
-export declare const Klosterneuburger: 'klosterneuburger'
-export type Klosterneuburger = typeof Klosterneuburger
-export declare const Keknyelu: 'keknyelu'
-export type Keknyelu = typeof Keknyelu
-export declare const BlackRaspberry: 'black-raspberry'
-export type BlackRaspberry = typeof BlackRaspberry
-export declare const SanMarzano: 'san-marzano'
-export type SanMarzano = typeof SanMarzano
-export declare const Concord: 'concord'
-export type Concord = typeof Concord
-export declare const Arbequina: 'arbequina'
-export type Arbequina = typeof Arbequina
-export declare const Bintje: 'bintje'
-export type Bintje = typeof Bintje
-export declare const RedFife: 'red-fife'
-export type RedFife = typeof RedFife
-
-export type VOf<C extends GrownCrop> = (typeof VARIETIES)[C][number]
-
-export type Fruit<C extends GrownCrop, V extends VOf<C> = Base> = {
+export type Fruit<C extends GrownCrop, N extends boolean = Plain> = {
   readonly kind: 'fruit'
   readonly crop: C
-  readonly variety: V
+  readonly named: N
 }
 
 export type FruitCtor<C extends GrownCrop> = {
-  <V extends VOf<C>>(variety: V): Fruit<C, V>
+  <N extends boolean>(named: N): Fruit<C, N>
   readonly pattern: 'fruit'
   readonly kind: 'fruit'
   readonly crop: C
-  materialize(): Fruit<C, Base>
+  materialize(): Fruit<C, Plain>
 }
 
 export declare const Carrot: FruitCtor<'carrot'>
@@ -64,20 +37,26 @@ export declare const Raspberry: FruitCtor<'raspberry'>
 export declare const Vanilla: FruitCtor<'vanilla'>
 export declare const SugarCane: FruitCtor<'sugar-cane'>
 export declare const Chilli: FruitCtor<'chilli'>
+export declare const Soybean: FruitCtor<'soybean'>
+export declare const Lavender: FruitCtor<'lavender'>
+export declare const Coffee: FruitCtor<'coffee'>
 
-export type Carrot<V extends VOf<'carrot'> = Base> = Fruit<'carrot', V>
-export type Potato<V extends VOf<'potato'> = Base> = Fruit<'potato', V>
-export type Wheat<V extends VOf<'wheat'> = Base> = Fruit<'wheat', V>
-export type Tomato<V extends VOf<'tomato'> = Base> = Fruit<'tomato', V>
-export type Apple<V extends VOf<'apple'> = Base> = Fruit<'apple', V>
-export type Apricot<V extends VOf<'apricot'> = Base> = Fruit<'apricot', V>
-export type Cherry<V extends VOf<'cherry'> = Base> = Fruit<'cherry', V>
-export type Olive<V extends VOf<'olive'> = Base> = Fruit<'olive', V>
-export type Grape<V extends VOf<'grape'> = Base> = Fruit<'grape', V>
-export type Raspberry<V extends VOf<'raspberry'> = Base> = Fruit<'raspberry', V>
-export type Vanilla<V extends VOf<'vanilla'> = Base> = Fruit<'vanilla', V>
-export type SugarCane<V extends VOf<'sugar-cane'> = Base> = Fruit<'sugar-cane', V>
-export type Chilli<V extends VOf<'chilli'> = Base> = Fruit<'chilli', V>
+export type Carrot<N extends boolean = Plain> = Fruit<'carrot', N>
+export type Potato<N extends boolean = Plain> = Fruit<'potato', N>
+export type Wheat<N extends boolean = Plain> = Fruit<'wheat', N>
+export type Tomato<N extends boolean = Plain> = Fruit<'tomato', N>
+export type Apple<N extends boolean = Plain> = Fruit<'apple', N>
+export type Apricot<N extends boolean = Plain> = Fruit<'apricot', N>
+export type Cherry<N extends boolean = Plain> = Fruit<'cherry', N>
+export type Olive<N extends boolean = Plain> = Fruit<'olive', N>
+export type Grape<N extends boolean = Plain> = Fruit<'grape', N>
+export type Raspberry<N extends boolean = Plain> = Fruit<'raspberry', N>
+export type Vanilla<N extends boolean = Plain> = Fruit<'vanilla', N>
+export type SugarCane<N extends boolean = Plain> = Fruit<'sugar-cane', N>
+export type Chilli<N extends boolean = Plain> = Fruit<'chilli', N>
+export type Soybean<N extends boolean = Plain> = Fruit<'soybean', N>
+export type Lavender<N extends boolean = Plain> = Fruit<'lavender', N>
+export type Coffee<N extends boolean = Plain> = Fruit<'coffee', N>
 
 export type Distill = {
   readonly potato: { readonly kind: 'spirit'; readonly spirit: (typeof SPIRIT_OF)['potato'] }
@@ -89,13 +68,13 @@ export type Distill = {
 export type DistillCrop = keyof Distill
 
 export type Alcohol<C> = C extends Mixed
-  ? { readonly kind: 'spirit'; readonly spirit: 'mixed'; readonly variety: Base }
-  : C extends Fruit<infer Crop extends DistillCrop, infer V>
-    ? Distill[Crop] & { readonly variety: V }
+  ? { readonly kind: 'spirit'; readonly spirit: 'mixed'; readonly named: Plain }
+  : C extends Fruit<infer Crop extends DistillCrop, infer N>
+    ? Distill[Crop] & { readonly named: N }
     : never
 
-export type Jam<C> = C extends Fruit<infer Crop extends JamCrop, infer V>
-  ? { readonly kind: 'jam'; readonly crop: Crop; readonly variety: V }
+export type Jam<C> = C extends Fruit<infer Crop extends JamCrop, infer N>
+  ? { readonly kind: 'jam'; readonly crop: Crop; readonly named: N }
   : never
 
 export type Oil = { readonly kind: 'oil' }
@@ -103,14 +82,14 @@ export type Flour = { readonly kind: 'flour' }
 export type Bread = { readonly kind: 'bread' }
 
 export declare const Alcohol: ((
-  of: { crop: DistillCrop; variety?: VOf<DistillCrop> } | Mixed,
-) => Distill[DistillCrop] | Distill[DistillCrop] & { variety: VOf<DistillCrop> } | { kind: 'spirit'; spirit: 'mixed' }) & {
+  of: { crop: DistillCrop; named?: boolean } | Mixed,
+) => Distill[DistillCrop] | Distill[DistillCrop] & { named: boolean } | { kind: 'spirit'; spirit: 'mixed' }) & {
   readonly pattern: 'alcohol'
 }
 
 export declare const Jam: ((
-  of: { crop: JamCrop; variety?: VOf<JamCrop> },
-) => { kind: 'jam'; crop: JamCrop } | { kind: 'jam'; crop: JamCrop; variety: VOf<JamCrop> }) & {
+  of: { crop: JamCrop; named?: boolean },
+) => { kind: 'jam'; crop: JamCrop } | { kind: 'jam'; crop: JamCrop; named: boolean }) & {
   readonly pattern: 'jam'
   readonly kind: 'jam'
 }
@@ -123,22 +102,15 @@ export declare const Bread: Bread
 export declare const BaseProduce: readonly [typeof Carrot, typeof Potato, typeof Wheat]
 export declare const MidProduce: readonly [typeof Tomato, typeof Apple, typeof Apricot]
 export declare const AdvProduce: readonly [typeof Cherry, typeof Olive, typeof Grape, typeof Raspberry]
-export declare const NamedProduce: readonly [
-  Fruit<'tomato', GreenZebra>,
-  Fruit<'apple', PinkLady>,
-  Fruit<'apricot', Blenheim>,
-  Fruit<'cherry', Bing>,
-]
+export declare const NamedProduce: readonly [Fruit<'apple', Named>, Fruit<'cherry', Named>]
 export declare const OfftypeNamedProduce: readonly [
-  Fruit<'potato', Bintje>,
-  Fruit<'wheat', RedFife>,
-  Fruit<'tomato', SanMarzano>,
-  Fruit<'raspberry', BlackRaspberry>,
-  Fruit<'grape', Concord>,
-  Fruit<'grape', Keknyelu>,
-  Fruit<'apple', KingstonBlack>,
-  Fruit<'apricot', Klosterneuburger>,
-  Fruit<'olive', Arbequina>,
+  Fruit<'potato', Named>,
+  Fruit<'wheat', Named>,
+  Fruit<'tomato', Named>,
+  Fruit<'raspberry', Named>,
+  Fruit<'grape', Named>,
+  Fruit<'apricot', Named>,
+  Fruit<'olive', Named>,
 ]
 export declare const Produce: readonly [
   ...typeof BaseProduce,
@@ -154,9 +126,8 @@ export declare const Alcohols: readonly [
   { readonly kind: 'spirit'; readonly spirit: 'mixed' },
 ]
 export declare const SpecialtyAlcohol: readonly [
-  Distill['apple'] & { readonly variety: KingstonBlack },
-  Distill['apricot'] & { readonly variety: Klosterneuburger },
-  Distill['grape'] & { readonly variety: Keknyelu },
+  Distill['apricot'] & { readonly named: Named },
+  Distill['grape'] & { readonly named: Named },
 ]
 export declare const Processed: readonly [
   Jam<Cherry>,
@@ -167,18 +138,14 @@ export declare const Processed: readonly [
   Oil,
   Bread,
 ]
-export declare const SpecialtyProcessed: readonly [
-  Jam<Raspberry<BlackRaspberry>>,
-  Jam<Tomato<SanMarzano>>,
-  Jam<Grape<Concord>>,
-]
-export declare const Utility: readonly [typeof Vanilla, typeof SugarCane, typeof Chilli]
+export declare const SpecialtyProcessed: readonly [Jam<Raspberry<Named>>, Jam<Tomato<Named>>]
+export declare const Utility: readonly [typeof Vanilla, typeof SugarCane, typeof Chilli, typeof Soybean, typeof Lavender, typeof Coffee]
 
-type Pin<P> = P extends { readonly variety: unknown } | { readonly kind: 'flour' } | { readonly kind: 'oil' } | { readonly kind: 'bread' }
+type Pin<P> = P extends { readonly named: boolean } | { readonly kind: 'flour' } | { readonly kind: 'oil' } | { readonly kind: 'bread' }
   ? P
-  : P & { readonly variety: Base }
+  : P & { readonly named: Plain }
 
-type Keys = 'kind' | 'crop' | 'variety' | 'spirit' | 'cask' | 'infused'
+type Keys = 'kind' | 'crop' | 'named' | 'spirit' | 'cask' | 'infused'
 type Fields<P> = Pick<P, Extract<keyof P, Keys>>
 
 export type Infer<P> = P extends readonly (infer U)[]
@@ -238,6 +205,9 @@ export declare const Fruits: {
   readonly vanilla: typeof Vanilla
   readonly 'sugar-cane': typeof SugarCane
   readonly chilli: typeof Chilli
+  readonly soybean: typeof Soybean
+  readonly lavender: typeof Lavender
+  readonly coffee: typeof Coffee
 }
 
 export declare const Infused: ((inner: object) => object) & { readonly infused: true }

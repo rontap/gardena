@@ -1,10 +1,13 @@
 import { m } from '../../paraglide/messages.js'
 import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { RESEARCH } from '../defs/research.ts'
-import { SKILLS, SKILL_IDS, skillBlurb, skillLabel } from '../defs/skills.ts'
-import type { ResearchId, SkillId } from '../sim/ids.ts'
+import { RESEARCH, SKUS } from '../defs/research.ts'
+import { SKILLS, SKILL_IDS, expertCropsOf, skillBlurb, skillLabel } from '../defs/skills.ts'
+import { isAnnualId, packSku, type ResearchId, type SkillId } from '../sim/ids.ts'
+import { contractGoods, derivedOf, lineItem, tuningOf } from '../sim/feature-contracts/market.ts'
+import { stallGoodName } from '../sim/stall.ts'
 import type { World } from '../sim/world.ts'
 import {
+  faceGfx,
   researchInner,
   skillInner,
   skuInner,
@@ -587,7 +590,10 @@ function ResearchDetail({ world, id, armed }: { world: World; id: ResearchId; ar
   const tree = buildTree()
   const node = tree.nodes.get(id)
   const leaves = node === undefined ? [] : node.leaves
-  const skus = leaves.filter((l: Leaf): l is Extract<Leaf, { kind: 'sku' }> => l.kind === 'sku' && !l.second)
+  const skus = leaves.filter(
+    (l: Leaf): l is Extract<Leaf, { kind: 'sku' }> =>
+      l.kind === 'sku' && !l.second && (l.sku.flag === undefined || world.flags.has(l.sku.flag)),
+  )
   const skills = leaves.filter((l: Leaf): l is Extract<Leaf, { kind: 'skill' }> => l.kind === 'skill')
   const grants = leaves.filter((l: Leaf): l is Extract<Leaf, { kind: 'grant' }> => l.kind === 'grant')
   const kids = node === undefined ? [] : node.children
@@ -689,6 +695,13 @@ function SkillDetail({ world, id, armed }: { world: World; id: SkillId; armed: b
             ? m.family_need_points({ n: next })
             : undefined
   const kids = SKILL_IDS.filter(s => SKILLS[s].parent === id)
+  const crops = expertCropsOf(id).filter(c => {
+    const pack = isAnnualId(c) ? packSku(c) : undefined
+    const flag = pack === undefined ? undefined : SKUS[pack].flag
+    return flag === undefined || world.flags.has(flag)
+  })
+  const offered = contractGoods(tuningOf(world.flags, []))
+  const goods = crops.flatMap(derivedOf).filter(g => offered.includes(g))
   return (
     <div className="flex min-h-0 flex-col border-l border-ink/15 pl-3">
       <div className="scroll-pane min-h-0 flex-1 overflow-y-auto">
@@ -705,6 +718,20 @@ function SkillDetail({ world, id, armed }: { world: World; id: SkillId; armed: b
             </div>
             <div className="mt-2 text-sm text-ink/75">{skillBlurb(id, done ? have : next)}</div>
             <div className="my-3 border-t border-ink/15" />
+            {crops.length > 0 && (
+              <UnlockBlock title={m.hud_affects_crops()}>
+                {crops.map(c => (
+                  <UnlockRow key={c} tint="bg-parch" icon={faceGfx(lineItem(c, false, 1))} label={stallGoodName(c, false)} />
+                ))}
+              </UnlockBlock>
+            )}
+            {goods.length > 0 && (
+              <UnlockBlock title={m.hud_affects_goods()}>
+                {goods.map(g => (
+                  <UnlockRow key={g} tint="bg-parch" icon={faceGfx(lineItem(g, false, 1))} label={stallGoodName(g, false)} />
+                ))}
+              </UnlockBlock>
+            )}
             {kids.length > 0 && (
               <UnlockBlock title={m.hud_unlocks_skills()}>
                 {kids.map(cid => (

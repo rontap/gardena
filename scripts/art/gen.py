@@ -188,10 +188,10 @@ def main():
             f.write(text)
         made[name] = text
     dirt = open(os.path.join(assets, 'tiles', 'tile-dirt-0.svg')).read()
-    grass = open(os.path.join(assets, 'tiles', 'tile-grass-0.svg')).read()
+    plain = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect fill="#e8e0cc" width="24" height="24"/></svg>'
     import base64
     dirt_url = 'data:image/svg+xml;base64,' + base64.b64encode(dirt.encode()).decode()
-    grass_url = 'data:image/svg+xml;base64,' + base64.b64encode(grass.encode()).decode()
+    plain_url = 'data:image/svg+xml;base64,' + base64.b64encode(plain.encode()).decode()
     rows = []
     compare = getattr(designs, 'COMPARE', [])
     sets = [('new', n, made[n]) for n in made] + [
@@ -200,7 +200,7 @@ def main():
     for tag, name, raw in sets:
         cells = []
         for gid in groups_of(raw):
-            bg = dirt_url if name.startswith('crop-') else grass_url
+            bg = dirt_url if name.startswith('crop-') else plain_url
             cells.append(
                 f'<div class="cell"><div class="tile" style="background-image:url({bg})">{group_svg(raw, gid, 48)}</div>'
                 f'<div class="big">{group_svg(raw, gid, 144)}</div><div class="cap">{gid or ""}</div></div>'

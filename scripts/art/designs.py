@@ -810,6 +810,326 @@ def sugar_fruit():
     return cv.blob(0, 0, piece(4.5, 20, 18.5, 5, 0.0))
 
 
+# ---------------------------------------------------------------- stages kept as drawn by hand
+
+# Dead stages drawn before carrot, tomato and wheat were generated, kept as they were.
+# The dead wheat is SUGAR_DEAD: the sugar cane kept the wheat's.
+CARROT_DEAD = [
+    "............kkkkkk",
+    "kkkkkkk.....kddddk",
+    "kDDDDDkkkkkkkddddk",
+    "kDDDDDkDDDDDkkkkkk",
+    "kkkkkkkDDDDDk.....",
+    "......kkDDDkk.....",
+    "........DDD.......",
+    "........kkk.......",
+]
+TOMATO_DEAD = [
+    "...............kkkkk",
+    "..kkkkkkkkkkkkkkdddk",
+    "..kDDDDDDDDDDDDkdddk",
+    "..kDDDDDDDDDDDDkdddk",
+    "kkkkkDddddddddDkkkkk",
+    "kDDDkDddddddddDDDk..",
+    "kDDDkDDDDDDDDDDDDk..",
+    "kDDDkkkkkkkkkkkkkk..",
+    "kkkkk...............",
+]
+
+
+def kept(x, y, rows):
+    return Canvas().blob(x, y, rows, outline=False)
+
+
+# ---------------------------------------------------------------- carrot
+
+# Three leaves on long stalks fanning from the root, each cut into toothed tiers; when ripe the gold top of the
+# root shows above the soil. The fruit is the root standing upright under its leaves.
+
+def curve_frame(pts, x, y):
+    """How far along the curve (0 to 1), the distance to it, the signed distance across it, and whether the point
+    is on the side of the curve that faces up."""
+    n = len(pts) - 1
+    i, d, s = on_curve(pts, x, y)
+    tx = pts[min(i + 1, n)][0] - pts[max(i - 1, 0)][0]
+    return i / n, d, s, (s > 0) == (tx < 0)
+
+
+def frond(p0, p1, p2, w, n=3, start=0.3, fill='split'):
+    """A carrot leaf along a curve: a bare stalk, then a blade in n toothed tiers a side, each tier widest at its
+    base end, the two sides offset by half a tier. fill 'split': the upper half light, the lower half dark;
+    'light': light with a dark midrib and a dark lower edge."""
+    pts = bezier(p0, p1, p2)
+
+    def f(x, y):
+        t, d, s, up = curve_frame(pts, x, y)
+        if t < start:
+            return 'g' if d <= 0.6 else '.'
+        u = (t - start) / (1 - start)
+        env = w * (1 - u) ** 0.5 * min(1.0, 0.5 + u * 3)
+        tier = (n * u + (0.5 if up else 0)) % 1
+        half = env * (0.2 + 0.8 * (1 - tier))
+        if d > max(half, 0.65):
+            return '.'
+        if d <= 0.5:
+            return 'g'
+        if fill == 'split':
+            return 'L' if up else 'g'
+        return 'g' if (not up and d > half - 1.0) else 'L'
+    return raster(f)
+
+
+CARROT_LEAVES = (((8, 14), (3.5, 5)), ((16, 14), (20.5, 5)), ((12, 11), (12, 1.5)))
+
+
+def carrot_sprout():
+    """Two long narrow seed leaves, low to either side; the first toothed leaf standing between them."""
+    cv = Canvas()
+    cv.blob(0, 0, ribbon((11.5, 19.5), (8.5, 17), (5.5, 15.5), 1.0, 0.5, 'L', 'g'))
+    cv.blob(0, 0, ribbon((12.5, 19.5), (15.5, 17), (18.5, 15.5), 1.0, 0.5, 'L', 'g'))
+    return cv.blob(0, 0, frond((12, 20), (12, 15), (12, 9.5), 3.8, n=2, start=0.35))
+
+
+def carrot_grow():
+    cv = Canvas()
+    for p1, p2 in CARROT_LEAVES:
+        cv.blob(0, 0, frond((12, 20), p1, p2, 5.5))
+    return cv
+
+
+def carrot_ripe():
+    """The top of the root: round, lit on the left with a pale glint, dark on the right, one groove across it;
+    soil heaped at both sides."""
+    def f(x, y):
+        dx = x - 12
+        if y < 14 or y > 20:
+            return '.'
+        half = 5.0 * min(1.0, ((y - 14) / 3.2) ** 0.5)
+        if abs(dx) > half:
+            return '.'
+        if abs(y - 18.5) < 0.5 and -half + 1.5 < dx < half - 2.5:
+            return 'd'
+        if dx < -half + 1.4 and y < 18:
+            return 'h' if y < 17 and dx > -half + 0.4 else 'y'
+        return 'd' if dx > half - 1.6 else 'y'
+
+    cv = carrot_grow().blob(0, 0, raster(f))
+    return cv.blob(3, 19, ['.DD', 'DDD']).blob(18, 19, ['DD.', 'DDD'])
+
+
+def carrot_root(ax, ay, bx, by, w):
+    """The root from its crown a to its tip b: round at the crown, tapering to the tip; grooves run in from the dark
+    side, one light strip down the lit side of the upper part."""
+    sign = 1 if lit_side(1, ax, ay, bx, by) else -1
+
+    def f(x, y):
+        t, s = along(x, y, ax, ay, bx, by)
+        if t < -0.06 or t > 1:
+            return '.'
+        half = w * (1 - max(t, 0)) ** 0.8 * min(1.0, ((t + 0.06) / 0.12) ** 0.5)
+        if abs(s) > half:
+            return '.'
+        lit = sign * s / max(half, 0.5)
+        if any(abs(t - r) < 0.028 for r in (0.24, 0.42, 0.6, 0.76)) and -0.85 < lit < 0.15:
+            return 'd'
+        if 0.45 < lit < 0.85 and 0.06 < t < 0.42:
+            return 'h'
+        return 'd' if lit < -0.45 else 'y'
+    return raster(f)
+
+
+def carrot_fruit():
+    cv = Canvas()
+    for p2 in ((6.5, 2), (12, 1), (17.5, 2)):
+        cv.blob(0, 0, frond((12, 9), ((12 + p2[0]) / 2, 5), p2, 3.4, n=2, start=0.25, fill='light'))
+    return cv.blob(0, 0, carrot_root(12, 8, 12, 22.5, 5.4))
+
+
+# ---------------------------------------------------------------- tomato
+
+# A bush of compound leaves, each drawn as its end leaflet and one side leaflet; yellow flowers while it grows,
+# round tomatoes in clusters when ripe. Named is San Marzano: a long plum tomato.
+
+def lobed(ax, ay, bx, by, w, lobes=2.5, cut=0.3):
+    """A tomato leaflet from base a to tip b: a pointed oval whose edge has shallow round lobes; the half facing up
+    is lit, the other half has a dark rim."""
+    def f(x, y):
+        t, s = along(x, y, ax, ay, bx, by)
+        if not 0 <= t <= 1:
+            return '.'
+        half = w * math.sin(math.pi * t ** 0.8) * ((1 - cut) + cut * abs(math.cos(math.pi * lobes * t)))
+        if abs(s) > half:
+            return '.'
+        if lit_side(s, ax, ay, bx, by) or abs(s) < 0.35:
+            return 'L'
+        return 'G' if abs(s) > half - 0.8 else 'g'
+    return raster(f)
+
+
+def tomato_leaf(cv, x, y, side, size, droop):
+    """A compound leaf from the stem at x, y to one side (-1 left, 1 right): a side leaflet rising, then the end
+    leaflet hanging lower than its base."""
+    cv.blob(0, 0, lobed(x + side * 2.5 * size, y, x + side * 4.5 * size, y - 4 * size, 1.6 * size, lobes=1.5))
+    cv.blob(0, 0, lobed(x, y, x + side * 8 * size, y + 3 * droop * size, 2.4 * size, lobes=2.0, cut=0.35))
+    return cv
+
+
+def tomato_bush():
+    cv = Canvas().blob(0, 0, ribbon((12, 20), (12, 14), (12, 8), 0.8, 0.6, 'g', 'g'))
+    for x, y, side, size, droop in ((11.5, 15, -1, 1.1, 0.7), (12.5, 15, 1, 1.1, 0.7),
+                                    (11.5, 10, -1, 0.9, 0.8), (12.5, 10, 1, 0.9, 0.8)):
+        tomato_leaf(cv, x, y, side, size, droop)
+    return cv.blob(0, 0, lobed(12, 10, 12.5, 3, 2.3, lobes=1.5))
+
+
+def tomato_sprout():
+    """Two seed leaves to either side of the stem; the first lobed leaf above them."""
+    cv = Canvas().blob(0, 0, stick(12, 19.5, 12, 11, 0.7, 'g'))
+    cv.blob(0, 0, leafy(11.5, 15.5, 5, 14.5, 1.5)).blob(0, 0, leafy(12.5, 15.5, 19, 14.5, 1.5))
+    return cv.blob(0, 0, lobed(12, 12, 13, 5, 2.4, lobes=1.5))
+
+
+TOMATO_FLOWER = [".y.", "yhy", ".y."]
+TOMATO = [
+    "..g..",
+    ".rgr.",
+    "rhrrr",
+    "rrrrR",
+    ".rRR.",
+]
+PLUM = [
+    ".gg.",
+    "rggr",
+    "hrrr",
+    "hrrR",
+    "hrrR",
+    "rrrR",
+    ".rR.",
+]
+
+
+def tomato_stage(parts, spots):
+    cv = tomato_bush()
+    for x, y in spots:
+        cv.blob(x, y, parts)
+    return cv
+
+
+def tomato_calyx(cv, x, y):
+    """Stalk curling up to the right and four sepals spread over the shoulder."""
+    cv.blob(0, 0, ribbon((x, y), (x + 0.5, y - 2.5), (x + 2.5, y - 4), 0.8, 0.7, 'g', 'G'))
+    for bx, by in ((x - 5, y + 0.5), (x + 5, y + 0.5), (x - 3, y + 3), (x + 3, y + 3)):
+        cv.blob(0, 0, leafy(x, y, bx, by, 1.2))
+    return cv
+
+
+def tomato_fruit():
+    """A round tomato a little wider than tall, a glint at the top left, dark at the bottom right."""
+    def f(x, y):
+        dx, dy = (x - 12) / 9.6, (y - 13.8) / 8.4
+        if dx * dx + dy * dy > 1:
+            return '.'
+        if (dx + 0.42) ** 2 + (dy + 0.38) ** 2 < 0.045:
+            return 'h'
+        return 'R' if -(dx + dy) / 2 ** 0.5 < -0.38 else 'r'
+    return tomato_calyx(Canvas().blob(0, 0, raster(f)), 12, 6.2)
+
+
+def marzano_fruit():
+    """San Marzano standing: about twice as long as wide, sides nearly straight, round shoulders, a small point at
+    the bottom."""
+    def f(x, y):
+        t, s = along(x, y, 12, 4.8, 12, 22.8)
+        if not 0 <= t <= 1:
+            return '.'
+        u = t / 0.92
+        half = 6.4 * (1 - abs(2 * u - 1) ** 2.6) ** 0.5 * (1 - 0.12 * u) if u <= 1 else 0.9
+        if abs(s) > half:
+            return '.'
+        lit = -s / max(half, 0.5)
+        if lit > 0.3 and 0.12 < u < 0.45:
+            return 'h' if lit < 0.75 else 'r'
+        return 'R' if lit < -0.35 else 'r'
+    return tomato_calyx(Canvas().blob(0, 0, raster(f)), 12, 5.3)
+
+
+# ---------------------------------------------------------------- wheat
+
+# One row of three straight stalks. A ripe ear is two rows of grains offset by one, so its edge zigzags; plain
+# wheat has bristles at the top of each ear, Red Fife (Named) has none and is red-brown. Thin green ears while
+# it grows.
+
+EAR = ["..b..", ".lbs.", "lbbs.", ".lbbs", "lbbs.", ".lbbs", "lbbs.", ".lbbs", ".lbs.", "..b.."]
+GREEN_EAR = ["..b..", ".lbs.", ".lbs.", ".lbs.", ".lbs.", ".lbs.", ".lbs.", "..b.."]
+GOLD_EAR = {'l': 'h', 'b': 'y', 's': 'd'}
+FIFE_EAR = {'l': 'y', 'b': 'R', 's': 'D'}
+UNRIPE_EAR = {'l': 'L', 'b': 'L', 's': 'g'}
+WHEAT_ROW = ((2, 7), (9, 4), (16, 6))  # each ear's left column and top row
+WHEAT_LEAVES = (((11, 20), (6, 16), (2, 17.5)), ((13, 20), (18, 16), (22, 17)))
+
+
+def tint(rows, colours):
+    return [''.join(colours.get(c, c) for c in r) for r in rows]
+
+
+def bristles(cv, x, y, colour):
+    """Three bristles from the top of an ear at x, y: one straight up, one out to each side; no outline."""
+    for j in (1, 2, 3):
+        for px, py in ((x + 2, y - j), (x + 1 - j // 2, y - j + 1), (x + 3 + j // 2, y - j + 1)):
+            if cv.px[py][px] is None:
+                cv.px[py][px] = colour
+    return cv
+
+
+def wheat_leaves(top, under):
+    cv = Canvas()
+    for p0, p1, p2 in WHEAT_LEAVES:
+        cv.blob(0, 0, ribbon(p0, p1, p2, 1.0, 0.4, top, under))
+    return cv
+
+
+def wheat_sprout():
+    """Three short straight blades where the three stalks will stand, the middle one tallest."""
+    cv = Canvas()
+    for (x, _), top in zip(WHEAT_ROW, (14, 12, 13)):
+        cv.blob(x + 2, top, ['L.'] + ['Lg'] * (19 - top))
+    return cv
+
+
+def wheat_grow():
+    cv = wheat_leaves('L', 'g')
+    for x, y in WHEAT_ROW:
+        cv.blob(x + 2, y + 8, ['g'] * (12 - y))
+    for x, y in WHEAT_ROW:
+        cv.blob(x, y + 1, tint(GREEN_EAR, UNRIPE_EAR))
+    return cv
+
+
+def wheat_ripe(colours, beard):
+    cv = wheat_leaves('y', 'd')
+    for x, y in WHEAT_ROW:
+        cv.blob(x + 2, y + 9, ['y'] * (11 - y))
+    for x, y in WHEAT_ROW:
+        cv.blob(x, y, tint(EAR, colours))
+        if beard:
+            bristles(cv, x, y, 'y')
+    return cv
+
+
+def wheat_fruit(colours, beard):
+    """Four ears side by side, their stalks tied with twine; plain ears carry dark bristles, Red Fife none and
+    stand higher."""
+    cv = Canvas()
+    tops = (5, 4, 4, 5) if beard else (3, 2, 2, 3)
+    for x, t in zip((2, 7, 12, 17), tops):
+        cv.blob(x + 2, t + 9, ['y'] * (13 - t))
+    for x, t in zip((2, 7, 12, 17), tops):
+        cv.blob(x, t, tint(EAR, colours))
+        if beard:
+            bristles(cv, x, t, 'd')
+    return cv.blob(5, 16, ['RRRRRRRRRRRRR', 'DRDRDRDRDRDRD'])
+
+
 FILES = {
     'crop-soybean': {'groups': [('sprout', soy_sprout()), ('grow', soy_grow()), ('ripe', soy_ripe()), ('dead', soy_dead())]},
     'crop-saffron': {'groups': [('sprout', saffron_sprout()), ('grow', saffron_grow()), ('ripe', saffron_ripe()), ('dead', saffron_dead())]},
@@ -828,4 +1148,10 @@ FILES = {
     'fruit-chilli': {'groups': [('base', chilli_fruit())]},
     'fruit-raspberry': {'groups': [('base', rasp_fruit({})), ('named', rasp_fruit(BLACK))]},
     'fruit-sugar-cane': {'groups': [('base', sugar_fruit())]},
+    'crop-carrot': {'groups': [('sprout', carrot_sprout()), ('grow', carrot_grow()), ('ripe', carrot_ripe()), ('dead', kept(3, 13, CARROT_DEAD))]},
+    'crop-tomato': {'groups': [('sprout', tomato_sprout()), ('grow', tomato_stage(TOMATO_FLOWER, ((3, 16), (18, 16), (6, 11)))), ('ripe', tomato_stage(TOMATO, ((3, 15), (6, 16), (14, 16), (17, 14), (7, 10), (14, 10)))), ('ripe-named', tomato_stage(PLUM, ((3, 14), (6, 15), (14, 15), (17, 13), (7, 9), (14, 9)))), ('dead', kept(2, 11, TOMATO_DEAD))]},
+    'crop-wheat': {'groups': [('sprout', wheat_sprout()), ('grow', wheat_grow()), ('ripe', wheat_ripe(GOLD_EAR, True)), ('ripe-named', wheat_ripe(FIFE_EAR, False)), ('dead', sugar_dead())]},
+    'fruit-carrot': {'groups': [('base', carrot_fruit())]},
+    'fruit-tomato': {'groups': [('base', tomato_fruit()), ('named', marzano_fruit())]},
+    'fruit-wheat': {'groups': [('base', wheat_fruit(GOLD_EAR, True)), ('named', wheat_fruit(FIFE_EAR, False))]},
 }

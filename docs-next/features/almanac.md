@@ -21,6 +21,8 @@ Eight tabs (`TABS`): **Fruits**, **Tools & Utility**, **Water**, **Machines**, *
 | `forms` | several entries on one page, such as the four pavings, Cut grass and Grass seeds, or Rotten produce, Rotten root and Dead plant |
 | `tools` | one tool family with a stats table (`ToolFamily`) |
 
+The Fruits list has three headings: **Crops**, **Utility crops** and **Trees**. **Utility crops** holds Sugar cane, Chilli and Vanilla in that order (`UTILITY_CROPS`); **Crops** holds the other crops of `PLANT_CROPS`.
+
 `AlmanacLink` moves to a tab and row. Overview and concept pages link a few named concepts or one example, never a roster of the tab.
 
 The list shows a row only when `rowShown` allows it: the Beehive row on the Machines tab, and the Soybean and Coffee rows on the Fruits tab, need the `DLC_BnB` flag (`BNB_ROWS`; [[features/bees]], [[items/crops/soybean]], [[items/crops/coffee]]). A machine page lists its recipe rows through `recipesShown`, so the Furnace, Mill and Barrel pages show the roast, Ground coffee and Soy sauce rows only with the flag ([[features/machines]]). The Coffee and Soybean pages show Roasted coffee beans and Soy sauce as product cards (`recipesUsing`).

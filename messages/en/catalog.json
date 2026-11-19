@@ -110,7 +110,7 @@
   "catalog_grass": "Picked by hand from Grass on untilled ground, which leaves the ground bare. The Mill presses it into Extract, which makes a plant grow faster, and the Compost box takes it.",
   "catalog_grass_seeds": "Sown on a plot, grass roots in {seconds}s and consumes little water while it does; then the plot turns back into untilled Grass. Sold in packs of {pack}.",
   "catalog_fence": "Stands on untilled ground and joins the fences beside it. A closed ring of fence makes a fenced area: a sensor that watches plants, or a Pressure plate, placed on that fence watches the whole area inside it instead of the ground around it. The gardener walks through fences.",
-  "catalog_paving": "Lays a surface on untilled ground. Vehicles drive faster on Asphalt and Paving slab than on any other ground, and drive on Brickwork and Cobblestone as fast as on bare ground. Demolish paving lifts it again.",
+  "catalog_paving": "Lays a surface on untilled ground. Vehicles drive faster on Asphalt and Paving slab than on any other ground, and drive on the other kinds of paving as fast as on bare ground. Demolish paving lifts it again.",
   "catalog_rotary_shovel": "Motorised. Digs everything a Shovel digs, faster than any other shovel. {uses} uses, {workSeconds}s per dig.",
   "catalog_diamond_pickaxe": "Breaks rocks and very hard soil faster than any other pickaxe. {uses} uses, {workSeconds}s per mine.",
   "catalog_mill": "Crushes what you grow and gather into goods: some the Market buys, some another machine needs, and Extract, which makes a plant grow faster. It works on one crop and Variety at a time until it is empty. Crushing a crop is a way to sell it without lowering the price of its fruit at the Market.",

@@ -458,6 +458,7 @@ export const SKUS: { readonly [K in SkuId]: Sku } = {
     'buy-tile-asphalt': {id: 'buy-tile-asphalt', price: 3, tab: 'building', unlock: 'unlock-landscaping', show: 'start', need: []},
     'buy-tile-brick': {id: 'buy-tile-brick', price: 6, tab: 'building', unlock: 'unlock-landscaping', show: 'start', need: []},
     'buy-tile-paved': {id: 'buy-tile-paved', price: 5, tab: 'building', unlock: 'unlock-landscaping', show: 'start', need: []},
+    'buy-tile-rustic': {id: 'buy-tile-rustic', price: 5, tab: 'building', unlock: 'unlock-landscaping', show: 'start', need: []},
     'buy-fence': {id: 'buy-fence', price: 2, tab: 'building', unlock: 'unlock-landscaping', show: 'start', need: []},
     'pack-grass': {id: 'pack-grass', price: 1, tab: 'seeds', unlock: 'unlock-landscaping', show: 'start', need: []},
     'buy-mill': {id: 'buy-mill', price: 45, tab: 'automation', unlock: 'unlock-grinder', show: 'start', need: []},

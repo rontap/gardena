@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../../defs/catalog.ts'
 import type { FeatureFlag } from '../../defs/rules.ts'
 import { SKILLS } from '../../defs/skills.ts'
 import { AXES, CONTAINERS, PICKAXES, SHOVELS } from '../../defs/items.ts'
-import { PLANT_CROPS, TREE_IDS, type GrownCrop, type SkuId } from '../../sim/ids.ts'
+import { PLANT_CROPS, TREE_IDS, type GrownCrop, type PlantCrop, type SkuId } from '../../sim/ids.ts'
 import type { Recipe } from '../../sim/feature-machines/recipe.ts'
 
 export type AlmanacTab = 'fruits' | 'utility' | 'water' | 'machines' | 'vehicles' | 'sensors' | 'concepts' | 'misc'
@@ -103,11 +103,15 @@ const BUCKET_TOOLS: ToolFamily = {
   ],
 }
 
+const UTILITY_CROPS: readonly PlantCrop[] = ['sugar-cane', 'chilli', 'vanilla']
+
 export const LISTS: { readonly [K in AlmanacTab]: readonly ListItem[] } = {
   fruits: [
     overview,
     heading(() => m.almanac_group_crops()),
-    ...PLANT_CROPS.map(sku),
+    ...PLANT_CROPS.filter(c => !UTILITY_CROPS.includes(c)).map(sku),
+    heading(() => m.almanac_group_utility_crops()),
+    ...UTILITY_CROPS.map(sku),
     heading(() => m.almanac_group_trees()),
     ...TREE_IDS.map(sku),
   ],
@@ -158,7 +162,7 @@ export const LISTS: { readonly [K in AlmanacTab]: readonly ListItem[] } = {
     heading(() => m.almanac_group_ground()),
     sku('soil'),
     sku('fence'),
-    forms(() => m.almanac_forms_paving(), ['tile-asphalt', 'tile-cobble', 'tile-brick', 'tile-paved']),
+    forms(() => m.almanac_forms_paving(), ['tile-asphalt', 'tile-cobble', 'tile-brick', 'tile-paved', 'tile-rustic']),
     heading(() => m.almanac_group_compostable()),
     sku('weed'),
     forms(() => m.names_ground_grass(), ['grass', 'grass-seeds']),

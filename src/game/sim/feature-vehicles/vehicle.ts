@@ -65,7 +65,7 @@ import { consignItem, consignUnits } from '../store.ts'
 import { restockAdditivesBody, restockSeedsBody } from '../feature-place/place.ts'
 import { Act, type Cmd } from '../log.ts'
 import { statsOf } from '../modifiers.ts'
-import { Plant, Turf } from '../plant.ts'
+import { GRASS_VARIANTS, Plant, Turf, type GrassVariant } from '../plant.ts'
 import { isSolid, isTilled, type Cell } from '../plot.ts'
 import { FERT_PLOT_MAX, WEED_SPRAYED } from '../soil.ts'
 import { stepHold, type Sensor } from '../sensor.ts'
@@ -1341,7 +1341,7 @@ function boomCell(w: World, t: Trailer, at: Coord): boolean {
     if (c.kind !== 'empty') return false
     const seeds = t.hopper.item
     if (seeds.crop === 'grass') {
-      const variant = Math.floor(w.rng.stream('gen').at(3, at.col, at.row) * 3) as 0 | 1 | 2
+      const variant = Math.floor(w.rng.stream('gen').at(3, at.col, at.row) * GRASS_VARIANTS) as GrassVariant
       w.setCell(at, { kind: 'turf', soil: c.soil, turf: new Turf(variant) })
     } else {
       w.setCell(at, { kind: 'growing', soil: c.soil, plant: new Plant(seeds.crop, seeds.named, seeds.quality) })

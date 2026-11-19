@@ -1,6 +1,6 @@
 # Variants
 
-Code: `view/layers/ground.ts`, `view/meadow.ts`, `view/layers/plots.ts`, `tileVariant` in `view/camera.ts`, `goodness` and `groundLook` in `sim/noise.ts`, `isPond` in `sim/gen.ts`, the face selectors `ripeGroup`, `varietyGroup`, `jamArt`, `spiritArt` in `view/svgs.ts`; see [[code-map]].
+Code: `view/layers/ground.ts`, `view/meadow.ts`, `view/paving.ts`, the position hash and value noise in `view/paint.ts`, `view/layers/plots.ts`, `tileVariant` in `view/camera.ts`, `goodness` and `groundLook` in `sim/noise.ts`, `isPond` in `sim/gen.ts`, the face selectors `ripeGroup`, `varietyGroup`, `jamArt`, `spiritArt` in `view/svgs.ts`; see [[code-map]].
 
 Art that changes from tile to tile, so a field does not repeat, and art that changes with a crop's variety, so the player can see which variety they hold.
 
@@ -30,14 +30,15 @@ Every value in it comes from the seed and the art-unit position. The `meadow` st
 | flowers | patches where most flowers share one colour, open flowers in the middle and buds and small flowers toward the edge, and a few single flowers between patches | `BLOOM_AT`, `BLOOM_SOFT`, `FLOWERS`, `SINGLES`; none on dry ground |
 | stones | `STONE` stones with a lit top left and a shadow below, more the drier the ground | `STONES_N` |
 | ponds | water, bank, glints, lily pads and reeds | pond tiles, below |
+| paving | each paved tile's paving, its edge, shadow and grit | `paintPaving` ([[items/buildings/paving]]) |
 
 **Dryness.** Each tile gives a hardness: an untilled tile its `hardness`, any other tile `hardnessOf(goodness)`. Both pass through `groundLook`, which draws every soft value the same as the line between soft and hard ground. Dryness is that hardness interpolated between tile centres: 0 on soft ground, rising through hard ground, 1 near the hardest very hard ground. Hard and very hard ground have no tiles of their own: they are the meadow drying out and turning to stones, and the change follows the soil across tile edges. A tile made soft again (Extract on Infertile soil, a removed building) draws as soft ground.
 
 **Ponds.** The tiles of a pond (the `pond` cell, or `isPond` on faded land, [[features/expansion]]) form a mask that is blurred twice by `BLUR` units and moved slightly by a noise. Above 0.6 the mask is water; from 0.4 it is bank: mud with a dark wet line at the water, dry grass at its outer edge. Water is lighter at the shore and darker in the middle, with a darker band under the north bank. Glints, lily pads (some with a pink flower) and reed clumps along parts of the shore are scattered by position. The water stays inside the pond's tiles, with straight sides along the tile rows and round corners. No tuft, flower or stone is drawn on a pond or its bank.
 
-**On top of the meadow.** Infertile soil is `tile-infertile`, dirt and dry tufts with no base fill. A rock stands on the meadow of its own tile. Paving and its kerbs are drawn over it ([[items/buildings/paving]]).
+**On top of the meadow.** Infertile soil is `tile-infertile`, dirt and dry tufts with no base fill. A rock stands on the meadow of its own tile.
 
-**Colours.** `GREEN`, `DRY`, `BARE`, `STONE`, `WATER`, `BANK`, the petal colours and the pad and reed colours in `meadow.ts` belong to the meadow alone and are not in [[art/palette]]; nothing else draws with them. `GREEN` holds `grass` and `grass-dark` as two of its eight steps.
+**Colours.** `GREEN`, `DRY`, `BARE`, `STONE`, `WATER`, `BANK`, the petal colours and the pad and reed colours in `meadow.ts` belong to the meadow alone and are not in [[art/palette]]; nothing else draws with them. The paving colours in `paving.ts` belong to paving alone in the same way. `GREEN` holds `grass` and `grass-dark` as two of its eight steps.
 
 **Repainting.** `GroundLayer.sig` repaints a block when the hardness, pond, paving or opacity of a tile in or around it changes, or Infertile soil inside it. `World.groundRev` rises when a cell change alters what `groundLook` draws, so tilling soft ground repaints nothing. Outside a full redraw at most one existing block is repainted per frame (`GroundLayer.pending`); the rest follow on the next frames.
 
@@ -55,7 +56,7 @@ A paved tile beside a pond tile counts as pond in the pond mask, so the water re
 
 ## Padded tiles
 
-`tile-dirt-edge` and `tile-dirt-inset` draw outside their 24-unit box. The atlas pads them by `EDGE_PAD` on every side (a `-4 -4 32 32` viewBox) so the overhang is kept (`view.edge` in `atlas.test.ts`). `PADDED` in `atlas.ts` also pads `tile-kerb`, the edge of paving ([[items/buildings/paving]]).
+`tile-dirt-edge` and `tile-dirt-inset` draw outside their 24-unit box. The atlas pads them by `EDGE_PAD` on every side (a `-4 -4 32 32` viewBox) so the overhang is kept (`view.edge` in `atlas.test.ts`).
 
 ## Variety faces
 

@@ -14,6 +14,7 @@ import type {
 } from '../sim/ids.ts'
 import type { SeatId } from '../sim/world.ts'
 import type { Sensor } from '../sim/sensor.ts'
+import type { GrassVariant, WeedVariant } from '../sim/plant.ts'
 import { PLANT_CROPS, TREE_IDS, VFX_FRAMES, type GrownCrop } from '../sim/ids.ts'
 import { ripeGroup, jamArt, spiritArt, varietyGroup, graftSpecies, type JamArt, type SpiritArt, type VarietyGroup } from './svgs.ts'
 import { EDGE_PAD } from './camera.ts'
@@ -30,9 +31,9 @@ import dirtInset from '../../assets/tiles/tile-dirt-inset.svg?raw'
 import infertile from '../../assets/tiles/tile-infertile.svg?raw'
 import tilePaved from '../../assets/tiles/tile-paved.svg?raw'
 import tileAsphalt from '../../assets/tiles/tile-asphalt.svg?raw'
-import tileKerb from '../../assets/tiles/tile-kerb.svg?raw'
 import tileBrick from '../../assets/tiles/tile-brick.svg?raw'
 import tileCobble from '../../assets/tiles/tile-cobble.svg?raw'
+import tileRustic from '../../assets/tiles/tile-rustic.svg?raw'
 import carrot from '../../assets/crops/crop-carrot.svg?raw'
 import potato from '../../assets/crops/crop-potato.svg?raw'
 import wheat from '../../assets/crops/crop-wheat.svg?raw'
@@ -50,6 +51,7 @@ import cropRotten from '../../assets/crops/crop-rotten.svg?raw'
 import cropGrass from '../../assets/crops/crop-grass.svg?raw'
 import weed0 from '../../assets/crops/crop-weed-0.svg?raw'
 import weed1 from '../../assets/crops/crop-weed-1.svg?raw'
+import weed2 from '../../assets/crops/crop-weed-2.svg?raw'
 import fruitCarrot from '../../assets/fruits/fruit-carrot.svg?raw'
 import fruitPotato from '../../assets/fruits/fruit-potato.svg?raw'
 import fruitWheat from '../../assets/fruits/fruit-wheat.svg?raw'
@@ -124,6 +126,9 @@ import rockLong from '../../assets/props/prop-rock-long.svg?raw'
 import propGrass0 from '../../assets/props/prop-grass-0.svg?raw'
 import propGrass1 from '../../assets/props/prop-grass-1.svg?raw'
 import propGrass2 from '../../assets/props/prop-grass-2.svg?raw'
+import propGrass3 from '../../assets/props/prop-grass-3.svg?raw'
+import propGrass4 from '../../assets/props/prop-grass-4.svg?raw'
+import propGrass5 from '../../assets/props/prop-grass-5.svg?raw'
 import pipeStub from '../../assets/joints/pipe-stub.svg?raw'
 import pipeI from '../../assets/joints/pipe-i.svg?raw'
 import pipeL from '../../assets/joints/pipe-l.svg?raw'
@@ -174,6 +179,7 @@ import itemCompost from '../../assets/items/item-compost.svg?raw'
 import itemRotten from '../../assets/items/item-rotten.svg?raw'
 import itemDead from '../../assets/items/item-dead.svg?raw'
 import itemGrass from '../../assets/items/item-grass.svg?raw'
+import itemWeed from '../../assets/items/item-weed.svg?raw'
 import itemSugar from '../../assets/items/item-sugar.svg?raw'
 import itemSpiritVodka from '../../assets/items/item-spirit-vodka.svg?raw'
 import itemSpiritBeer from '../../assets/items/item-spirit-beer.svg?raw'
@@ -246,11 +252,10 @@ export type AtlasKey =
   | 'dirt-1'
   | 'dirt-edge'
   | 'dirt-inset'
-  | 'tile-kerb'
   | 'infertile'
   | `tile-${TileId}`
   | 'rotten'
-  | `tuft-${0 | 1 | 2}`
+  | `tuft-${GrassVariant}`
   | 'burrow'
   | 'burrow-1'
   | `mushroom-${MushroomId}`
@@ -363,7 +368,7 @@ export type AtlasKey =
   | 'dispatch-off'
   | 'turf-sprout'
   | 'turf-grow'
-  | `weed-${0 | 1}-${'sprout' | 'grow'}`
+  | `weed-${WeedVariant}-${'sprout' | 'grow'}`
   | `crop-${CropId}:${CropStage}`
   | `fruit-${CropId}:${VarietyGroup}`
   | `tree-${TreeId}:${TreeAtlasStage}`
@@ -386,6 +391,7 @@ export type AtlasKey =
   | `item-rotten-${CropClass}`
   | `item-dead-${CropClass}`
   | 'item-grass'
+  | 'item-weed'
   | 'sugar'
   | SpiritArt
   | `cask-${CaskId}-${VarietyGroup}`
@@ -475,7 +481,6 @@ async function raster(svg: string, w: number, h: number): Promise<Texture> {
 const PADDED: readonly AtlasKey[] = [
   'dirt-edge',
   'dirt-inset',
-  'tile-kerb',
 ]
 
 export function atlasVb(key: AtlasKey): { w: number; h: number } {
@@ -580,13 +585,16 @@ async function load(): Promise<void> {
   put('infertile', infertile)
   put('tile-paved', tilePaved)
   put('tile-asphalt', tileAsphalt)
-  put('tile-kerb', tileKerb)
   put('tile-brick', tileBrick)
   put('tile-cobble', tileCobble)
+  put('tile-rustic', tileRustic)
   put('rotten', cropRotten)
   put('tuft-0', propGrass0)
   put('tuft-1', propGrass1)
   put('tuft-2', propGrass2)
+  put('tuft-3', propGrass3)
+  put('tuft-4', propGrass4)
+  put('tuft-5', propGrass5)
   put('burrow', propBurrow)
   put('burrow-1', propBurrow1)
   put('mushroom-fly-agaric', propFlyAgaric)
@@ -708,6 +716,8 @@ async function load(): Promise<void> {
   put('weed-0-grow', weed0, 'grow')
   put('weed-1-sprout', weed1, 'sprout')
   put('weed-1-grow', weed1, 'grow')
+  put('weed-2-sprout', weed2, 'sprout')
+  put('weed-2-grow', weed2, 'grow')
   PLANT_CROPS.forEach(id => {
     CROP_STAGES.forEach(st => put(`crop-${id}:${st}`, CROP[id], st))
     namedOptions(id).forEach(n => {
@@ -751,6 +761,7 @@ async function load(): Promise<void> {
   put('item-dead-grain', itemDead, 'grain')
   put('item-dead-fruit', itemDead, 'fruit')
   put('item-grass', itemGrass)
+  put('item-weed', itemWeed)
   put('sugar', itemSugar)
   put('spirit-vodka', itemSpiritVodka)
   put('spirit-beer', itemSpiritBeer)
@@ -945,7 +956,7 @@ export function faceKey(item: Item): AtlasKey {
   if (item.kind === 'weed-spray') return 'weed-spray'
   if (item.kind === 'compost') return 'compost'
   if (item.kind === 'grass') return 'item-grass'
-  if (item.kind === 'weed') return 'weed-0-grow'
+  if (item.kind === 'weed') return 'item-weed'
   if (item.kind === 'rotten') return `item-rotten-${item.cls}`
   if (item.kind === 'dead') return `item-dead-${item.cls}`
   if (item.kind === 'sugar') return 'sugar'

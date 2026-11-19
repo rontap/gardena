@@ -30,4 +30,4 @@ Not sold. Grass seed has no Market value.
 
 ## Art
 
-`crop-grass.svg`.
+`crop-grass.svg`: group `sprout` is single shoots scattered over the soil, `grow` is small clumps of three blades with no outline. The Grass seeds icon is the `grow` group. The grass cover the plot becomes is drawn by [[features/weeds]].

@@ -13,7 +13,7 @@ Every major concept, one row. The **term** is the word `docs-next/`, commits and
 | ground | Grass, Hard soil, Very hard soil, Infertile soil | an untilled tile's type; sets what a tool can do there | `untilled` cell, `ground` | [[features/plants]] |
 | hardness | → Dig time | how long a shovel takes on untilled ground, 0 to 1 | `hardness` | [[features/plants]] |
 | pond | Pond | a group of at least `POND_MIN` tiles of water placed with new land; nothing is planted, built or paved there | `pond` cell, `isPond` | [[features/expansion]] |
-| paving | Asphalt, Paving slab, Brickwork, Cobblestone | a decorative layer on untilled ground that is not Very hard soil | `World.paving`, `TileId` | [[items/buildings/paving]] |
+| paving | Asphalt, Paving slab, Brickwork, Cobblestone, Rustic | a decorative layer on untilled ground that is not Very hard soil | `World.paving`, `TileId` | [[items/buildings/paving]] |
 | grass | Grass, Cut grass | cover on untilled ground; the item picked from it | `cover.kind === 'grass'`, `turf` | [[features/weeds]] |
 | weed | Weed, Pulled weed | a plant that sprouts on empty plots | `weed` cell, `Weed` | [[features/weeds]] |
 | burrow | Burrow | a hole in untilled ground that gives one find when dug: an item, a skill point or an expansion permit | `cover.kind === 'burrow'` | [[features/burrow]] |

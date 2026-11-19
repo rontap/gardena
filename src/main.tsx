@@ -72,6 +72,15 @@ if (location.hash === '#debug-techtree') {
       </StrictMode>,
     ),
   )
+} else if (location.hash === '#debug-chickens') {
+  openScroll()
+  void import('./game/ui/debug-chickens.tsx').then(m =>
+    createRoot(root).render(
+      <StrictMode>
+        <m.DebugChickens />
+      </StrictMode>,
+    ),
+  )
 } else {
   const sink = new WorkerSink(new Worker(new URL('./game/sim/log.worker.ts', import.meta.url), { type: 'module' }))
   if (import.meta.hot !== undefined) import.meta.hot.dispose(() => sink.terminate())

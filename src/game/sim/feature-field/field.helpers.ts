@@ -25,7 +25,7 @@ import { extractBurrow } from '../feature-burrow/burrow.ts'
 import { nearHive } from '../feature-bees/bees.ts'
 import { HIVE_VAR_BONUS } from '../../defs/bees.ts'
 import { goodness } from '../noise.ts'
-import { Plant, Turf, type Doom } from '../plant.ts'
+import { GRASS_VARIANTS, Plant, Turf, type Doom, type GrassVariant } from '../plant.ts'
 import { bare, isPlot, isTilled, type Cell, type Plot } from '../plot.ts'
 import {
   fertBand,
@@ -335,7 +335,7 @@ export function doPlant(w: World, at: Coord): void {
   const bed = w.cell(at) as Extract<Plot, { kind: 'empty' }>
   const s = w.act.hand as { kind: 'hold'; item: Extract<Item, { kind: 'seeds' }> }
   if (s.item.crop === 'grass') {
-    const variant = Math.floor(w.rng.stream('gen').at(3, at.col, at.row) * 3) as 0 | 1 | 2
+    const variant = Math.floor(w.rng.stream('gen').at(3, at.col, at.row) * GRASS_VARIANTS) as GrassVariant
     w.setCell(at, { kind: 'turf', soil: bed.soil, turf: new Turf(variant) })
     s.item.count -= 1
     if (s.item.count <= 0) w.act.hand = { kind: 'empty' }

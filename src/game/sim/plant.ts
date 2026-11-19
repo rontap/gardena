@@ -34,12 +34,15 @@ export class Plant {
   }
 }
 
+export const GRASS_VARIANTS = 6
+export type GrassVariant = 0 | 1 | 2 | 3 | 4 | 5
+
 export class Turf {
   maturity = 0
 
-  readonly variant: 0 | 1 | 2
+  readonly variant: GrassVariant
 
-  constructor(variant: 0 | 1 | 2) {
+  constructor(variant: GrassVariant) {
     this.variant = variant
   }
 
@@ -50,14 +53,17 @@ export class Turf {
 
 export type WeedAge = { kind: 'growing' } | { kind: 'ready'; day: number }
 
+export const WEED_VARIANTS = 3
+export type WeedVariant = 0 | 1 | 2
+
 export class Weed {
   maturity = 0
   spread = false
   readyAt: WeedAge = { kind: 'growing' }
 
-  readonly variant: 0 | 1
+  readonly variant: WeedVariant
 
-  constructor(variant: 0 | 1) {
+  constructor(variant: WeedVariant) {
     this.variant = variant
   }
 

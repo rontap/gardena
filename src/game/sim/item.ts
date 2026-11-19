@@ -388,16 +388,23 @@ export function toolName(hand: Hand): string {
   return never(it)
 }
 
-export type TileSku = 'buy-tile-paved' | 'buy-tile-brick' | 'buy-tile-cobble' | 'buy-tile-asphalt'
+export type TileSku = 'buy-tile-paved' | 'buy-tile-brick' | 'buy-tile-cobble' | 'buy-tile-asphalt' | 'buy-tile-rustic'
 
 export function isTileSku(id: string): id is TileSku {
-  return id === 'buy-tile-paved' || id === 'buy-tile-brick' || id === 'buy-tile-cobble' || id === 'buy-tile-asphalt'
+  return (
+    id === 'buy-tile-paved' ||
+    id === 'buy-tile-brick' ||
+    id === 'buy-tile-cobble' ||
+    id === 'buy-tile-asphalt' ||
+    id === 'buy-tile-rustic'
+  )
 }
 
 export function tileOfSku(id: TileSku): TileId {
   if (id === 'buy-tile-paved') return 'paved'
   if (id === 'buy-tile-brick') return 'brick'
   if (id === 'buy-tile-cobble') return 'cobble'
+  if (id === 'buy-tile-rustic') return 'rustic'
   return 'asphalt'
 }
 
@@ -406,6 +413,7 @@ export const TILE_NAME: { readonly [K in TileId]: () => string } = {
   paved: () => m.names_tile_paved(),
   brick: () => m.names_tile_brick(),
   cobble: () => m.names_tile_cobble(),
+  rustic: () => m.names_tile_rustic(),
 }
 
 const PLACE_NAME = {
@@ -742,6 +750,7 @@ const SKU_LABEL: { readonly [K in SkuId]: () => string } = {
   'buy-tile-brick': () => m.names_sku_buy_tile_brick(),
   'buy-tile-cobble': () => m.names_sku_buy_tile_cobble(),
   'buy-tile-asphalt': () => m.names_sku_buy_tile_asphalt(),
+  'buy-tile-rustic': () => m.names_sku_buy_tile_rustic(),
   'buy-fence': () => m.names_sku_buy_fence(),
   'pack-grass': () => m.names_sku_pack_grass(),
   'buy-mill': () => m.names_sku_buy_mill(),
@@ -832,6 +841,7 @@ function skuText(pace: number): { readonly [K in SkuId]: () => string } {
   'buy-tile-brick': () => m.catalog_sku_buy_tile(),
   'buy-tile-cobble': () => m.catalog_sku_buy_tile(),
   'buy-tile-asphalt': () => m.catalog_sku_buy_tile(),
+  'buy-tile-rustic': () => m.catalog_sku_buy_tile(),
   'buy-fence': () => m.catalog_sku_buy_fence(),
   'pack-grass': () => m.catalog_sku_pack_grass({ n: GRASS_PACK }),
   'buy-mill': () =>
@@ -1015,6 +1025,8 @@ export function skuItem(id: SkuId): Face {
       return { kind: 'tile', tile: 'cobble' }
     case 'buy-tile-asphalt':
       return { kind: 'tile', tile: 'asphalt' }
+    case 'buy-tile-rustic':
+      return { kind: 'tile', tile: 'rustic' }
     case 'buy-fence':
       return { kind: 'fence' }
     case 'pack-grass':

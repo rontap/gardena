@@ -7,7 +7,7 @@ import { CHUNK, chunkRect, type Coord, type Tree } from '../building.ts'
 import { DAY_SECONDS } from '../clock.ts'
 import { onCell } from '../drop.ts'
 import { statsOf } from '../modifiers.ts'
-import { Weed } from '../plant.ts'
+import { GRASS_VARIANTS, WEED_VARIANTS, Weed, type GrassVariant, type WeedVariant } from '../plant.ts'
 import { isPlot, recovers } from '../plot.ts'
 import {
   fertBand,
@@ -180,7 +180,7 @@ export function clearRipeWeeds(w: World): void {
   }
   const grass = w.rng.stream('grass')
   gone.forEach(at => {
-    const variant = Math.floor(grass.at(at.col, at.row, w.clock.day) * 3) as 0 | 1 | 2
+    const variant = Math.floor(grass.at(at.col, at.row, w.clock.day) * GRASS_VARIANTS) as GrassVariant
     w.setCell(at, { kind: 'untilled', ground: 'soft', hardness: 0, cover: { kind: 'grass', variant } })
   })
 }
@@ -290,7 +290,7 @@ export function sproutWeeds(w: World): boolean {
     const c = w.cell(at)
     if (c.kind !== 'empty') continue
     if (w.rng.stream('weed').at(at.col, at.row, w.bigTicks) >= ramped(c.soil.weedChance, w.bigTicks, w.hard.weedStart) * mul) continue
-    const variant = w.rng.stream('weed').at(at.col, at.row, w.bigTicks, 1) < 0.5 ? 0 : 1
+    const variant = Math.floor(w.rng.stream('weed').at(at.col, at.row, w.bigTicks, 1) * WEED_VARIANTS) as WeedVariant
     w.setCell(at, { kind: 'weed', soil: c.soil, weed: new Weed(variant) })
     grew = true
   }
@@ -334,7 +334,7 @@ export function sproutGrass(w: World): boolean {
     if (c.kind !== 'untilled' || c.ground === 'very-hard' || c.cover.kind !== 'bare') continue
     if (w.pavingAt(at) !== 'none') continue
     if (onCell(w.drops, at).length > 0) continue
-    const variant = Math.floor(grass.at(col, row, w.bigTicks) * 3) as 0 | 1 | 2
+    const variant = Math.floor(grass.at(col, row, w.bigTicks) * GRASS_VARIANTS) as GrassVariant
     w.setCell(at, { kind: 'untilled', ground: c.ground, hardness: c.hardness, cover: { kind: 'grass', variant } })
     return true
   }

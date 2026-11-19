@@ -46,6 +46,7 @@ const TILE_LABEL: { readonly [K in TileId]: () => string } = {
   paved: m.names_tile_paved,
   brick: m.names_tile_brick,
   cobble: m.names_tile_cobble,
+  rustic: m.names_tile_rustic,
 }
 
 export function lookText(world: World, hit: PromptHit | undefined, plantStats: boolean): string {

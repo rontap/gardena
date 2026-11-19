@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "bootstrap/README.md",
+                "file": "src/game/ui/changelog.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "README"
+              "title": "changelog"
             }
           },
           {
@@ -175,7 +175,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "bootstrap/README.md",
+                "file": "src/game/ui/changelog.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -204,6 +204,7 @@
   },
   "active": "8be52ee30d7dde7c",
   "lastOpenFiles": [
+    "bootstrap/README.md",
     "bootstrap/CLAUDE.md",
     "bootstrap/AGENTS.md",
     "docs/plans/Path to V1.0 - readonly.md",
@@ -242,7 +243,6 @@
     "docs-next/features/expansion.md",
     "docs-next/art/music.md",
     "docs-next/art/variants.md",
-    "docs-next/art/vfx.md",
     "tmp-hairpin.png",
     "tmp-score-end.png",
     "tmp-score/run5.png",

@@ -33,7 +33,7 @@ import {
 } from './building.ts'
 import type { MushroomId } from '../defs/mushroom.ts'
 import type { GrownCrop } from './ids.ts'
-import type { Plant, Turf, Weed } from './plant.ts'
+import type { GrassVariant, Plant, Turf, Weed } from './plant.ts'
 import { isSensor, type Sensor } from './sensor.ts'
 import type { Soil } from './soil.ts'
 
@@ -41,7 +41,7 @@ export type Ground = 'soft' | 'hard' | 'very-hard'
 
 export type Cover =
   | { kind: 'bare' }
-  | { kind: 'grass'; variant: 0 | 1 | 2 }
+  | { kind: 'grass'; variant: GrassVariant }
   | { kind: 'burrow' }
   | { kind: 'mushroom'; id: MushroomId; day: number }
 

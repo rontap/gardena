@@ -11,7 +11,7 @@ A tilled plot with nothing planted on it grows weeds. A weed uses up the plot's 
 
 ### Sprouting
 
-Only an `empty` plot — tilled, with nothing on it — sprouts. Every big tick each empty plot rolls on the `weed` stream and sprouts when the roll is below its ramped `weedChance` times the weather multiplier: `WEATHER_WEED_MUL` on Rain and Flood, 1 on Clear, 0 on Dry and Drought (no roll at all). A second roll selects one of two sprite variants.
+Only an `empty` plot — tilled, with nothing on it — sprouts. Every big tick each empty plot rolls on the `weed` stream and sprouts when the roll is below its ramped `weedChance` times the weather multiplier: `WEATHER_WEED_MUL` on Rain and Flood, 1 on Clear, 0 on Dry and Drought (no roll at all). A second roll selects one of `WEED_VARIANTS` kinds of weed (`WeedVariant`); the kind changes only the picture.
 
 On a new game no weed sprouts at first: `ramped` increases the chance linearly from −0.1 at the first big tick to the plot's own chance at `CHANCE_RAMP_TICKS`, counted from the creation of the game.
 
@@ -56,7 +56,7 @@ Each leaves an empty plot with the same soil. Spray works on any tilled plot, we
 
 ### Grass
 
-Wild grass appears on bare untilled ground, at most one tuft per big tick for the whole farm, never on Very hard soil, never on Asphalt, Cobblestone, Brickwork or Paving slab, and never under a dropped item, and stops at `CHUNK` tufts per owned chunk. At that limit grass still grows on bare tiles inside a fenced area that holds an animal building ([[features/animals]]). It uses the same weather multiplier and ramp as weeds, with `GRASS_CHANCE`. **Pick up** gives Cut grass and leaves bare ground. Placing paving on grass cover removes the grass ([[items/buildings/paving]]).
+Wild grass appears on bare untilled ground, at most one tuft per big tick for the whole farm, never on Very hard soil, never on paving, and never under a dropped item, and stops at `CHUNK` tufts per owned chunk. At that limit grass still grows on bare tiles inside a fenced area that holds an animal building ([[features/animals]]). It uses the same weather multiplier and ramp as weeds, with `GRASS_CHANCE`. **Pick up** gives Cut grass and leaves bare ground. Placing paving on grass cover removes the grass ([[items/buildings/paving]]).
 
 Sown grass (turf) grows on a tilled plot from Grass seeds, uses `GRASS_WATER_PER_SEC`, and after `GRASS_GROW` becomes untilled grass. It has no happiness and uses no fertilizer.
 
@@ -78,7 +78,9 @@ Weed cells (look, growth, full-grown day) and `Soil.weedChance` are saved. The d
 
 ## Art
 
-`crop-weed-*.svg`, groups `sprout` and `grow`. The Pulled weed item art is the Command Center row's icon.
+`crop-weed-0` to `crop-weed-2`, groups `sprout` and `grow`. Each kind is runners lying flat on the soil that turn at right angles, `grass` with `leaf` tips and an `ink` edge on their upper and left sides: kind 0 an upright stem with side runners, kind 1 a runner climbing in steps, kind 2 a long runner with short side runners. `sprout` is the first part of the same runners; `grow` adds buds past some ends, `ripe` yellow on kind 0, `blush` pink on kind 1, `house` white on kind 2. Pulled weed is `item-weed.svg`: the weed held by its stem, standing in a clod of soil with its root below. The Pulled weed item art is the Command Center row's icon.
+
+Grass cover is one of `GRASS_VARIANTS` pictures, `prop-grass-0` to `prop-grass-5`: four clumps of blades, one with pink flowers and one with white, each outlined in `ink` so it shows on the meadow. Wild grass picks its picture on the `grass` stream. Sown grass picks it on the `gen` stream when sown and keeps it when it becomes grass cover (`GrassVariant`).
 
 ## Sound
 

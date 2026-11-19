@@ -58,7 +58,7 @@ The vehicle is steered like a tank: W forward, S reverse, A and D turn, at a rat
 
 - `SURFACE_PAVED` on Paving slab and Asphalt;
 - `SURFACE_SLOW` on plots, rock and buildings;
-- `SURFACE_NORMAL` elsewhere, including Brickwork, Cobblestone and grass ([[features/build]]).
+- `SURFACE_NORMAL` elsewhere, including Brickwork, Cobblestone, Rustic and grass ([[features/build]]).
 
 A step that would leave owned land is not taken. Each rank of `driving-classes` raises top speed and acceleration by 5% and lowers fuel use by 5% ([[features/family]]).
 

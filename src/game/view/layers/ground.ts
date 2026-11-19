@@ -6,16 +6,10 @@ import type { World } from '../../sim/world.ts'
 import { TILE } from '../camera.ts'
 import { atlasTex } from '../atlas.ts'
 import { SpritePool } from '../app.ts'
-import { paintMeadow, RING, UNITS, type MeadowTile } from '../meadow.ts'
+import { paintMeadow, type MeadowTile } from '../meadow.ts'
+import { RING, UNITS } from '../paint.ts'
 
 const GROUND_CHUNK = 16
-
-const SIDES: readonly { dc: number; dr: number; rot: number }[] = [
-  { dc: 0, dr: -1, rot: 180 },
-  { dc: 1, dr: 0, rot: -90 },
-  { dc: 0, dr: 1, rot: 0 },
-  { dc: -1, dr: 0, rot: 90 },
-]
 
 type Chunk = { sig: string; root: Container; pool: SpritePool; meadow: Texture }
 
@@ -111,23 +105,22 @@ export class GroundLayer {
       const soil = groundLook(hardnessOf(this.goodAt(world, col, row)))
       if (keys.has(chunkKey(chunkOf({ col, row })))) {
         const cell = world.cell({ col, row })
-        const paved = world.pavingAt({ col, row }) !== 'none'
-        if (cell.kind === 'untilled') return { hard: groundLook(cell.hardness), pond: false, paved, alpha: 1 }
-        return { hard: soil, pond: cell.kind === 'pond', paved, alpha: 1 }
+        const paving = world.pavingAt({ col, row })
+        if (cell.kind === 'untilled') return { hard: groundLook(cell.hardness), pond: false, paving, alpha: 1 }
+        return { hard: soil, pond: cell.kind === 'pond', paving, alpha: 1 }
       }
       const d = Math.max(b.col0 - col, col - (b.col1 - 1), b.row0 - row, row - (b.row1 - 1), 0)
       const alpha = d > FADE ? 0 : d <= 1 ? 0.65 : 0.35
-      return { hard: soil, pond: this.pondAt(world, col, row), paved: false, alpha }
+      return { hard: soil, pond: this.pondAt(world, col, row), paving: 'none', alpha }
     })
   }
 
   private sig(world: World, cx: number, cy: number, keys: Set<string>, tiles: readonly MeadowTile[]): string {
-    let sig = tiles.map(t => `${t.hard}:${t.pond ? 1 : 0}${t.paved ? 1 : 0}:${t.alpha}`).join(';')
+    let sig = tiles.map(t => `${t.hard}:${t.pond ? 1 : 0}${t.paving}:${t.alpha}`).join(';')
     for (let row = cy * GROUND_CHUNK; row < (cy + 1) * GROUND_CHUNK; row++) {
       for (let col = cx * GROUND_CHUNK; col < (cx + 1) * GROUND_CHUNK; col++) {
         if (!keys.has(chunkKey(chunkOf({ col, row })))) continue
-        sig += `|${world.cell({ col, row }).kind === 'infertile' ? 'i' : ''}${world.pavingAt({ col, row })}`
-        sig += SIDES.map(d => world.pavingAt({ col: col + d.dc, row: row + d.dr })).join(',')
+        if (world.cell({ col, row }).kind === 'infertile') sig += `|i${col},${row}`
       }
     }
     return sig
@@ -149,22 +142,6 @@ export class GroundLayer {
     owned
       .filter(at => world.cell(at).kind === 'infertile')
       .forEach(at => ch.pool.take(atlasTex('infertile')).position.set(at.col * TILE, at.row * TILE))
-    owned.forEach(at => {
-      const tile = world.pavingAt(at)
-      if (tile === 'none') return
-      ch.pool.take(atlasTex(`tile-${tile}`)).position.set(at.col * TILE, at.row * TILE)
-    })
-    owned.forEach(at => {
-      const tile = world.pavingAt(at)
-      if (tile === 'none') return
-      SIDES.forEach(d => {
-        if (world.pavingAt({ col: at.col + d.dc, row: at.row + d.dr }) === tile) return
-        const sprite = ch.pool.take(atlasTex('tile-kerb'))
-        sprite.anchor.set(0.5)
-        sprite.position.set(at.col * TILE + TILE / 2, at.row * TILE + TILE / 2)
-        sprite.rotation = (d.rot * Math.PI) / 180
-      })
-    })
     ch.pool.end()
   }
 }

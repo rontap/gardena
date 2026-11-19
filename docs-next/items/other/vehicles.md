@@ -23,4 +23,4 @@ Fuel is a share of a full tank (`FUEL_LITERS` L). Moving uses it: a full tank la
 
 ## Surfaces
 
-Top speed × `SURFACE_PAVED` on Asphalt and Paving slab, × `SURFACE_SLOW` on plots, rock and buildings, × `SURFACE_NORMAL` elsewhere, including Brickwork and Cobblestone (`surfaceMul`).
+Top speed × `SURFACE_PAVED` on Asphalt and Paving slab, × `SURFACE_SLOW` on plots, rock and buildings, × `SURFACE_NORMAL` elsewhere, including Brickwork, Cobblestone and Rustic (`surfaceMul`).

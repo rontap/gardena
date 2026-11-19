@@ -54,7 +54,7 @@ import { FREEZER_ROT_MUL, SUGAR_BAG, SUGAR_MILL } from '../defs/items.ts'
 import { TREES, TREE_HAPPY_START, TREE_YIELD_DAYS } from '../defs/trees.ts'
 import { dump, parse } from './feature-save/save.ts'
 import { makeShovel, skuItem, type Hand, type Item } from './item.ts'
-import { Plant, Weed } from './plant.ts'
+import { GRASS_VARIANTS, Plant, Weed } from './plant.ts'
 import { ADDITIVE_BASE, Rock, Tree } from './building.ts'
 import { Act, type Cmd } from './log.ts'
 import { Rng } from './rng.ts'
@@ -807,7 +807,7 @@ describe('1.5.2', () => {
     const grew = w.cell(want)
     expect(grew.kind === 'untilled' && grew.cover.kind === 'grass').toBe(true)
     if (grew.kind === 'untilled' && grew.cover.kind === 'grass') {
-      expect(grew.cover.variant).toBe(Math.floor(new Rng(seed).stream('grass').at(want.col, want.row, tFire) * 3))
+      expect(grew.cover.variant).toBe(Math.floor(new Rng(seed).stream('grass').at(want.col, want.row, tFire) * GRASS_VARIANTS))
     }
 
     const hole = new World(seed)

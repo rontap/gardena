@@ -11,7 +11,7 @@ import type {
   SugarBin,
   TreeYield,
 } from '../building.ts'
-import type { WeedAge } from '../plant.ts'
+import type { GrassVariant, WeedAge, WeedVariant } from '../plant.ts'
 import type { Cover, Ground } from '../plot.ts'
 import type {
   PlantCrop,
@@ -72,8 +72,8 @@ export type SavePlant = {
   boosted: boolean
 }
 
-export type SaveWeed = { variant: 0 | 1; maturity: number; spread: boolean; readyAt: WeedAge }
-export type SaveTurf = { variant: 0 | 1 | 2; maturity: number }
+export type SaveWeed = { variant: WeedVariant; maturity: number; spread: boolean; readyAt: WeedAge }
+export type SaveTurf = { variant: GrassVariant; maturity: number }
 
 export type SaveCell =
   | { kind: 'untilled'; ground: Ground; hardness: number; cover: Cover }

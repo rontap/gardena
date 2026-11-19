@@ -1,3 +1,22 @@
+
+# 3.0-beta New Horizons
+
+# 3.0-beta New Horizons
+
+This is the beta release of the new updated graphics!
+
+- ✨ Added lavender plant to the game, the first one with the new design. It prefers a dry soil
+- 🔧 Changed fertilizer economy: Now compost basic goods are worth less, but produce more compost (-36% reduction for grass and weed). Nerfed fertilizer and increased overall and some plant's fertilizer use specifically.
+- 🔧 Moved sugar cane, vanilla and chilli to its own group in the almanac.
+# 2.11 Full Game Release
+
+This is the first full release of the game! Enjoy
+
+- 🔧 Changed infertile soil: pouring extract now makes infertile soil tillable.
+- ✨ Added quicker pavement building like with fences.
+- 🐛 Fixed grass sprouting over pavement.
+- ✨ Added three new pages to the Necronomicon and rebalanced values.
+- 🔧 Changed vehicle hangar UI to see automation.
 # 2.10.6 QoL VIII
 
 Clearer panels, a second Produce Warehouse you can build, and Expand plates that live on their own view.

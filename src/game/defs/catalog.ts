@@ -54,6 +54,7 @@ const TILE_TITLE: { readonly [K in TileId]: () => string } = {
   paved: () => m.names_tile_paved(),
   brick: () => m.names_tile_brick(),
   cobble: () => m.names_tile_cobble(),
+  rustic: () => m.names_tile_rustic(),
 }
 
 const FREEZER_PCT = (1 - FREEZER_ROT_MUL) * 100
@@ -226,7 +227,7 @@ export function catalogEntries(pace: number): CatalogEntry[] {
       icon: { kind: 'fence' },
       blurb: m.catalog_fence(),
     },
-    ...(['asphalt', 'cobble', 'brick', 'paved'] as TileId[]).map(tile => ({
+    ...(['asphalt', 'cobble', 'brick', 'paved', 'rustic'] as TileId[]).map(tile => ({
       id: `tile-${tile}`,
       title: TILE_TITLE[tile](),
       icon: { kind: 'tile' as const, tile },

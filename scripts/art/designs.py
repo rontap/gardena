@@ -812,8 +812,8 @@ def sugar_fruit():
 
 # ---------------------------------------------------------------- stages kept as drawn by hand
 
-# Dead stages drawn before carrot, tomato and wheat were generated, kept as they were.
-# The dead wheat is SUGAR_DEAD: the sugar cane kept the wheat's.
+# Stages drawn by hand before these crops were generated, kept as they were.
+# The dead wheat is SUGAR_DEAD: the sugar cane kept the wheat's. The dead vanilla is BUSH_DEAD.
 CARROT_DEAD = [
     "............kkkkkk",
     "kkkkkkk.....kddddk",
@@ -834,6 +834,64 @@ TOMATO_DEAD = [
     "kDDDkDDDDDDDDDDDDk..",
     "kDDDkkkkkkkkkkkkkk..",
     "kkkkk...............",
+]
+POTATO_RIPE = [
+    "....kkkkkkkkkkkk...",
+    "....kLLLLLLLLLLk...",
+    "....kLLLLLLLLLLk...",
+    ".kkkkLLLLLLLLLLkkkk",
+    ".kLgkkkkkkkkkkkkLLk",
+    ".kLgggLLLLLLLLLLLLk",
+    ".kLgggGGGGGGGGgggLk",
+    ".kLLLGGGGGGGGGgggLk",
+    ".kLLLGGGGGGGGGgggLk",
+    ".kLLLLLLLLLLLLLLLLk",
+    "kkkkkkkkkkkkkkkkkkk",
+    "kdddddkkDDDDkkddddk",
+    "kdhdddkkDhDDkkdhddk",
+    "kdddddkkDDDDkkddddk",
+    "kdddkdkkDDDkkkdddkk",
+    "kkkkkkkkkkkkkkkkkkk",
+]
+POTATO_RIPE_NAMED = POTATO_RIPE[:11] + [
+    "kwwwwwkkwwwwkkwwwwk",
+    "kwhwwwkkwhwwkkwhwwk",
+    "kwwwwwkkwwwwkkwwwwk",
+    "kwwwkwkkwwwkkkwwwkk",
+    "kkkkkkkkkkkkkkkkkkk",
+]
+POTATO_DEAD = [
+    "...............kkkkk",
+    "..kkkkkkkkkkkkkkdddk",
+    "..kDDDDDDDDDDDDkdddk",
+    "..kDDDddddddDDDkkkkk",
+    "kkkkkDddddddDDDDDk..",
+    "kDDDkDDDDDDDDDDDDk..",
+    "kDDDkkkkkkkkkkkkkk..",
+    "kkkkk...............",
+]
+GRAPE_FRUIT = [
+    "......kk.......",
+    "......GGkLLk...",
+    "......GGkkkk...",
+    "......GG.......",
+    "..kkkkkkkkkk...",
+    "..kpppkkpppk...",
+    "..kpppkkpppk...",
+    "..kpppkkpppk...",
+    "kkkkkkkkkkkkkkk",
+    "kpppkkpppkkpppk",
+    "kpppkkpppkkpppk",
+    "kpppkkpppkkpppk",
+    "kkkkkkkkkkkkkkk",
+    "..kpppkkpppk...",
+    "..kpppkkpppk...",
+    "..kpppkkpppk...",
+    "..kkkkkkkkkk...",
+    ".....kpppk.....",
+    ".....kpppk.....",
+    ".....kpppk.....",
+    ".....kkkkk.....",
 ]
 
 
@@ -1130,6 +1188,399 @@ def wheat_fruit(colours, beard):
     return cv.blob(5, 16, ['RRRRRRRRRRRRR', 'DRDRDRDRDRDRD'])
 
 
+# ---------------------------------------------------------------- potato
+
+# Broad plain leaves, one outline each, rising from a low heap of soil.
+
+def potato_leaf(ax, ay, bx, by, w):
+    """A broad potato leaf from its stalk end a to its tip b: one oval, a dark midrib, lit on the side facing up."""
+    def f(x, y):
+        t, s = along(x, y, ax, ay, bx, by)
+        if not 0 <= t <= 1:
+            return '.'
+        half = w * math.sin(math.pi * t ** 0.85) ** 0.7
+        if abs(s) > half:
+            return '.'
+        if abs(s) < 0.45 and 0.15 < t < 0.85:
+            return 'G'
+        return 'L' if lit_side(s, ax, ay, bx, by) else 'g'
+    return raster(f)
+
+
+def soil_heap(cv, x0, x1):
+    w = x1 - x0
+    return cv.blob(x0, 19, ['.' + 'D' * (w - 2) + '.', 'D' * w])
+
+
+def potato_sprout():
+    """Two broad leaves and a rolled one between them, straight from the soil."""
+    cv = Canvas().blob(0, 0, potato_leaf(11.5, 18.5, 5, 14, 2.4)).blob(0, 0, potato_leaf(12.5, 18.5, 19, 14, 2.4))
+    return soil_heap(cv.blob(0, 0, potato_leaf(12, 18, 12, 10.5, 1.7)), 8, 17)
+
+
+def potato_grow():
+    """Five leaves: two low to the sides, two rising, one upright."""
+    cv = Canvas()
+    for ax, ay, bx, by, w in ((11, 18, 2, 16, 3.0), (13, 18, 22, 16, 3.0), (11.5, 16, 4.5, 6, 3.2),
+                              (12.5, 16, 19.5, 6, 3.2), (12, 15, 12, 2.5, 3.2)):
+        cv.blob(0, 0, potato_leaf(ax, ay, bx, by, w))
+    return soil_heap(cv, 9, 16)
+
+
+# ---------------------------------------------------------------- grape
+
+# A wooden post with a crossbar along the top of the tile; in a row of plots the crossbars join. The woody
+# trunk climbs to the bar, five-lobed leaves hang from it, bunches hang below.
+
+def vine_leaf(cx, cy, r):
+    """A grape leaf from the front: five pointed lobes, the stalk notch at the bottom; lit to the upper left,
+    darker veins running out to the three upper lobe tips."""
+    def f(x, y):
+        dx, dy = x - cx, y - cy
+        d = math.hypot(dx, dy)
+        a = math.atan2(dx, -dy)
+        if d > r * (0.6 + 0.4 * abs(math.cos(2.5 * a)) ** 1.5):
+            return '.'
+        if d > 0.8 and any(abs(math.sin(a - k)) * d < 0.45 and math.cos(a - k) > 0 for k in (0, 1.26, -1.26)):
+            return 'g'
+        return 'L' if dx + dy < 0.5 else 'g'
+    return raster(f)
+
+
+def grape_frame():
+    """The post, and the crossbar across the full width of the tile with ink only above and below it, so the bars
+    of plots side by side join into one."""
+    cv = Canvas().blob(11, 3, ['dD'] * 17)
+    return cv.rect(0, 2, 24, 1, 'k').rect(0, 3, 24, 1, 'd').rect(0, 4, 24, 1, 'D').rect(0, 5, 24, 1, 'k')
+
+
+def grape_trunk():
+    cv = grape_frame()
+    cv.blob(0, 0, ribbon((12.5, 20), (15, 14), (13, 9), 1.0, 0.8, 'd', 'D'))
+    return cv.blob(0, 0, ribbon((13, 9), (11, 6.5), (13, 4), 1.0, 0.8, 'd', 'D'))
+
+
+def grape_vine():
+    cv = grape_trunk()
+    for cx, cy, r in ((4, 7, 3.6), (19.5, 7, 3.6), (8.5, 9, 3.3), (15.5, 9.5, 3.3)):
+        cv.blob(0, 0, vine_leaf(cx, cy, r))
+    return cv
+
+
+def grape_dead():
+    """The trellis and the bare trunk, three dry brown leaves still hanging from the bar."""
+    cv = grape_trunk()
+    for cx, cy, r in ((5, 7.5, 3.0), (18.5, 8, 3.0), (9, 10.5, 2.6)):
+        cv.blob(0, 0, tint(vine_leaf(cx, cy, r), {'L': 'd', 'g': 'D'}))
+    return cv
+
+
+def grape_sprout():
+    """The post and crossbar already standing; a woody cutting at its foot with two small leaves."""
+    cv = grape_frame().blob(0, 0, ribbon((12.5, 20), (13, 17), (12.5, 14), 1.0, 0.8, 'd', 'D'))
+    return cv.blob(0, 0, vine_leaf(10, 13, 2.8)).blob(0, 0, vine_leaf(15.5, 12, 2.8))
+
+
+# Small berries, a glint at the top left and a dark lower edge; one outline round each bunch.
+GRAPE_BUNCHES = (
+    (2, 11, ['bpbp.bp.', 'ppppkppk', '.bpkbpk.', '.ppkppk.', '..bp.k..', '..ppk...', '...k....']),
+    (13, 11, ['bp.bpbp.', 'ppkppppk', '.bp.bpk.', '.ppkppk.', '..kbpk..', '...ppk..', '....k...']),
+)
+# Kéknyelű (Named) is a white-wine grape: green berries with a gold glint; its fruit keeps the blue stalk its
+# name means.
+KEKNYELU = {'p': 'L', 'b': 'y'}
+
+
+def grape_ripe(colours):
+    cv = grape_vine()
+    for x, y, rows in GRAPE_BUNCHES:
+        cv.blob(x, y, tint(rows, colours))
+    return cv
+
+
+# ---------------------------------------------------------------- vanilla
+
+# A climbing orchid on a pale pole: thick oval leaves on alternate sides of a green vine, pale flowers while it
+# grows, bunches of yellow pods when ripe. The fruit is one cured pod: thin, dark, tapered at both ends.
+
+def pole(top):
+    """A pale weathered pole, lit on the left, cut flat at the top."""
+    return Canvas().blob(11, top, ['hh'] + ['hd'] * (19 - top))
+
+
+def climb(cv, pts):
+    for a, b, c in pts:
+        cv.blob(0, 0, ribbon(a, b, c, 0.8, 0.8, 'L', 'g'))
+    return cv
+
+
+def oval_leaf(ax, ay, bx, by, w):
+    """A thick round-ended leaf from base a to tip b; the half facing up lit, the other half with a dark rim."""
+    def f(x, y):
+        t, s = along(x, y, ax, ay, bx, by)
+        if not 0 <= t <= 1:
+            return '.'
+        half = w * math.sin(math.pi * t) ** 0.5
+        if abs(s) > half:
+            return '.'
+        if lit_side(s, ax, ay, bx, by) or abs(s) < 0.35:
+            return 'L'
+        return 'G' if abs(s) > half - 0.8 else 'g'
+    return raster(f)
+
+
+def orchid_leaves(cv, spots, size=1.0):
+    """Leaves on alternate sides (-1 left, 1 right), pointing up and out."""
+    for x, y, side in spots:
+        cv.blob(0, 0, oval_leaf(x, y, x + side * 5.5 * size, y - 2.5 * size, 1.9 * size))
+    return cv
+
+
+VANILLA_CLIMB = (((12.5, 20), (14, 17), (12.5, 14)), ((12.5, 14), (10.5, 11), (12.5, 8)))
+VANILLA_LEAVES = ((13.5, 17, 1), (11.5, 13, -1), (13.5, 9, 1))
+VANILLA_FLOWER = ["h.h", "hyh", ".h."]
+VANILLA_PODS = ["dD..", "ydy.", "ydyd", "ydyd", "ydyd", "yDyD", ".D.D"]
+
+
+def vanilla_sprout():
+    """A short pole; a cutting at its foot with two leaves."""
+    cv = climb(pole(10), (((12.5, 20), (14.5, 17.5), (13, 15)),))
+    return orchid_leaves(cv, ((13.5, 18, 1), (12.5, 15.5, -1)), 0.8)
+
+
+def vanilla_grow():
+    cv = orchid_leaves(climb(pole(2), VANILLA_CLIMB), VANILLA_LEAVES)
+    return cv.blob(16, 11, VANILLA_FLOWER).blob(5, 8, VANILLA_FLOWER)
+
+
+def vanilla_ripe():
+    cv = climb(pole(2), VANILLA_CLIMB + (((12.5, 8), (14, 6.5), (13, 5.5)),))
+    cv = orchid_leaves(cv, VANILLA_LEAVES + ((12, 7.5, -1),))
+    return cv.blob(16, 11, VANILLA_PODS).blob(4, 13, VANILLA_PODS)
+
+
+def vanilla_fruit():
+    """One cured pod along a gentle S from the top left: very dark, a lit edge and a red-brown line along it, a
+    short stalk at the top."""
+    p0, p1, p2, p3 = (4, 3.5), (12, 6), (11, 17), (20.5, 20.5)
+    pts = []
+    for k in range(201):
+        t, u = k / 200, 1 - k / 200
+        pts.append(tuple(u ** 3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t ** 3 * d for a, b, c, d in zip(p0, p1, p2, p3)))
+
+    def f(x, y):
+        i = min(range(201), key=lambda k: (x - pts[k][0]) ** 2 + (y - pts[k][1]) ** 2)
+        cx, cy = pts[i]
+        tx, ty = pts[min(i + 1, 200)][0] - pts[max(i - 1, 0)][0], pts[min(i + 1, 200)][1] - pts[max(i - 1, 0)][1]
+        s = ((x - cx) * ty - (y - cy) * tx) / math.hypot(tx, ty)
+        d = math.hypot(x - cx, y - cy)
+        half = 1.9 * math.sin(math.pi * i / 200) ** 0.45
+        if d > half or (i in (0, 200) and d > 0.5):
+            return '.'
+        if (s > 0) == (tx < 0) and d > half - 1.0:
+            return 'd'
+        if abs(s) < 0.5 and 0.15 < i / 200 < 0.85:
+            return 'R'
+        return 'D'
+    return Canvas().blob(0, 0, raster(f)).blob(2, 2, ['dd', 'd.'])
+
+
+# ---------------------------------------------------------------- grass and weeds
+
+def ink_round(cv):
+    """Ink on every free side of every drawn unit."""
+    on = {(x, y) for y in range(cv.h) for x in range(cv.w) if cv.px[y][x] is not None}
+    for x, y in on:
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if (x + dx, y + dy) not in on:
+                cv.put(x + dx, y + dy, 'k')
+    return cv
+
+
+# A clump is blades (x, height, lean) standing on row base. Bottom unit grass-dark; every other blade
+# is a back blade, grass with a leaf tip, the rest are front blades, leaf above their lower third.
+# A blade with lean shifts one column for its upper third.
+def grass_blades(cv, base, spec):
+    for n, (x, h, lean) in enumerate(spec):
+        for i in range(h):
+            if i == 0:
+                c = 'G'
+            elif n % 2:
+                c = 'L' if i >= h - 2 else 'g'
+            else:
+                c = 'L' if i >= max(2, h // 3) else 'g'
+            cv.put(x + (lean if i >= h - max(1, h // 3) else 0), base - i, c)
+    return cv
+
+
+def grass_stalk(cv, x, base, h):
+    for i in range(h):
+        cv.put(x, base - i, 'G' if i == 0 else 'g')
+
+
+def grass_flower(cv, x, y, petal):
+    for dx, dy in ((0, -1), (-1, 0), (1, 0), (0, 1)):
+        cv.put(x + dx, y + dy, petal)
+    cv.put(x, y, 'y')
+
+
+def grass_pictures():
+    """Grass on open ground: four clumps, then one with pink flowers and one with white; ink all round."""
+    out = [
+        grass_blades(Canvas(), 18, [(6, 3, -1), (7, 6, 0), (8, 4, 0), (9, 8, 0), (10, 5, 1), (12, 9, 0), (13, 6, 1), (15, 7, 0), (16, 4, 1)]),
+        grass_blades(grass_blades(Canvas(), 14, [(4, 4, -1), (5, 7, 0), (7, 9, 0), (8, 6, 1), (10, 7, 1), (11, 3, 1)]),
+                     20, [(15, 3, -1), (16, 5, 0), (18, 4, 1)]),
+        grass_blades(grass_blades(Canvas(), 11, [(3, 3, -1), (4, 6, 0), (6, 5, 1), (7, 3, 1)]),
+                     20, [(12, 4, -1), (13, 7, 0), (14, 5, 0), (16, 8, 1), (17, 5, 1), (19, 3, 1)]),
+        grass_blades(Canvas(), 20, [(8, 6, 1), (9, 10, 1), (11, 12, 1), (12, 8, 1), (14, 11, 1), (15, 7, 1), (17, 5, 1)]),
+    ]
+    cv = Canvas()
+    grass_stalk(cv, 9, 19, 10)
+    grass_stalk(cv, 14, 19, 8)
+    grass_blades(cv, 19, [(6, 4, -1), (7, 6, 0), (10, 5, 0), (11, 7, 1), (13, 4, 0), (16, 6, 1), (17, 3, 1)])
+    grass_flower(cv, 9, 8, 'b')
+    grass_flower(cv, 14, 10, 'b')
+    out.append(cv)
+    cv = grass_blades(Canvas(), 18, [(5, 3, -1), (6, 5, 0), (8, 4, 0), (12, 6, 0), (13, 4, 1), (17, 5, 1), (18, 3, 1)])
+    for x, h, top in ((10, 5, 13), (15, 6, 12), (7, 4, 14)):
+        grass_stalk(cv, x, 18, h)
+        grass_flower(cv, x, top, 'h')
+    out.append(cv)
+    return [ink_round(cv) for cv in out]
+
+
+# Grass - rooting: first single shoots scattered over the soil, then small clumps of three blades.
+ROOTING_FIRST = [(4, 6, 2), (11, 4, 1), (18, 7, 2), (7, 11, 1), (15, 12, 2), (21, 13, 1), (3, 17, 1), (10, 18, 2), (17, 20, 2), (13, 22, 1)]
+ROOTING_SECOND = [(4, 7), (12, 5), (19, 8), (8, 13), (16, 14), (4, 20), (11, 21), (19, 21)]
+
+
+def rooting_first():
+    cv = Canvas()
+    for x, base, h in ROOTING_FIRST:
+        for i in range(h):
+            cv.put(x, base - i, 'g' if i == 0 and h > 1 else 'L')
+    return cv
+
+
+def rooting_second():
+    cv = Canvas()
+    for i, (x, base) in enumerate(ROOTING_SECOND):
+        grass_blades(cv, base, [(x - 1, 2 + i % 2, -1), (x, 4 + (i % 3 == 0), 0), (x + 1, 3, 1)])
+    return cv
+
+
+def pulled_weed():
+    """The weed held by its stem: two-unit runners with leaf tips and yellow buds, standing in a clod of
+    soil, one pale root with two hairs below."""
+    cv = Canvas()
+    cv.rect(11, 3, 2, 11, 'g')
+    cv.rect(6, 9, 5, 2, 'g')
+    cv.rect(13, 5, 5, 2, 'g')
+    for x, y in ((11, 3), (6, 9), (16, 5)):
+        cv.rect(x, y, 2, 2, 'L')
+    cv.blob(8, 14, ['.dDdddd.', 'dddDdDdd', 'dDdddddD', '.ddDdd..'], outline=False)
+    ink_round(cv)
+    cv.rect(3, 9, 2, 2, 'y')
+    cv.rect(19, 5, 2, 2, 'y')
+    for x, y in ((11, 19), (11, 20), (12, 21), (12, 22), (10, 20), (9, 21), (13, 20), (14, 21)):
+        cv.put(x, y, 'h')
+    return cv
+
+
+def weed_runner(cv, pts):
+    """Grass-green orthogonal runner through pts."""
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        for y in range(min(y0, y1), max(y0, y1) + 1):
+            for x in range(min(x0, x1), max(x0, x1) + 1):
+                cv.put(x, y, 'g')
+
+
+def weed_ink(cv):
+    """Ink one unit up, left and up-left of every green unit: a weed lies flat with its edge showing."""
+    on = {(x, y) for y in range(cv.h) for x in range(cv.w) if cv.px[y][x] is not None}
+    for x, y in on:
+        for dx, dy in ((-1, 0), (0, -1), (-1, -1)):
+            p = (x + dx, y + dy)
+            if p not in on and 0 <= p[0] < cv.w and 0 <= p[1] < cv.h and cv.px[p[1]][p[0]] is None:
+                cv.put(p[0], p[1], 'k')
+
+
+# A weed is runners lying flat on the soil that turn at right angles. Young: the first part of the
+# runners. Grown: the whole runners and buds past some ends, one bud colour per kind.
+# Each kind: (young runners, grown runners, buds (x, y, w, h), bud colour).
+WEED_KINDS = (
+    ([[(12, 20), (12, 14)], [(11, 17), (8, 17)], [(13, 15), (15, 15)]],
+     [[(12, 20), (12, 7), (15, 7)], [(11, 17), (6, 17)], [(13, 12), (19, 12)], [(11, 10), (8, 10)]],
+     [(4, 17, 2, 1), (20, 12, 2, 1), (16, 7, 2, 1)], 'y'),
+    ([[(7, 19), (11, 19), (11, 16), (14, 16)], [(9, 18), (9, 17)]],
+     [[(4, 19), (9, 19), (9, 15), (14, 15), (14, 11), (19, 11), (19, 7)], [(6, 18), (6, 16)], [(17, 12), (17, 14)]],
+     [(19, 5, 1, 2), (6, 14, 1, 2), (17, 15, 1, 2)], 'b'),
+    ([[(8, 15), (14, 15)], [(11, 14), (11, 12)]],
+     [[(3, 16), (9, 16), (9, 14), (16, 14), (16, 15), (20, 15)], [(6, 15), (6, 13)],
+      [(11, 13), (11, 10)], [(14, 15), (14, 18)], [(18, 14), (18, 12)]],
+     [(21, 15, 2, 1), (11, 8, 1, 2), (18, 10, 1, 2)], 'h'),
+)
+
+
+def weed(kind, grown):
+    young, full, buds, bud = WEED_KINDS[kind]
+    runs = full if grown else young
+    cv = Canvas()
+    for r in runs:
+        weed_runner(cv, r)
+    for r in runs:
+        (ax, ay), (bx, by) = r[-2], r[-1]
+        cv.put(bx, by, 'L')
+        cv.put(bx - (bx > ax) + (bx < ax), by - (by > ay) + (by < ay), 'L')
+    weed_ink(cv)
+    if grown:
+        for x, y, w, h in buds:
+            cv.rect(x, y, w, h, bud)
+    return cv
+
+
+# Cut grass: a tied bundle lying at 45 degrees, cut ends bottom left, tips top right. Drawn on pixel
+# diagonals: s = x + y picks the stalk, t = x - y runs along the bundle toward the tips. Four stalks,
+# each two diagonals wide (one-diagonal colour stripes read as a checkerboard). Past BUNDLE_SPLIT the
+# outer stalks move outward one diagonal every BUNDLE_FAN_STEP. The twine pulls the outer stalks in.
+BUNDLE_S0 = 19
+BUNDLE_STALK = ['L', 'g', 'L', 'G']
+BUNDLE_CUT, BUNDLE_SPLIT, BUNDLE_TWINE = -14, 2, -6
+BUNDLE_TIP = [10, 15, 12, 9]
+BUNDLE_FAN = [-2, -1, 1, 2]
+BUNDLE_FAN_STEP = 5
+
+
+def cut_grass():
+    cv = Canvas()
+    for y in range(24):
+        for x in range(24):
+            s, t = x + y, x - y
+            if t < BUNDLE_CUT:
+                continue
+            for b in range(4):
+                lo = BUNDLE_S0 + 2 * b
+                if t > BUNDLE_SPLIT:
+                    lo += BUNDLE_FAN[b] * ((t - BUNDLE_SPLIT) // BUNDLE_FAN_STEP)
+                width = 1 if t >= BUNDLE_TIP[b] - 1 else 2
+                if t > BUNDLE_TIP[b] or not (lo <= s < lo + width):
+                    continue
+                if BUNDLE_TWINE - 1 <= t <= BUNDLE_TWINE + 2 and s in (BUNDLE_S0, BUNDLE_S0 + 7):
+                    continue
+                if BUNDLE_TWINE <= t <= BUNDLE_TWINE + 1:
+                    c = 'h'
+                elif t in (BUNDLE_TWINE - 1, BUNDLE_TWINE + 2):
+                    c = 'k'
+                elif t <= BUNDLE_CUT + 1:
+                    c = 'G' if b % 2 == 0 else 'g'
+                else:
+                    c = BUNDLE_STALK[b]
+                cv.put(x, y, c)
+    return ink_round(cv)
+
+
+GRASS = grass_pictures()
+
 FILES = {
     'crop-soybean': {'groups': [('sprout', soy_sprout()), ('grow', soy_grow()), ('ripe', soy_ripe()), ('dead', soy_dead())]},
     'crop-saffron': {'groups': [('sprout', saffron_sprout()), ('grow', saffron_grow()), ('ripe', saffron_ripe()), ('dead', saffron_dead())]},
@@ -1154,4 +1605,14 @@ FILES = {
     'fruit-carrot': {'groups': [('base', carrot_fruit())]},
     'fruit-tomato': {'groups': [('base', tomato_fruit()), ('named', marzano_fruit())]},
     'fruit-wheat': {'groups': [('base', wheat_fruit(GOLD_EAR, True)), ('named', wheat_fruit(FIFE_EAR, False))]},
+    'crop-potato': {'groups': [('sprout', potato_sprout()), ('grow', potato_grow()), ('ripe', kept(2, 5, POTATO_RIPE)), ('ripe-named', kept(2, 5, POTATO_RIPE_NAMED)), ('dead', kept(2, 12, POTATO_DEAD))]},
+    'crop-grape': {'groups': [('sprout', grape_sprout()), ('grow', grape_vine()), ('ripe', grape_ripe({})), ('ripe-named', grape_ripe(KEKNYELU)), ('dead', grape_dead())]},
+    'fruit-grape': {'groups': [('base', kept(5, 1, GRAPE_FRUIT)), ('named', kept(5, 1, tint(GRAPE_FRUIT, {'p': 'L', 'G': 'w'})))]},
+    'crop-vanilla': {'groups': [('sprout', vanilla_sprout()), ('grow', vanilla_grow()), ('ripe', vanilla_ripe()), ('dead', chilli_dead())]},
+    'fruit-vanilla': {'groups': [('base', vanilla_fruit())]},
+    **{f'prop-grass-{i}': {'groups': [(None, cv)]} for i, cv in enumerate(GRASS)},
+    'crop-grass': {'groups': [('sprout', rooting_first()), ('grow', rooting_second())]},
+    'item-weed': {'groups': [(None, pulled_weed())]},
+    'item-grass': {'groups': [(None, cut_grass())]},
+    **{f'crop-weed-{k}': {'groups': [('sprout', weed(k, False)), ('grow', weed(k, True))]} for k in range(3)},
 }

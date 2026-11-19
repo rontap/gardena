@@ -1,18 +1,14 @@
 import { Texture } from 'pixi.js'
+import type { TileId } from '../sim/ids.ts'
 import { HARD_MAX, VERY_HARD_MAX } from '../sim/noise.ts'
 import type { Spatial } from '../sim/rng.ts'
+import { RING, UNITS, clamp01, hash, lerp, noiseAt, rgb, smooth, type Rgb } from './paint.ts'
+import { paintPaving } from './paving.ts'
 
-export const UNITS = 24
-export const RING = 2
-
-export type MeadowTile = { hard: number; pond: boolean; paved: boolean; alpha: number }
-
-type Rgb = readonly [number, number, number]
+export type MeadowTile = { hard: number; pond: boolean; paving: TileId | 'none'; alpha: number }
 
 const MARGIN = 10
 const BLUR = 9
-
-const rgb = (hex: number): Rgb => [hex >> 16, (hex >> 8) & 255, hex & 255]
 
 const GREEN = [0x2b4a26, 0x345a2e, 0x3a6232, 0x43703a, 0x4a7c3f, 0x548843, 0x5f944a, 0x6ca052].map(rgb)
 const DRY = [0x3e4a26, 0x4b5a2c, 0x596a33, 0x68783b, 0x788643, 0x88924c, 0x999d56, 0xaaa962].map(rgb)
@@ -96,34 +92,6 @@ const Salt = {
   Reeds: 19,
   Octave: 100,
 } as const
-
-const smooth = (t: number): number => t * t * (3 - 2 * t)
-const lerp = (a: number, b: number, t: number): number => a + (b - a) * t
-const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v)
-
-const mix = (h: number): number => {
-  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b)
-  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b)
-  return h ^ (h >>> 16)
-}
-
-const hash = (seed: number, a: number, b: number, c: number): number =>
-  (mix(mix(mix(seed + Math.imul(a, 374761393)) + Math.imul(b, 668265263)) + Math.imul(c, 951274213)) >>> 0) /
-  4294967296
-
-function noiseAt(seed: number, cell: number, x: number, y: number): number {
-  const gx = (x + 0.5) / cell
-  const gy = (y + 0.5) / cell
-  const ix = Math.floor(gx)
-  const iy = Math.floor(gy)
-  const fx = smooth(gx - ix)
-  const fy = smooth(gy - iy)
-  return lerp(
-    lerp(hash(seed, ix, iy, 0), hash(seed, ix + 1, iy, 0), fx),
-    lerp(hash(seed, ix, iy + 1, 0), hash(seed, ix + 1, iy + 1, 0), fx),
-    fy,
-  )
-}
 
 type Mark = readonly [number, number, number]
 
@@ -266,7 +234,7 @@ export function paintMeadow(rand: Spatial, col0: number, row0: number, n: number
     const bw = pw + 4 * BLUR
     const mask = new Float32Array(bw * bw)
     tiles.forEach((t, k) => {
-      if (t.pond || (t.paved && pondNext(k))) fillTile(mask, bw, bx0, by0, k)
+      if (t.pond || (t.paving !== 'none' && pondNext(k))) fillTile(mask, bw, bx0, by0, k)
     })
     const blurred = boxBlur(boxBlur(mask, bw, bw, BLUR), bw, bw, BLUR)
     const shore = noiseGrid(seed(Salt.Shore), 6, px0, py0, pw, pw)
@@ -364,10 +332,10 @@ export function paintMeadow(rand: Spatial, col0: number, row0: number, n: number
     const lx = x - tc * UNITS
     const ly = y - tr * UNITS
     return Math.min(
-      tiles[k - 1].paved ? lx : UNITS,
-      tiles[k + 1].paved ? UNITS - 1 - lx : UNITS,
-      tiles[k - span].paved ? ly : UNITS,
-      tiles[k + span].paved ? UNITS - 1 - ly : UNITS,
+      tiles[k - 1].paving !== 'none' ? lx : UNITS,
+      tiles[k + 1].paving !== 'none' ? UNITS - 1 - lx : UNITS,
+      tiles[k - span].paving !== 'none' ? ly : UNITS,
+      tiles[k + span].paving !== 'none' ? UNITS - 1 - ly : UNITS,
     )
   }
   const data = new Uint8ClampedArray(size * size * 4)
@@ -429,6 +397,7 @@ export function paintMeadow(rand: Spatial, col0: number, row0: number, n: number
       pasteFinal(x - 2, y - 7, pick(REEDS, hash(reeds, x, y, 1)))
     }
   }
+  paintPaving(seed, data, col0, row0, n, tiles)
   const canvas = document.createElement('canvas')
   canvas.width = size
   canvas.height = size

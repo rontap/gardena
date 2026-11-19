@@ -13,16 +13,26 @@ The Paving tool lays one tile per click, or a dragged run of tiles the same way 
 
 ## Kinds
 
-| | Asphalt | Paving slab | Brickwork | Cobblestone |
-|---|---|---|---|---|
-| SKU | `buy-tile-asphalt` | `buy-tile-paved` | `buy-tile-brick` | `buy-tile-cobble` |
-| tile id | `asphalt` | `paved` | `brick` | `cobble` |
+| | Asphalt | Paving slab | Brickwork | Cobblestone | Rustic |
+|---|---|---|---|---|---|
+| SKU | `buy-tile-asphalt` | `buy-tile-paved` | `buy-tile-brick` | `buy-tile-cobble` | `buy-tile-rustic` |
+| tile id | `asphalt` | `paved` | `brick` | `cobble` | `rustic` |
 
-The Paving tool stays selected after placing. Vehicles drive at `SURFACE_PAVED` × their top speed on Asphalt and Paving slab, and at `SURFACE_NORMAL` × on Brickwork and Cobblestone ([[items/other/vehicles]]).
+The Paving tool stays selected after placing. Vehicles drive at `SURFACE_PAVED` × their top speed on Asphalt and Paving slab, and at `SURFACE_NORMAL` × on Brickwork, Cobblestone and Rustic ([[items/other/vehicles]]).
 
 ## Art
 
-`src/assets/tiles/`. On each side of a paved tile whose neighbour is not the same paving, `tile-kerb` is drawn, rotated to that side; it is padded like the tilled edges and draws over the neighbour ([[art/variants]]). All paving tiles are drawn before any kerb, so a kerb is never covered by the next tile.
+Paving is painted into the meadow picture of its block by `paintPaving` (`view/paving.ts`), per art unit, from the seed, the unit's position and the paving of the tiles around it. Patterns run across tile edges, and a block painted on its own matches its neighbours ([[art/variants]]). Each kind is painted against every tile that is not the same kind.
+
+| kind | surface | edge |
+|---|---|---|
+| Asphalt | dark asphalt in three tones, grit, square repair patches, cracks | a darker rim; beside bare ground the edge is broken by up to two units with grit on the grass, never on a tile beside a pond |
+| Brickwork | staggered rows of bricks, each its own shade; on a tile with this paving above or below and none beside, the rows run top to bottom | a border of square brick ends `BRICK_ROW` deep, one square brick at each corner |
+| Cobblestone | small stones laid in arcs (`FAN_R`, `FAN_W`, `FAN_H`) | a border of long pale stones `EDGING_DEPTH` deep |
+| Paving slab | sandstone slabs of mixed lengths in two course heights | grass in the joints within `GRASS_DEPTH` of the edge |
+| Rustic | irregular pale stones around jittered centres (`STONE`); the joints show the meadow, grass green on a tile beside a pond | the outer stones are whole, with a round outer side reaching up to `STONE_OUT` onto the ground beside |
+
+Every kind casts a one-unit shadow on bare ground below and to the right. `tile-<id>.svg` is one tile cut from the middle of a large painted area; the placement preview draws it. `item-<id>.svg` is a piece of the same in an `ink` frame, the item and shop picture. Both are cut from the painter's output, not drawn by hand.
 
 ## Invariants
 

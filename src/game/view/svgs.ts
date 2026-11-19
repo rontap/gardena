@@ -135,6 +135,7 @@ import itemCompost from '../../assets/items/item-compost.svg?raw'
 import itemRotten from '../../assets/items/item-rotten.svg?raw'
 import itemDead from '../../assets/items/item-dead.svg?raw'
 import itemGrass from '../../assets/items/item-grass.svg?raw'
+import itemWeed from '../../assets/items/item-weed.svg?raw'
 import cropGrass from '../../assets/crops/crop-grass.svg?raw'
 import rotaryShovel from '../../assets/items/item-rotary-shovel.svg?raw'
 import diamondPickaxe from '../../assets/items/item-diamond-pickaxe.svg?raw'
@@ -149,6 +150,7 @@ import itemPaved from '../../assets/items/item-paved.svg?raw'
 import itemAsphalt from '../../assets/items/item-asphalt.svg?raw'
 import itemBrick from '../../assets/items/item-brick.svg?raw'
 import itemCobble from '../../assets/items/item-cobble.svg?raw'
+import itemRustic from '../../assets/items/item-rustic.svg?raw'
 import uiResearchLandscape from '../../assets/ui/ui-research-landscape.svg?raw'
 import propCompostBox from '../../assets/props/prop-compost-box.svg?raw'
 import itemLever from '../../assets/items/item-lever.svg?raw'
@@ -231,9 +233,7 @@ import cherryTree from '../../assets/props/prop-cherry-tree.svg?raw'
 import cropRotten from '../../assets/crops/crop-rotten.svg?raw'
 import weed0 from '../../assets/crops/crop-weed-0.svg?raw'
 import weed1 from '../../assets/crops/crop-weed-1.svg?raw'
-import propGrass0 from '../../assets/props/prop-grass-0.svg?raw'
-import propGrass1 from '../../assets/props/prop-grass-1.svg?raw'
-import propGrass2 from '../../assets/props/prop-grass-2.svg?raw'
+import weed2 from '../../assets/crops/crop-weed-2.svg?raw'
 import dirt0 from '../../assets/tiles/tile-dirt-0.svg?raw'
 import dirt1 from '../../assets/tiles/tile-dirt-1.svg?raw'
 import dirtEdge from '../../assets/tiles/tile-dirt-edge.svg?raw'
@@ -242,6 +242,7 @@ import tilePaved from '../../assets/tiles/tile-paved.svg?raw'
 import tileAsphalt from '../../assets/tiles/tile-asphalt.svg?raw'
 import tileBrick from '../../assets/tiles/tile-brick.svg?raw'
 import tileCobble from '../../assets/tiles/tile-cobble.svg?raw'
+import tileRustic from '../../assets/tiles/tile-rustic.svg?raw'
 import uiBtn from '../../assets/ui/ui-btn.svg?raw'
 import uiBtnBuild from '../../assets/ui/ui-btn-build.svg?raw'
 import uiBtnCheat from '../../assets/ui/ui-btn-cheat.svg?raw'
@@ -324,6 +325,7 @@ import { EXPERT_CROPS } from '../defs/skills.ts'
 import { namedOptions } from '../defs/varieties.ts'
 import type { DayPhase } from '../sim/clock.ts'
 import type { WeatherKind } from '../sim/weather.ts'
+import type { WeedVariant } from '../sim/plant.ts'
 import { PLANT_CROPS, TREE_IDS, type AxeId, type CaskId, type ExpertId, type GrownCrop, type JamCrop, type MemberId, type PickaxeId, type ResearchId, type ShovelId, type SkillId, type SkuId, type SpiritKind, type TileId, type TreeId } from '../sim/ids.ts'
 import { skuItem, type Face } from '../sim/item.ts'
 import type { CompanyId } from '../sim/feature-contracts/market.h.ts'
@@ -479,7 +481,7 @@ export function itemInner(item: Face): string {
   if (item.kind === 'traffic-light') return stageOnly(itemTrafficLight, 'off')
   if (item.kind === 'dispatch') return stageOnly(itemDispatch, 'off')
   if (item.kind === 'delete') return svgInner(itemDelete)
-  if (item.kind === 'weed') return weedInner(0, 'grow')
+  if (item.kind === 'weed') return svgInner(itemWeed)
   if (item.kind === 'grass') return svgInner(itemGrass)
   if (item.kind === 'rotten') return rottenInner(item.cls)
   if (item.kind === 'dead') return deadInner(item.cls)
@@ -577,6 +579,7 @@ export const BUILDING_TILES: { readonly [K in TileId]: string } = {
   paved: svgInner(tilePaved),
   brick: svgInner(tileBrick),
   cobble: svgInner(tileCobble),
+  rustic: svgInner(tileRustic),
 }
 
 export const TILE_ICON: { readonly [K in TileId]: string } = {
@@ -584,6 +587,7 @@ export const TILE_ICON: { readonly [K in TileId]: string } = {
   paved: svgInner(itemPaved),
   brick: svgInner(itemBrick),
   cobble: svgInner(itemCobble),
+  rustic: svgInner(itemRustic),
 }
 
 const SHOVEL_ART: { readonly [K in ShovelId]: string } = {
@@ -907,11 +911,10 @@ export function appleTreeStage(ripe: boolean): string {
   return treeStage('apple', ripe ? 'ripe' : 'unripe', false)
 }
 export const CROP_ROTTEN = svgInner(cropRotten)
-const WEED = [weed0, weed1] as const
-export function weedInner(variant: 0 | 1, stage: 'sprout' | 'grow'): string {
+const WEED = [weed0, weed1, weed2] as const
+export function weedInner(variant: WeedVariant, stage: 'sprout' | 'grow'): string {
   return stageOnly(WEED[variant], stage)
 }
-export const GRASS_TUFT = [svgInner(propGrass0), svgInner(propGrass1), svgInner(propGrass2)] as const
 export const COMPOST_BOX = svgInner(propCompostBox)
 export function rottenInner(cls: CropClass): string {
   return stageOnly(itemRotten, cls)
@@ -1215,10 +1218,7 @@ const GRASS_STAGES = ['sprout', 'grow'] as const
   vehicleDetectorArt(true),
   vehicleDetectorArt(false),
   ...GRASS_STAGES.map(turfInner),
-  weedInner(0, 'sprout'),
-  weedInner(0, 'grow'),
-  weedInner(1, 'sprout'),
-  weedInner(1, 'grow'),
+  ...([0, 1, 2] as const).flatMap(v => [weedInner(v, 'sprout'), weedInner(v, 'grow')]),
   ...(TREE_IDS as TreeId[]).flatMap(t => [
     ...TREE_STAGES.map(s => treeStage(t, s, false)),
     treeStage(t, 'unripe', false),

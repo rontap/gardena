@@ -77,7 +77,7 @@ export function packSku(crop: AnnualId): SkuId | undefined {
   return crop === 'vanilla' ? undefined : (`pack-${crop}` as SkuId)
 }
 
-export type TileId = 'paved' | 'brick' | 'cobble' | 'asphalt'
+export type TileId = 'paved' | 'brick' | 'cobble' | 'asphalt' | 'rustic'
 
 export type SpiritKind = 'vodka' | 'beer' | 'brandy' | 'mixed'
 
@@ -245,6 +245,7 @@ export type SkuId =
   | 'buy-tile-brick'
   | 'buy-tile-cobble'
   | 'buy-tile-asphalt'
+  | 'buy-tile-rustic'
   | 'buy-fence'
   | 'pack-grass'
   | 'buy-mill'

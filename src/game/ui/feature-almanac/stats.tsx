@@ -145,7 +145,7 @@ function waterLines(st: Stats, g: GroupScales, mid: number, n: number): Line[] {
     studied(n, entryAt('water'), {
       kind: 'bar',
       label: m.almanac_stat_water_range(),
-      value: m.almanac_litres_between({ lo: round2(mid - st.waterTolerance), hi: round2(mid + st.waterTolerance) }),
+      value: m.almanac_litres_between({ lo: round2(Math.max(0, mid - st.waterTolerance)), hi: round2(mid + st.waterTolerance) }),
       good: goodness(st.waterTolerance, g.range),
     }),
   ]

@@ -7,21 +7,9 @@ import { atlasReady, atlasTex, fenceFit, HAT } from '../view/atlas.ts'
 import { TILE } from '../view/camera.ts'
 import { paintMeadow, type MeadowTile } from '../view/meadow.ts'
 import { RING, UNITS } from '../view/paint.ts'
-import { chickenCanvas, FACINGS, GX, GY, SIZE, type Facing, type Feathers, type Pose } from './debug-chickens-art.ts'
-import {
-  animPose,
-  PX,
-  RUN_SPEED,
-  standPose,
-  TIMES,
-  unit,
-  WALK_SPEED,
-  walkPose,
-  Yard,
-  type Anim,
-  type Rules,
-  type Vec,
-} from './debug-chickens-sim.ts'
+import { chickenCanvas, FACINGS, GX, GY, SIZE, type Facing, type Feathers, type Pose } from '../view/chicken-art.ts'
+import { animPose, standPose, walkPose } from '../view/chicken-pose.ts'
+import { PX, RUN_SPEED, TIMES, unit, WALK_SPEED, Yard, type Anim, type Rules, type Vec } from './debug-chickens-sim.ts'
 import { Btn, Chrome } from './frame.tsx'
 
 type Opts = { zoom: number; feathers: Feathers; speed: number; count: number; rules: Rules }

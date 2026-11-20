@@ -25,7 +25,7 @@ The view draws the farm on a Pixi canvas and turns the pointer into a target on 
 3. `vfx.ground` — the dig patch: the tilled texture growing under a gardener who is digging, above the plots and below everything standing on them.
 4. `pipes` — pipe joints, valves, sprinklers, fences, and the pipe or fence run being dragged.
 5. `props` — buildings, machines, stores, sensors, hangars and field silos, drawn from their origin tile; the moving parts of the Pump and the Mill.
-6. `actors` — gardeners, vehicles on the field, trailers, items on the ground.
+6. `actors` — items on the ground, vehicles on the field, trailers, then gardeners and animals outside their building, sorted by the line they stand on so the lower one is drawn in front. An animal's frame is put together in code (`view/chicken-art.ts`, cached as one texture per pose); its drawn position follows the simulation by half the gap each frame and is rounded to whole art pixels ([[features/chickens]]).
 7. `overlay` — lens washes, routes, wires, ports, the area of a hovered sprinkler, and the flow of water and signal.
 8. `vfx` — the state, burst and flow effects of [[art/vfx]].
 

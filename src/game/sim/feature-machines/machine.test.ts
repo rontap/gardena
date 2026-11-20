@@ -399,7 +399,7 @@ function putFurnace(w: World, at: { col: number; row: number }): Furnace {
 describe('machines.furnace-feed', () => {
   test('Ash lock: compost feedstock + oil + spirit + wood + tree-seed + graft. Values as `FURNACE_VALUE`. Mix ash. Cap `FURNACE_CAP`. Refuse jam/cask/extract/vanilla-extract/flakes/bread/ash/tools. Flour is bread lock, not ash. Variety, quality, `infused` ignored on ash.', () => {
     expect(FURNACE_CAP).toBe(100)
-    expect(FURNACE_VALUE).toEqual({ green: 1, fruit: 3, oil: 20, spirit: 26, wood: 32, 'fly-agaric': 1, truffle: 1 })
+    expect(FURNACE_VALUE).toEqual({ green: 1, fruit: 3, oil: 20, spirit: 26, wood: 32, 'fly-agaric': 1, truffle: 1, bones: FURNACE_NEED })
     expect(COMPOST_VALUE).toEqual({ seeds: 1, fruit: 7, grass: 1, weed: 2, rotten: 1, dead: 1, ash: 7, wood: 9, 'fly-agaric': 6, truffle: 6 })
     expect(AXES.axe).toEqual({ uses: 30, workSeconds: 5 })
     expect(AXES.chainsaw).toEqual({ uses: 90, workSeconds: 3 })

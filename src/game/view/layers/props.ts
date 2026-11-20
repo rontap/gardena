@@ -153,6 +153,10 @@ export class PropsLayer {
         put(SORTER_KEY[cell.facing], at.col, at.row)
         continue
       }
+      if (cell.kind === 'chicken-coop') {
+        put('chicken-coop', at.col, at.row)
+        continue
+      }
       if (
         cell.kind === 'chest' ||
         cell.kind === 'grinder' ||

@@ -59,6 +59,8 @@ const GOOD_NAME: { readonly [K in Exclude<PickGood, CropId | JamId | CaskId | Sp
   extract: () => m.names_item_extract(),
   bread: () => m.names_item_bread(),
   honey: () => m.names_item_honey(),
+  egg: () => m.names_item_egg(),
+  bones: () => m.names_item_bones(),
   'roasted-coffee': () => m.names_item_roasted_coffee(),
   'ground-coffee': () => m.names_item_ground_coffee(),
   'soy-sauce': () => m.names_item_soy_sauce(),
@@ -120,6 +122,7 @@ const PAD_NAME: { readonly [K in PadCell['kind']]: () => string } = {
   'weather-station': () => m.names_sensor_weather(),
   barrel: () => m.names_building_barrel(),
   beehive: () => m.names_building_beehive(),
+  'chicken-coop': () => m.names_building_chicken_coop(),
   postbox: () => m.names_building_postbox(),
 }
 

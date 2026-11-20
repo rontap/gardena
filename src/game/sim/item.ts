@@ -1,6 +1,7 @@
 import { m } from '../../paraglide/messages.js'
 import '../defs/math.ts'
 import { HIVE_REACH } from '../defs/bees.ts'
+import { ANIMALS } from '../defs/animals.ts'
 import {
   BARREL_AGE,
   BARREL_MATURE,
@@ -115,6 +116,8 @@ export type Item =
   | { kind: 'truffle-extract'; count: number }
   | { kind: 'bread'; quality: number; count: number; unitSale: number }
   | { kind: 'honey'; count: number }
+  | { kind: 'egg'; count: number; freshness: number }
+  | { kind: 'bones'; count: number }
   | { kind: 'roasted-coffee'; quality: number; count: number }
   | { kind: 'ground-coffee'; quality: number; count: number; unitSale: number }
   | { kind: 'soy-sauce'; quality: number; count: number; unitSale: number }
@@ -169,6 +172,7 @@ export type Face =
   | { kind: 'barrel' }
   | { kind: 'freezer'; slots: number }
   | { kind: 'beehive' }
+  | { kind: 'chicken-coop' }
   | { kind: 'hangar' }
   | { kind: 'silo-seed' }
   | { kind: 'silo-spray' }
@@ -195,6 +199,8 @@ export type Face =
   | { kind: 'dispatch' }
   | { kind: 'delete' }
   | { kind: 'tile'; tile: TileId }
+  | { kind: 'dig-pond' }
+  | { kind: 'landfill' }
   | { kind: 'fence' }
 
 export function compostValue(item: Item): number {
@@ -232,6 +238,7 @@ export function furnaceValue(item: Item): number {
   if (item.kind === 'wood') return FURNACE_VALUE.wood * item.count
   if (item.kind === 'fly-agaric') return FURNACE_VALUE['fly-agaric'] * item.count
   if (item.kind === 'truffle') return FURNACE_VALUE.truffle * item.count
+  if (item.kind === 'bones') return FURNACE_VALUE.bones * item.count
   return 0
 }
 
@@ -385,6 +392,8 @@ export function toolName(hand: Hand): string {
   if (it.kind === 'graft') return m.names_item_graft({ name: cropVariety(it.crop, it.named) })
   if (it.kind === 'grass') return m.names_item_cut_grass()
   if (it.kind === 'treasure') return m.names_item_treasure()
+  if (it.kind === 'egg') return m.names_item_egg()
+  if (it.kind === 'bones') return m.names_item_bones()
   return never(it)
 }
 
@@ -398,6 +407,12 @@ export function isTileSku(id: string): id is TileSku {
     id === 'buy-tile-asphalt' ||
     id === 'buy-tile-rustic'
   )
+}
+
+export type FloorSku = TileSku | 'buy-dig-pond' | 'buy-landfill'
+
+export function isFloorSku(id: string): id is FloorSku {
+  return isTileSku(id) || id === 'buy-dig-pond' || id === 'buy-landfill'
 }
 
 export function tileOfSku(id: TileSku): TileId {
@@ -440,6 +455,7 @@ const PLACE_NAME = {
   barrel: () => m.names_building_barrel(),
   freezer: () => m.names_building_freezer(),
   beehive: () => m.names_building_beehive(),
+  'chicken-coop': () => m.names_building_chicken_coop(),
   hangar: () => m.names_building_hangar(),
   refuel: () => m.names_building_refuel(),
   'silo-seed': () => m.names_building_silo_seed(),
@@ -467,6 +483,8 @@ const PLACE_NAME = {
   dispatch: () => m.names_sensor_dispatch(),
   delete: () => m.names_face_demolish(),
   fence: () => m.names_building_fence(),
+  'dig-pond': () => m.names_sku_buy_dig_pond(),
+  landfill: () => m.names_sku_buy_landfill(),
   'weather-station': () => m.names_building_weather_station(),
 } as const
 
@@ -507,6 +525,7 @@ export function faceName(face: Face): string {
     case 'barrel':
     case 'freezer':
     case 'beehive':
+    case 'chicken-coop':
     case 'hangar':
     case 'refuel':
     case 'silo-seed':
@@ -534,6 +553,8 @@ export function faceName(face: Face): string {
     case 'dispatch':
     case 'delete':
     case 'fence':
+    case 'dig-pond':
+    case 'landfill':
     case 'weather-station':
       return PLACE_NAME[face.kind]()
     default:
@@ -685,6 +706,8 @@ export function itemLine(item: Item, _mods: readonly Modifier[]): string {
   if (item.kind === 'truffle') return m.hud_line_compost({ name: m.names_item_truffle(), count: item.count })
   if (item.kind === 'grass') return m.hud_line_compost({ name: m.names_item_cut_grass(), count: item.count })
   if (item.kind === 'treasure') return m.hud_line_treasure({ coins: item.coins })
+  if (item.kind === 'egg') return m.hud_line_count({ name: m.names_item_egg(), count: item.count })
+  if (item.kind === 'bones') return m.hud_line_count({ name: m.names_item_bones(), count: item.count })
   return never(item)
 }
 
@@ -751,6 +774,8 @@ const SKU_LABEL: { readonly [K in SkuId]: () => string } = {
   'buy-tile-cobble': () => m.names_sku_buy_tile_cobble(),
   'buy-tile-asphalt': () => m.names_sku_buy_tile_asphalt(),
   'buy-tile-rustic': () => m.names_sku_buy_tile_rustic(),
+  'buy-dig-pond': () => m.names_sku_buy_dig_pond(),
+  'buy-landfill': () => m.names_sku_buy_landfill(),
   'buy-fence': () => m.names_sku_buy_fence(),
   'pack-grass': () => m.names_sku_pack_grass(),
   'buy-mill': () => m.names_sku_buy_mill(),
@@ -760,6 +785,7 @@ const SKU_LABEL: { readonly [K in SkuId]: () => string } = {
   'buy-freezer': () => m.names_sku_buy_freezer(),
   'buy-freezer-large': () => m.names_sku_buy_freezer_large(),
   'buy-beehive': () => m.names_sku_buy_beehive(),
+  'buy-chicken-coop': () => m.names_sku_buy_chicken_coop(),
   'buy-sugar': () => m.names_sku_buy_sugar(),
   'buy-hangar': () => m.names_sku_buy_hangar(),
   'buy-refuel': () => m.names_sku_buy_refuel(),
@@ -842,6 +868,8 @@ function skuText(pace: number): { readonly [K in SkuId]: () => string } {
   'buy-tile-cobble': () => m.catalog_sku_buy_tile(),
   'buy-tile-asphalt': () => m.catalog_sku_buy_tile(),
   'buy-tile-rustic': () => m.catalog_sku_buy_tile(),
+  'buy-dig-pond': () => m.catalog_sku_buy_dig_pond(),
+  'buy-landfill': () => m.catalog_sku_buy_landfill(),
   'buy-fence': () => m.catalog_sku_buy_fence(),
   'pack-grass': () => m.catalog_sku_pack_grass({ n: GRASS_PACK }),
   'buy-mill': () =>
@@ -861,6 +889,7 @@ function skuText(pace: number): { readonly [K in SkuId]: () => string } {
   'buy-freezer': () => m.catalog_sku_buy_freezer({ n: FREEZER_SLOTS, pct: FREEZER_PCT }),
   'buy-freezer-large': () => m.catalog_sku_buy_freezer_large({ n: FREEZER_LARGE_SLOTS, pct: FREEZER_PCT }),
   'buy-beehive': () => m.catalog_sku_buy_beehive({ n: HIVE_REACH * 2 + 1 }),
+  'buy-chicken-coop': () => m.catalog_sku_buy_chicken_coop({ n: ANIMALS.chicken.houseCap }),
   'buy-sugar': () => m.catalog_sku_buy_sugar({ bag: SUGAR_BAG, sale: SUGAR_SHOP }),
   'buy-hangar': () => m.catalog_hangar({ w: HANGAR_W, h: HANGAR_H }),
   'buy-refuel': () => m.catalog_refuel({ batch: FUEL_BATCH }),
@@ -1027,6 +1056,10 @@ export function skuItem(id: SkuId): Face {
       return { kind: 'tile', tile: 'asphalt' }
     case 'buy-tile-rustic':
       return { kind: 'tile', tile: 'rustic' }
+    case 'buy-dig-pond':
+      return { kind: 'dig-pond' }
+    case 'buy-landfill':
+      return { kind: 'landfill' }
     case 'buy-fence':
       return { kind: 'fence' }
     case 'pack-grass':
@@ -1055,6 +1088,8 @@ export function skuItem(id: SkuId): Face {
       return { kind: 'freezer', slots: FREEZER_LARGE_SLOTS }
     case 'buy-beehive':
       return { kind: 'beehive' }
+    case 'buy-chicken-coop':
+      return { kind: 'chicken-coop' }
     case 'buy-sugar':
       return makeSugar(SUGAR_BAG, SUGAR_BAG, SUGAR_SHOP)
     case 'buy-hangar':
@@ -1226,6 +1261,8 @@ function copyItem(item: Item): Item {
     case 'roasted-coffee':
     case 'ground-coffee':
     case 'soy-sauce':
+    case 'egg':
+    case 'bones':
     case 'rotten':
     case 'dead':
     case 'weed':

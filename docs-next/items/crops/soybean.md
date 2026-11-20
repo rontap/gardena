@@ -34,8 +34,8 @@ Fruit at the Market for `CROPS.soybean.sale` × `freshMul(freshness)` × `qualit
 
 | id | rule | test |
 |---|---|---|
-| `plants.fert-give` | a growing soybean adds fertilizer to its plot and stops at `fertMax` | `plants.test.ts` |
-| `plants.bnb-crops` | the pack and contract goods exist only with `DLC_BnB` | `plants.test.ts` |
+| `plants.fert-give` | a growing soybean adds fertilizer to its plot and stops at `fertMax` | `crop-rules.test.ts` |
+| `plants.bnb-crops` | the pack and contract goods exist only with `DLC_BnB` | `crop-rules.test.ts` |
 
 ## Art
 

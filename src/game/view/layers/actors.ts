@@ -1,4 +1,8 @@
-import { Container } from 'pixi.js'
+import { Container, Texture } from 'pixi.js'
+import type { Animal, Spot } from '../../sim/animal.ts'
+import { houses } from '../../sim/feature-animals/animals.ts'
+import { chickenCanvas, GX, GY, SIZE } from '../chicken-art.ts'
+import { doingPose } from '../chicken-pose.ts'
 import { hitchP, trailerCenter, trailerRear, wrapHeading } from '../../sim/feature-vehicles/vehicle.ts'
 import type { SeatId, World } from '../../sim/world.ts'
 import type { VehicleId } from '../../sim/ids.ts'
@@ -12,6 +16,8 @@ import { dropRect } from '../hit.ts'
 export const QUAD_FOLLOW = 0.35
 const WALK_STRIDE = 0.55
 const WALK_BOB = 2
+const ACTOR_FEET = 0.42
+const BIRD_FOLLOW = 0.5
 
 type Quad = { x: number; y: number; heading: number; snap: boolean }
 
@@ -20,6 +26,8 @@ export class ActorsLayer {
   private readonly pool = new SpritePool(this.root)
   private readonly quads = new Map<VehicleId, Quad>()
   private readonly walk = new Map<SeatId, { phase: number; x: number; y: number }>()
+  private readonly birds = new WeakMap<Animal, Spot>()
+  private readonly chickenTex = new Map<HTMLCanvasElement, Texture>()
   private world: World | undefined
 
   bind(world: World): void {
@@ -139,12 +147,41 @@ export class ActorsLayer {
         hat.tint = HAT[v.pose.driver]
       }
     })
-    world.seats.forEach(s => {
-      const seated = world.driverVehicle(s.id) !== undefined
-      if (s.presence !== 'in' || seated) return
-      this.actor(s.id, s.actor.x, s.actor.y, s.napping, s.hand.kind === 'hold' ? s.hand.item : undefined)
-    })
+    const people = world.seats
+      .filter(s => s.presence === 'in' && world.driverVehicle(s.id) === undefined)
+      .map(s => ({
+        y: s.actor.y + ACTOR_FEET,
+        draw: () => this.actor(s.id, s.actor.x, s.actor.y, s.napping, s.hand.kind === 'hold' ? s.hand.item : undefined),
+      }))
+    const birds = houses(world)
+      .flatMap(h => h.animals.filter(a => !a.inside))
+      .map(a => {
+        const at = this.follow(a)
+        return { y: at.y, draw: () => this.chicken(a, at) }
+      })
+    ;[...people, ...birds].sort((p, q) => p.y - q.y).forEach(d => d.draw())
     this.pool.end()
+  }
+
+  private follow(a: Animal): Spot {
+    const was = this.birds.get(a)
+    const near = was === undefined ? undefined : Math.hypot(a.x - was.x, a.y - was.y) <= 1 ? was : undefined
+    const at = near === undefined ? a.at : { x: near.x + (a.x - near.x) * BIRD_FOLLOW, y: near.y + (a.y - near.y) * BIRD_FOLLOW }
+    this.birds.set(a, at)
+    return at
+  }
+
+  private chicken(a: Animal, at: Spot): void {
+    const canvas = chickenCanvas(doingPose(a.doing, a.bearing, a.dir, a.stride), 'white')
+    let tex = this.chickenTex.get(canvas)
+    if (tex === undefined) {
+      tex = Texture.from(canvas)
+      tex.source.scaleMode = 'nearest'
+      this.chickenTex.set(canvas, tex)
+    }
+    const s = this.pool.take(tex)
+    s.scale.set(TILE / SIZE)
+    s.position.set(((Math.round(at.x * SIZE) - GX) * TILE) / SIZE, ((Math.round(at.y * SIZE) - GY) * TILE) / SIZE)
   }
 
   private actor(id: SeatId, x: number, y: number, napping: boolean, item: Item | undefined): void {

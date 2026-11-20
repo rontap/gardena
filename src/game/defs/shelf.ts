@@ -46,6 +46,7 @@ export const SHELVES: readonly Shelf[] = [
       { label: 'Brewing', skus: ['buy-still', 'buy-barrel'] },
       { label: 'Preserving', skus: ['buy-jam'] },
       { label: 'Beekeeping', skus: ['buy-beehive'] },
+      { label: 'Animals', skus: ['buy-chicken-coop'] },
       { label: 'Infusing', skus: ['buy-infuser'] },
       { label: 'Compost', skus: ['buy-compost-box', 'buy-furnace'] },
       { label: 'Grafting', skus: ['buy-research-station'] },
@@ -110,6 +111,7 @@ export const SHELVES: readonly Shelf[] = [
     cluster: 'none',
     groups: [
       { label: 'Paving', skus: ['buy-tile-asphalt', 'buy-tile-cobble', 'buy-tile-brick', 'buy-tile-paved', 'buy-tile-rustic'] },
+      { label: 'Ponds', skus: ['buy-dig-pond', 'buy-landfill'] },
     ],
   },
 ]

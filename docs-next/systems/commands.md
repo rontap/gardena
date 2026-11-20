@@ -1,6 +1,6 @@
 # Commands
 
-Code: `log.ts`, `apply.ts`, `queue.ts`, `prompt.ts`, `feature-place/place.ts`; see [[code-map]].
+Code: `log.ts`, `apply.ts`, `queue.ts`, `walk.ts`, `defs/walk.ts`, `prompt.ts`, `feature-place/place.ts`; see [[code-map]].
 
 ## Job
 
@@ -52,7 +52,7 @@ A job is an `Intent`: an action (`walk`, `shovel`, `plant`, `water`, `harvest`, 
 
 1. If a work timer is running, it counts down; at zero, `finishWork` applies the job's effect.
 2. If a bucket is filling, `tickFill` continues.
-3. Otherwise the gardener walks toward `dest(job)`: a building's origin, the door for the inventory, that Produce Warehouse's first loading spot (`warehousePads`) for Drop off ([[items/buildings/produce-warehouse]]).
+3. Otherwise the gardener walks a leg to `dest(job)` (Walking, below): a building's origin, the door for the inventory, that Produce Warehouse's first loading spot (`warehousePads`) for Drop off ([[items/buildings/produce-warehouse]]).
 4. On arrival, `begin` either applies the effect at once or starts a work timer with `arm`.
 
 ```
@@ -75,6 +75,36 @@ A job is an `Intent`: an action (`walk`, `shovel`, `plant`, `water`, `harvest`, 
 
 The hover line is built from the same `readPrompt` result as the click.
 
+### Walking
+
+Nothing blocks the gardener. Each step the gardener moves `walkSpeed` × the step time, where `walkSpeed` is `WALK` × the factor of the tile the gardener stands on (`defs/walk.ts`):
+
+| on the tile | factor | Boots |
+|---|---|---|
+| untilled ground with bare cover, a burrow or a mushroom | `WALK_GROUND` of its ground: `soft`, `hard`, `very-hard` | + `BOOTS_STEP` per rank |
+| untilled ground with grass cover; Grass - rooting (`turf`) | `WALK_GROUND.grass` | + `BOOTS_STEP` per rank |
+| Infertile soil | `WALK_GROUND.infertile` | + `BOOTS_STEP` per rank |
+| a tilled plot: empty, weed, growing, ripe, dead, rotten | `WALK_GROUND.tilled` | + `BOOTS_STEP` per rank |
+| paving on untilled ground | `WALK_PAVING` of its kind | none |
+| a pond | `WALK_POND` | none |
+| any cell that is not a plot: a building, rock, tree or sensor, paved under or not | `WALK_BUILDING` | none |
+| outside the owned chunks | `WALK_GROUND.soft` | + `BOOTS_STEP` per rank |
+
+Keyboard walking (`Seat.stride`) uses the same `walkSpeed`. A job walks a leg (`Leg`, `Seat.way`): the points the gardener walks through to the centre of the job's tile. When a job becomes the first on the list, `way` is set to `none`. While the gardener is not on `dest(job)`, `tickQueue` finds a leg with `findLeg` if `way` is `none` or leads to another tile (a Quad or Tractor that drove on), and the gardener follows it (`Actor.follow`). The job begins on the step the gardener enters the tile, before the centre is reached.
+
+`findLeg` is an A* search over the rectangle around the owned chunks and the gardener's tile, eight neighbours per tile. A step costs its length × the mean crossing time (1 ÷ factor) of its two tiles. The estimate of the cost left is the eight-direction distance to the target × the crossing time of soft untilled ground at the farm's Boots rank: exact on soft ground, below the cost on slower ground, above it on paving faster than soft ground. With equal sums the tile with more cost behind it goes first. A tile's factor is read the first time the search reaches it.
+
+The chain of tiles is then straightened: from the gardener's position, the line is extended to the next tile centre while the straight line costs no more than the chain it replaces, a line costing its length inside each tile × that tile's crossing time. On ground of one kind the leg is one straight line to the target's centre; across a pond it bends at the pond's corners.
+
+```
+  G . . ~ ~ . . .          G  gardener      ~  pond
+  . \ . ~ ~ . . .          T  target
+  . . \ ~ ~ . . .
+  . . . o-------T          o  the leg's bend, at the pond's corner
+```
+
+The bar over a walking job is the share of `Leg.length` walked (`taskProgress`, `legLeft`).
+
 ### Other commands
 
 Buying, placing pipes and sprinklers, deleting, expanding, research, skills, inventory and chest swaps, taking from stores, tuning sensors and sprinklers, driving, key walking, vehicles, routes, contracts, the Necronomicon and cheats each have their own `Act` letter. They are applied when `applyCmd` runs, without a job.
@@ -85,10 +115,11 @@ Buying, placing pipes and sprinklers, deleting, expanding, research, skills, inv
 - `World.commit`, `dispatch`, `apply`; `applyCmd` in `apply.ts`.
 - `readPrompt`, `readPromptHit` in `prompt.ts`; `World.prompt(at)`.
 - `clickBody` in `place.ts`; `World.enqueueOn`; `tickQueue`, `begin`, `arm`, `finishWork`, `dest` in `queue.ts`.
+- `walkSpeed`, `findLeg`, `legLeft` in `walk.ts`; `Actor.follow`.
 
 ## Data
 
-The job list, work timer and bucket filling are seat fields; `rebase()` clears them on load, and the command log starts empty on load ([[systems/save]]).
+The job list, work timer, bucket filling and leg (`Seat.way`) are seat fields; `rebase()` clears them on load, and the command log starts empty on load ([[systems/save]]). The leg is not saved and not in the digest; host and guest find the same leg from the same `World`.
 
 ## Invariants
 
@@ -98,6 +129,8 @@ The job list, work timer and bucket filling are seat fields; `rebase()` clears t
 | — | each `Act` letter is fixed | `log.test.ts` |
 | `world.queue` | at most `QUEUE_CAP` jobs; one more shows the list-full message | `queue.test.ts` |
 | `world.on-arrival` | a job is checked again on arrival and removed without a message when nothing is left to do | `queue.test.ts` |
+| `walk.speed` | `walkSpeed` is `WALK` × the tile's factor; Boots adds `BOOTS_STEP` per rank on untilled ground, grass, Infertile soil and tilled plots, not on paving, a pond or a building | `walk.test.ts` |
+| `walk.leg` | on ground of one kind the leg is one straight line to the target's centre; a pond across that line is walked around | `walk.test.ts` |
 | — | tick changes (growth, rot, weeds, water, machines) are not commands | `plants.test.ts` |
 
 ## When you change this

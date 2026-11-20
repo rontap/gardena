@@ -20,6 +20,8 @@ export type PickGood =
   | 'roasted-coffee'
   | 'ground-coffee'
   | 'soy-sauce'
+  | 'egg'
+  | 'bones'
   | 'wood'
   | 'ash'
   | 'weed'
@@ -64,11 +66,11 @@ const JAM_CROPS: readonly JamCrop[] = ['apricot', 'grape', 'raspberry', 'cherry'
 const GOODS: { readonly [K in PickType]: readonly PickGood[] } = {
   seed: CROPS_ALL,
   fruit: CROPS_ALL.filter((c): c is GrownCrop => c !== 'grass'),
-  produce: [...JAM_CROPS.map((c): JamId => `jam-${c}`), 'sugar', 'oil', 'flour', 'bread', 'honey', 'roasted-coffee', 'ground-coffee', 'soy-sauce'],
+  produce: [...JAM_CROPS.map((c): JamId => `jam-${c}`), 'sugar', 'oil', 'flour', 'bread', 'honey', 'roasted-coffee', 'ground-coffee', 'soy-sauce', 'egg'],
   alcohol: ['vodka', 'beer', 'brandy', 'mixed', 'wine', 'cider'],
   compostable: ['wood', 'ash', 'weed', 'grass', 'dead', 'rotten', 'fly-agaric', 'truffle'],
   tool: ['shovel', 'pickaxe', 'axe', 'container'],
-  other: ['extract', 'vanilla-extract', 'flakes', 'truffle-extract', 'treasure', 'fertilizer', 'compost', 'weed-spray'],
+  other: ['extract', 'vanilla-extract', 'flakes', 'truffle-extract', 'treasure', 'fertilizer', 'compost', 'weed-spray', 'bones'],
 }
 
 export function typeOf(item: Item): PickType {
@@ -84,7 +86,8 @@ export function typeOf(item: Item): PickType {
     k === 'honey' ||
     k === 'roasted-coffee' ||
     k === 'ground-coffee' ||
-    k === 'soy-sauce'
+    k === 'soy-sauce' ||
+    k === 'egg'
   ) {
     return 'produce'
   }
@@ -133,7 +136,7 @@ export function goodsOf(type: PickType): readonly PickGood[] {
   return GOODS[type]
 }
 
-const BNB_PICKS: readonly PickGood[] = ['honey', 'soybean', 'coffee', 'roasted-coffee', 'ground-coffee', 'soy-sauce']
+const BNB_PICKS: readonly PickGood[] = ['honey', 'soybean', 'coffee', 'roasted-coffee', 'ground-coffee', 'soy-sauce', 'egg', 'bones']
 
 export function pickShown(good: PickGood, flags: ReadonlySet<FeatureFlag>): boolean {
   return !BNB_PICKS.includes(good) || flags.has('DLC_BnB')
@@ -228,6 +231,8 @@ const FLAT = {
   extract: { kind: 'extract', liters: 1, capacityLiters: 1, infused: false },
   bread: { kind: 'bread', quality: 0.5, count: 1, unitSale: 1 },
   honey: { kind: 'honey', count: 1 },
+  egg: { kind: 'egg', count: 1, freshness: 1 },
+  bones: { kind: 'bones', count: 1 },
   'roasted-coffee': { kind: 'roasted-coffee', quality: 0.5, count: 1 },
   'ground-coffee': { kind: 'ground-coffee', quality: 0.5, count: 1, unitSale: 1 },
   'soy-sauce': { kind: 'soy-sauce', quality: 0.5, count: 1, unitSale: 1 },

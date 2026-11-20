@@ -45,7 +45,7 @@ A day is `DAY_SECONDS` of game time. `Clock` holds `day` and `t`, the seconds in
 
 ### Big tick
 
-`tickBig` adds `dt` to `bigAcc`. Each time `bigAcc` reaches `BIG_TICK` seconds it runs once: machines take items from the chest on their input side, weather water is added to or removed from every plot and tree, weeds sprout, and wild grass appears. `World.bigTicks` counts big ticks since the game was created; the weed and grass chance ramp reads it.
+`tickBig` adds `dt` to `bigAcc`. Each time `bigAcc` reaches `BIG_TICK` seconds it runs once: machines take items from the chest on their input side, weather water is added to or removed from every plot and tree, ponds add water to the growing plots and trees beside them (`tickPond`), weeds sprout, and wild grass appears. `World.bigTicks` counts big ticks since the game was created; the weed and grass chance ramp reads it.
 
 ### End of day
 

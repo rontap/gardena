@@ -77,6 +77,7 @@ export const Act = {
   route: 'o',
   necronomicon: '0',
   setFuelBuy: 'fb',
+  buyAnimal: 'ba',
 } as const
 
 export type Act = (typeof Act)[keyof typeof Act]
@@ -108,6 +109,7 @@ export type Cmd =
   | { a: typeof Act.takeStore; t: number; p: SeatId; k: 'additive'; s: XY; d: AdditiveId }
   | { a: typeof Act.takeStore; t: number; p: SeatId; k: 'sugar'; s: XY; d: 'sugar' }
   | { a: typeof Act.setRestock; t: number; p: SeatId; c: XY; on: boolean }
+  | { a: typeof Act.buyAnimal; t: number; p: SeatId; c: XY }
   | { a: typeof Act.tuneSprinkler; t: number; p: SeatId; c: XY; u: Tune }
   | {
       a: typeof Act.openHud

@@ -1,4 +1,5 @@
 import type { Actor } from './actor.ts'
+import type { Way } from './walk.ts'
 import type { Tutorial } from './tutorial.ts'
 import type {
   AdditiveStore,
@@ -69,6 +70,7 @@ export type Intent =
   | { act: 'furnace'; at: Coord }
   | { act: 'refuel'; at: Coord }
   | { act: 'station'; at: Coord }
+  | { act: 'coop'; at: Coord }
   | { act: 'infuse'; at: Coord }
   | { act: 'necronomicon'; at: Coord }
   | { act: 'barrel'; at: Coord }
@@ -95,6 +97,7 @@ export type Cue =
   | { kind: 'additives'; at: Coord }
   | { kind: 'hangar'; at: Coord }
   | { kind: 'station'; at: Coord }
+  | { kind: 'coop'; at: Coord }
   | { kind: 'necronomicon'; at: Coord }
   | { kind: 'vehicle'; id: VehicleId }
 
@@ -152,7 +155,7 @@ export type Seat = {
   workLeft: number
   workTotal: number
   filling: boolean
-  legStart: { x: number; y: number }
+  way: Way
 }
 
 export type Burst = { id: VfxId; at: Coord; seq: number }

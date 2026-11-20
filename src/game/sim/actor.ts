@@ -1,4 +1,5 @@
 import type { Coord } from './building.ts'
+import type { Point } from './walk.ts'
 
 export const WALK = 6
 
@@ -20,19 +21,20 @@ export class Actor {
     return this.x >= at.col && this.x < at.col + 1 && this.y >= at.row && this.y < at.row + 1
   }
 
-  walkToward(at: Coord, dt: number, speed: number): void {
-    const tx = at.col + 0.5
-    const ty = at.row + 0.5
-    const dx = tx - this.x
-    const dy = ty - this.y
-    const dist = Math.hypot(dx, dy)
-    const step = speed * dt
-    if (dist <= step) {
-      this.x = tx
-      this.y = ty
-      return
+  follow(pts: Point[], step: number): void {
+    let left = step
+    while (pts.length > 0) {
+      const p = pts[0]
+      const dist = Math.hypot(p.x - this.x, p.y - this.y)
+      if (dist > left) {
+        this.x += ((p.x - this.x) / dist) * left
+        this.y += ((p.y - this.y) / dist) * left
+        return
+      }
+      this.x = p.x
+      this.y = p.y
+      left -= dist
+      pts.shift()
     }
-    this.x += (dx / dist) * step
-    this.y += (dy / dist) * step
   }
 }

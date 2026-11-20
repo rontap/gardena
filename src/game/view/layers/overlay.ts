@@ -26,7 +26,7 @@ import { byNamed, type ByNamed } from '../../defs/varieties.ts'
 import type { Place, World } from '../../sim/world.ts'
 import { TILE } from '../camera.ts'
 import { atlasTex, tileKey, type AtlasKey } from '../atlas.ts'
-import { isTileSku, tileOfSku } from '../../sim/item.ts'
+import { isFloorSku, tileOfSku, type FloorSku } from '../../sim/item.ts'
 import { SpritePool } from '../app.ts'
 import { AOE_WASH, PIPE_PLACE, PORT_HIT, pipesOverlay, wireEndXY, wireSignal, type Lens, type RouteEdit } from '../hit.ts'
 import type { Sprinkler } from '../../sim/pipe.ts'
@@ -45,6 +45,12 @@ const WASH = 0xcfc6b0
 const LENS_BAD = 0xe23b2e
 const LENS_MID = 0xd4a017
 const LENS_GOOD = 0x2fd15a
+
+function floorKey(id: FloorSku): AtlasKey {
+  if (id === 'buy-dig-pond') return 'dig-pond'
+  if (id === 'buy-landfill') return 'landfill'
+  return tileKey(tileOfSku(id))
+}
 const LENS_DONE = 0x1e9be6
 const FRUIT_RED = 0xc43c3c
 const GROUND_CHUNK = 16
@@ -468,8 +474,8 @@ export class OverlayLayer {
     if (place.kind === 'sku' && ptr !== undefined) {
       this.ghostIo(world, place.id, { col: Math.floor(ptr.x), row: Math.floor(ptr.y) }, place.id === 'buy-sorter' ? place.facing : 'e')
     }
-    if (place.kind === 'sku' && isTileSku(place.id)) {
-      const key = tileKey(tileOfSku(place.id))
+    if (place.kind === 'sku' && isFloorSku(place.id)) {
+      const key = floorKey(place.id)
       pendingPave.forEach(at => {
         const s = this.sprites.take(atlasTex(key))
         s.position.set(at.col * TILE, at.row * TILE)
@@ -507,6 +513,10 @@ export class OverlayLayer {
         })
       } else if (id === 'buy-warehouse') {
         warehousePads(base).forEach(p => {
+          if (world.inWorld(p)) put('pad-drop', p.col, p.row)
+        })
+      } else if (id === 'buy-chicken-coop') {
+        dropoffPad(base).forEach(p => {
           if (world.inWorld(p)) put('pad-drop', p.col, p.row)
         })
       } else {

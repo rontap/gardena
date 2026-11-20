@@ -1,11 +1,11 @@
 # Water
 
-Code: `water.ts`, `nets.ts`, `pipe.ts`, pipe and sprinkler parts of `feature-place/`, `tickFill` and `fillDraw` in `queue.ts`, `doWater` in `feature-field/`; see [[code-map]].
+Code: `water.ts`, `nets.ts`, `pipe.ts`, `pond.ts`, `defs/pond.ts`, pipe and sprinkler parts of `feature-place/`, `tickFill` and `fillDraw` in `queue.ts`, `doWater` in `feature-field/`; see [[code-map]].
 Unlocked: the bucket and the starting Pump from the start. Pipes and taps with `unlock-irrigation`; sprinklers and valves with `unlock-auto-irrigation`; the Vertical and Large sprinklers with `unlock-adv-irrigation`; the Pumpjack and the Well with `unlock-water-storage`; sprinkler output and signal inputs with `unlock-smart-irrigation` ([[features/research]]).
 
 ## Purpose
 
-Every plant uses water from its plot, and a plot out of its water range makes the plant unhappy ([[features/plants]]). At first the player carries water in a bucket from the Pump to each plot. Research replaces the walk: pipes join sources into a water network, taps put a filling point next to the field, and sprinklers pour on every growing plot in their area without the gardener. Water from a Pump is billed each day; a Well is not billed but refills more slowly. Valves and, later, sensors decide which part of a network pours and when.
+Every plant uses water from its plot, and a plot out of its water range makes the plant unhappy ([[features/plants]]). At first the player carries water in a bucket from the Pump to each plot. Research replaces the walk: pipes join sources into a water network, taps put a filling point next to the field, and sprinklers pour on every growing plot in their area without the gardener. A pond fills buckets without limit and, with no building at all, adds a little water to the growing plants within two tiles of it, so a field beside a pond needs fewer trips before any pipe is researched. Water from a Pump is billed each day; a Well is not billed but refills more slowly. Valves and, later, sensors decide which part of a network pours and when.
 
 ## Rules
 
@@ -30,7 +30,7 @@ Every litre taken from a Pump or Pumpjack tank, by a bucket, a tap, a sprinkler 
 
 A bucket (`container` item, [[items/other/bucket]]) is filled and poured by the gardener.
 
-- **Fill**, at a Pump, Pumpjack, Well or tap: a job that runs each step until the bucket is full, the hand changes, or the job is cancelled. At a Pump or Well it takes `SOURCE[kind].fill × dt` from that tank; an empty tank gives what it holds, so the bucket then fills at the refill rate. At a tap it pulls `TAP_RATE × dt` from the tap's network. A tap is a fill target only while its network has at least one source (`fillable`). Without a bucket in hand the hover and the click speech name the source: **I need a bucket to use {Pump|Well|Tap} to fill water**. The gardener walks to the building's origin tile, not to the tile clicked.
+- **Fill**, at a Pump, Pumpjack, Well, tap or pond (below): a job that runs each step until the bucket is full, the hand changes, or the job is cancelled. At a Pump or Well it takes `SOURCE[kind].fill × dt` from that tank; an empty tank gives what it holds, so the bucket then fills at the refill rate. At a tap it pulls `TAP_RATE × dt` from the tap's network. A tap is a fill target only while its network has at least one source (`fillable`). Without a bucket in hand the hover and the click speech name the source: **I need a bucket to use {Pump|Well|Tap} to fill water**. The gardener walks to the building's origin tile, not to the tile clicked.
 - **Water**, on an empty, weed, growing or ripe plot, or on either tile of a tree: pours up to the plot's target (`pourTarget`) and uses only the difference, or what the bucket holds if that is less. The target is the middle of the soil's water range (`SOIL_WATER_MID`) for an empty or weed plot, and the top of the plant's green water band (the middle plus the plant's `waterTolerance`) for a growing or ripe plot or a tree. A plot already at or above its target cannot be watered.
 
 ### Pipes
@@ -70,6 +70,35 @@ The rate per tile starts at `SPRINKLER_TILE_DAY` litres a day, which is more wat
 
 A tap has no tank. It joins a network at any corner and fills buckets at `TAP_RATE` from that network's tanks; when they are empty, the bucket fills only as fast as the sources refill.
 
+### Ponds
+
+A pond tile ([[features/expansion]]) has no tank and no network, and is never billed.
+
+**Bucket.** **Fill** works on a pond tile without paving, at `POND_FILL` L/s, and the pond never runs short. The gardener walks onto the clicked pond tile (`dest` is the tile itself, as for any cell without a `base`). A paved pond tile, a bridge or a pier, is walked, not filled from.
+
+**Plants beside a pond.** On each big tick, `tickPond` adds water to every growing plot and every tree within two side steps of a pond tile, while the soil holds less than its limit. A diagonal tile is two steps away.
+
+```
+ . . 1 . .        P  a pond tile
+ . 1 2 1 .        2  one step: POND_NEAR
+ 1 2 P 2 1        1  two steps: POND_FAR
+ . 1 2 1 .        .  nothing
+ . . 1 . .
+```
+
+| steps | litres per day | limit |
+|---|---|---|
+| 1 | `POND_NEAR.perDay` | `POND_NEAR.fillMul` × the soil's water middle |
+| 2 | `POND_FAR.perDay` | `POND_FAR.fillMul` × the soil's water middle |
+
+The water middle is `SOIL_WATER_MID` for a plot and `TREE_WATER_MID` for a tree, not scaled by the crop's `waterMidMul`, so a plot's limit is 1.4 L beside a pond and 1.2 L two tiles away, and a tree's is 7 L and 6 L. A soil at or above its limit gets nothing; rain, a bucket or a sprinkler can take it above. The litres per day arrive in equal parts over the day, like weather water. Empty, weed, ripe, dead and rotten plots are not fed, as sprinklers do not feed them.
+
+**Size.** A pond is the group of pond tiles joined side by side, counting only tiles on owned land. Its litres per day are multiplied by `pondSizeMul(tiles)` = the smaller of 1 and (tiles + `POND_SIZE_PAD`) ÷ (`POND_SIZE_FULL` + `POND_SIZE_PAD`): 1/3 for one tile, 4/9 for two, rising by 1/9 a tile to 1 at `POND_SIZE_FULL` tiles. The limit does not change with size.
+
+**Several ponds.** A tile takes the largest litres per day and the largest limit among the ponds that reach it. Rates are not added, so many one-tile ponds never beat one large pond. A tree takes the largest of its tiles', once.
+
+**Cache.** `World.ponds` lists the pond tiles ([[systems/world]]). `pondReach(world)` maps each owned tile within two steps of a pond tile to its litres per day and limit, and is built on first use. It is dropped when `track` sees a pond tile added or removed and when `indexAll` runs after new land; planting, growing and harvesting do not drop it. `tickPond` visits only the tiles in that map.
+
 ### Pot still
 
 A Pot still joins a network like a tap. It starts a batch only if the network's tanks hold the load's water, `STILL_WATER` litres for a load of fruit or `STILL_SPRAY_WATER` for a load of Rotten produce, and takes them at the start ([[items/buildings/still]]).
@@ -81,6 +110,8 @@ A Pot still joins a network like a tap. It starts a batch only if the network's 
 ## Screen
 
 - Hover a Pump or Well: the building name and a **Content** bar, litres stored of capacity.
+- Hover a pond tile without paving with a bucket in hand: **Fill**. With another hand the prompts of [[features/expansion]] stay.
+- Inspect a growing plot or a tree that a pond reaches: the Water bar shows the slow sweep while the soil is below its limit, and **Placed next to a Pond, passively getting {n}L of water each day.** follows the bars, with {n} the tile's litres per day after the size factor, rounded to 2 decimals ([[features/plants]], [[features/trees]]).
 - Prompts: **Fill**, **Water**, **Open valve**, **Close valve**, **Valve - wired**, **Tune sprinkler**, **Place {name}**, **Pipe already has a valve**, **Cannot afford**, **Cannot place here**.
 - Pipe joints with no source on their network are drawn dry (`-dry` art). While a water tool from `PIPE_PLACE` or the Demolish tool is held, or the **Pipes** view is on, pipes are drawn at full strength and source tiles are marked; otherwise pipes are drawn faint.
 - Views: **Water need** (after `unlock-auto-irrigation`) colours plots and trees by their water band; **Pipes** shows the network and every sprinkler's area ([[shell]]).
@@ -93,7 +124,7 @@ A guest can fill, water, switch valves, lay and demolish pipes, place sprinklers
 
 ## Save and sync
 
-Saved: pipe edges and their valves (`segments`), sprinklers with their setting and input, held valve inputs (`valveHold`), and each source's stored litres on its cell. `pumpLiters` is not saved; networks are rebuilt on load. The digest carries each source's stored litres, `pumpLiters`, held valve inputs, and each wired sprinkler's input.
+Saved: pipe edges and their valves (`segments`), sprinklers with their setting and input, held valve inputs (`valveHold`), and each source's stored litres on its cell. `pumpLiters` is not saved; networks are rebuilt on load. Pond reach is not saved: `World.ponds` and `pondReach` are rebuilt from the cells, and the water a pond added is already in each plot's saved and digested water. The digest carries each source's stored litres, `pumpLiters`, held valve inputs, and each wired sprinkler's input.
 
 ## Art
 
@@ -115,6 +146,12 @@ Watering a plot plays a pour while the job runs and a soak when it ends ([[syste
 | `water.pour` | a connected sprinkler waters its growing plots; dry pipes are drawn dry | `e2e/irrigation.spec.ts` |
 | `sprinkler.snap` | the slider offers 0 to `SPRINKLER_TILE_DAY` on `SPRINKLER_STEP` stops; a seat's command is snapped on arrival | `sprinkler-hud.test.ts` |
 | `sprinkler.face` | a sprinkler shows the crop whose use matches its setting exactly, else none | `sprinkler-hud.test.ts` |
+| `pond.water` | a growing plot beside a pond gains `POND_NEAR.perDay` × the size factor and one two steps away `POND_FAR.perDay` × the size factor, each up to its limit; empty plots and tiles farther away gain nothing | `pond-water.test.ts` |
+| `pond.size` | the size factor is 1/3 at one tile, 4/9 at two, and 1 from `POND_SIZE_FULL` tiles | `pond-water.test.ts` |
+| `pond.many` | a tile takes the largest litres per day and the largest limit among the ponds in reach, never their sum | `pond-water.test.ts` |
+| `pond.cache` | `pondReach` is rebuilt only when a pond tile is added or removed | `pond-water.test.ts` |
+| `pond.tree` | a tree takes the strongest of its tiles once, and stops at its fill multiple × `TREE_WATER_MID` | `pond-water.test.ts` |
+| `pond.fill` | a bucket over a pond offers **Fill**, and a fill job adds `POND_FILL` litres per second | `pond-water.test.ts` |
 
 ## When you change this
 
@@ -123,7 +160,13 @@ Watering a plot plays a pour while the job runs and a soak when it ends ([[syste
 - Sprinkler areas or targets: `aoe`, `sprinklerTargets` and its cache ([[systems/water-network]]); the **Pipes** view draws the areas.
 - Hand pour targets: they come from the plant's water band in [[features/plants]] and [[features/trees]].
 - Weather effects on water: [[features/weather-day]] owns rain, evaporation and the multipliers; this page owns where they apply.
+- Pond numbers: `defs/pond.ts` holds the two distances, their litres per day and limits, and the size rule. Pond water reaches plots and trees only through `pondReach` and `tickPond`; a new kind of cell that should be fed adds a branch in `tickPond` and in `pondWaterOf`.
 
 ## Decisions
 
 - A sprinkler starts at more water than any crop uses, so an untuned sprinkler overwaters on purpose.
+- A pond saves bucket trips and lets some plants stand beside it and others not. The limits (1.4 L and 1.2 L) are the same for every plant; each crop's `waterMidMul` moves its green range against them, following how well the plant takes a shallow water table in real farming. Sugar cane, Tomato, Chilli, Carrot, Potato, Wheat and Soybean are green at both limits. Vanilla, Grape, Raspberry and Coffee are too wet at 1.4 L and green at 1.2 L, so they stand one tile away. Lavender is red at both. Among trees, Apple is green at both, Cherry too wet beside, Apricot red beside and Olive red beside and too wet one away. A Named variety has a narrower range and can be one step worse: Named Raspberry and Named Grape are red beside a pond.
+- The pond rates, 2 L a day and 1 L a day, halve with each step. The first is just under Sugar cane's use, so a large pond nearly supplies it beside the pond without a number made for Sugar cane. A pond cannot lift a plant to its limit when the plant uses more water than the pond gives.
+- Orange beside a pond costs a plant its happiness gain from that range and nothing more; red lowers happiness and can kill the plant. Coffee and Raspberry are orange beside a pond on purpose, not red.
+- Rates and limits are the largest among ponds, not the sum, so digging many one-tile ponds does not out-water one large pond.
+- A tree's limit is a multiple of its water middle, because its soil holds 10 L around 5 L, and a limit of 1.4 L would sit below the happy range of Apple, Cherry and Olive.

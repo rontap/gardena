@@ -68,7 +68,7 @@ A row unlocks in three ways, and the tree lists all three under the row (`buildT
 | `unlock-auto-irrigation` | Sprinkler, Valve, Water sensor | **Water need** view |
 | `unlock-adv-irrigation` | Vertical and Large sprinklers | |
 | `unlock-water-storage` | Pumpjack, Well | |
-| `unlock-vehicles` | Vehicle hangar | Quad, Tractor and trailers in the hangar; **Vehicle interactions** view |
+| `unlock-vehicles` | Vehicle hangar, Asphalt | Quad, Tractor and trailers in the hangar; **Vehicle interactions** view |
 | `unlock-silos` | the three field silos, Produce Warehouse | |
 | `unlock-dispatch` | Traffic light, Refueling station, Vehicle dispatcher | routes and **Automate** ([[features/vehicles]]) |
 | `unlock-sensors` | Lever, Button, Lamp, fertilizer and harvest sensors, Vehicle detector (also needs `unlock-vehicles`) | the **Sensors** view |
@@ -80,8 +80,8 @@ A row unlocks in three ways, and the tree lists all three under the row (`buildT
 | `unlock-infusion` | Infuser, Chilli seeds | |
 | `unlock-furnace` | Furnace; with `DLC_BnB` also Coffee seeds | |
 | `unlock-contracts` | | the contract board, Reputation starting at `REP_START`, and Reputation loss on a day with no contract taken ([[features/contracts]]) |
-| `unlock-landscaping` | the four pavings, Fence, Grass seeds | |
-| `unlock-expand` | | buying land, one expansion permit, **Land quality** and **Expansion** views ([[features/expansion]]) |
+| `unlock-landscaping` | Paving slab, Cobblestone, Rustic, Fence, Grass seeds | |
+| `unlock-expand` | Brickwork, Dig pond, Landfill | buying land, one expansion permit, **Land quality** and **Expansion** views ([[features/expansion]]) |
 | `expand-land`, `eminent-domain` | | one expansion permit each |
 | `unlock-weather-station` | | tomorrow's weather on the top rail ([[features/weather-day]]) |
 | `unlock-necronomicon` | the Necronomicon | |
@@ -123,7 +123,7 @@ Each row's card face is chosen in `researchInner` (`view/svgs.ts`), mostly the a
 | `research.furnace` | `unlock-furnace` has parent `unlock-preservatives` and opens `buy-furnace`, shown from `unlock-preservatives` | `research.test.ts` |
 | `research.crop-packs` | `unlock-lavender` has parent `unlock-advanced-plants`, opens `pack-lavender` and shows it from `unlock-advanced-plants`; `pack-soybean` is opened and shown by `unlock-advanced-plants` and `pack-coffee` by `unlock-furnace`, and both are hidden and closed without `DLC_BnB` (`Sku.flag`), while the researches still run and the tree's detail lists only the packs the game has | `plants.test.ts` |
 | `research.infusion` | `unlock-infusion` has parent `unlock-fermentation` and opens `buy-infuser` and `pack-chilli`; `buy-infuser` is shown from `unlock-fermentation` | `research.test.ts` |
-| `research.tiles` | `buy-tile-paved`, `buy-tile-brick`, `buy-tile-cobble` and `buy-tile-rustic` are shown from the start and open with `unlock-landscaping` | `research.test.ts` |
+| `research.tiles` | every paving SKU is shown from the start; `buy-tile-paved`, `buy-tile-cobble` and `buy-tile-rustic` open with `unlock-landscaping`, `buy-tile-asphalt` with `unlock-vehicles`, `buy-tile-brick`, `buy-dig-pond` and `buy-landfill` with `unlock-expand` | `research.test.ts` |
 | `research.sku-tree` | every sensor SKU is shown from `unlock-sensors`; Pulser and Counter open with `unlock-advanced-sensors`, Day and Weather sensors with `unlock-smart-irrigation`, the Variety sensor with `unlock-crop-variants`, the Traffic light with `unlock-dispatch`, the Water sensor with `unlock-auto-irrigation` | `research.test.ts` |
 
 ## When you change this

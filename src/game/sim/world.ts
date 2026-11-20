@@ -36,7 +36,6 @@ import type {
 } from './ids.ts'
 import { emptyFamiliarity } from './ids.ts'
 import type { SoundCue } from './feature-sound/sound.h.ts'
-import { WALK } from './actor.ts'
 import { defaultSeatName, joinKit, soloSeat, STARTER_SEEDS } from './seat.ts'
 import { localPlayerId, localPlayerName } from './player.ts'
 import {
@@ -152,6 +151,7 @@ import * as family from './family.ts'
 import { initFamily } from './family.ts'
 import * as queue from './queue.ts'
 import * as nets from './nets.ts'
+import type { PondWater } from './pond.ts'
 import * as store from './store.ts'
 import * as vehicles from './feature-vehicles/vehicle.ts'
 import * as tick from './tick.ts'
@@ -159,6 +159,7 @@ import * as field from './feature-field/field.ts'
 import * as enclosure from './feature-enclosure/enclosure.ts'
 import * as place from './feature-place/place.ts'
 import { originOrder } from './util.ts'
+import { houses } from './feature-animals/animals.ts'
 import type { Tutorial } from './tutorial.ts'
 
 export type * from './world.h.ts'
@@ -317,6 +318,8 @@ export class World {
   readonly recover = new Map<string, Coord>()
   readonly empty = new Map<string, Coord>()
   readonly tilled = new Map<string, Coord>()
+  readonly ponds = new Map<string, Coord>()
+  pondReach: ReadonlyMap<string, PondWater> | undefined = undefined
   readonly burrows = new Map<string, Coord>()
   readonly mushrooms = new Map<string, Coord>()
   pumpLiters = 0
@@ -544,7 +547,7 @@ export class World {
         s.actor.x = driven.pose.x
         s.actor.y = driven.pose.y
       }
-      s.legStart = { x: s.actor.x, y: s.actor.y }
+      s.way = { kind: 'none' }
     })
     const byOrigin = (a: { base: Base }, b: { base: Base }) => originOrder(originCell(a.base), originCell(b.base))
     this.pumps.sort(byOrigin)
@@ -553,6 +556,7 @@ export class World {
     this.stills.sort(byOrigin)
     this.waterSystems.sort(byOrigin)
     this.indexAll()
+    houses(this).forEach(h => h.forget())
   }
 
   join(playerId: PlayerId, name = ''): SeatId | 'full' {
@@ -710,6 +714,10 @@ export class World {
     else this.empty.delete(k)
     if (isTilled(cell)) this.tilled.set(k, here)
     else this.tilled.delete(k)
+    const wasPond = this.ponds.has(k)
+    if (cell.kind === 'pond') this.ponds.set(k, here)
+    else this.ponds.delete(k)
+    if (wasPond !== (cell.kind === 'pond')) this.pondReach = undefined
     if (cell.kind === 'untilled' && cell.cover.kind === 'burrow') this.burrows.set(k, here)
     else this.burrows.delete(k)
     if (cell.kind === 'untilled' && cell.cover.kind === 'mushroom') this.mushrooms.set(k, here)
@@ -751,6 +759,8 @@ export class World {
     this.recover.clear()
     this.empty.clear()
     this.tilled.clear()
+    this.ponds.clear()
+    this.pondReach = undefined
     this.burrows.clear()
     this.mushrooms.clear()
     this.tufts.clear()
@@ -860,10 +870,6 @@ export class World {
 
   get forecastCount(): number {
     return this.done.has('unlock-weather-station') ? 1 : 0
-  }
-
-  walkSpeed(): number {
-    return WALK * (1 + 0.05 * this.skillTier('boots'))
   }
 
   machineMul(): number {
@@ -1425,7 +1431,7 @@ export class World {
     seat.queue.push(i)
     if (start) {
       this.act = seat
-      queue.markWalk(this, i)
+      seat.way = { kind: 'none' }
     }
     this.ping()
   }
@@ -1456,6 +1462,10 @@ export class World {
 
   setRestock(at: Coord, on: boolean): void {
     this.commit({ a: Act.setRestock, t: this.now, p: this.local, c: [at.col, at.row], on })
+  }
+
+  buyAnimal(at: Coord): void {
+    this.commit({ a: Act.buyAnimal, t: this.now, p: this.local, c: [at.col, at.row] })
   }
 
   setRestockBody(at: Coord, on: boolean): void {

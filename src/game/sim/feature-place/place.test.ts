@@ -5,6 +5,7 @@ import { isIoCell, IO_SKUS } from '../feature-machines/machine.ts'
 import { PAD_SKUS } from '../feature-vehicles/vehicle.ts'
 import { bare } from '../plot.ts'
 import type { SkuId } from '../ids.ts'
+import { RULES_NORMAL } from '../../defs/rules.ts'
 import { World } from '../world.ts'
 
 const AT = { col: 10, row: 20 }
@@ -21,6 +22,19 @@ function ready(): World {
   w.money = 9999
   w.prizeFreezers = 1
   w.prizeHives = 1
+  return w
+}
+
+function pen(): World {
+  const w = new World(1, undefined, RULES_NORMAL, ['DLC_BnB'])
+  w.unlockAll()
+  w.money = 9999
+  clear(w, AT, 3, 4)
+  w.buy('buy-fence')
+  for (let row = AT.row - 1; row <= AT.row + 3; row++)
+    for (let col = AT.col - 1; col <= AT.col + 2; col++) {
+      if (row === AT.row - 1 || row === AT.row + 3 || col === AT.col - 1 || col === AT.col + 2) w.confirmPlace({ col, row })
+    }
   return w
 }
 
@@ -147,7 +161,7 @@ describe('place.ghost-io', () => {
     const ids = Object.keys(SKU_FOOT) as SkuId[]
     expect(ids.length).toBeGreaterThan(20)
     ids.forEach(id => {
-      const w = ready()
+      const w = id === 'buy-chicken-coop' ? pen() : ready()
       const base = skuBase(id, AT)
       if (base === undefined) throw new Error(id)
       clear(w, AT, base.w, base.h)

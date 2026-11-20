@@ -13,10 +13,14 @@ import { sproutWeeds, sproutGrass } from './feature-field/field.ts'
 import * as field from './feature-field/field.ts'
 import * as burrow from './feature-burrow/burrow.ts'
 import { mushroomSeam } from './feature-mushroom/mushroom.ts'
+import { animalsSeam } from './feature-animals/animals.ts'
+import { EGG_ROT_SECONDS } from '../defs/animals.ts'
 import { advanceGrandma } from './feature-necronomicon/necronomicon.ts'
 import * as vehicles from './feature-vehicles/vehicle.ts'
 import * as queue from './queue.ts'
+import { walkSpeed } from './walk.ts'
 import * as nets from './nets.ts'
+import { tickPond } from './pond.ts'
 import { addRep, applyDayDemand, recover, startContracts, tickContracts } from './feature-contracts/market.ts'
 import { tutorialTick } from './tutorial.ts'
 import { settleLoan } from './loan.ts'
@@ -61,6 +65,10 @@ export function tickFreshness(world: World, dt: number): void {
     f.freshness = next < 0 ? 0 : next
   }
   const spoil = (item: Item, mul: number): Item => {
+    if (item.kind === 'egg') {
+      item.freshness = Math.max(0, item.freshness - (dt * mul) / EGG_ROT_SECONDS)
+      return item.freshness > 0 ? item : { kind: 'rotten', cls: 'fruit', count: item.count, createdAt: world.clock.day }
+    }
     if (item.kind !== 'fruit') return item
     rot(item, mul)
     if (item.freshness > 0) return item
@@ -123,9 +131,10 @@ export function tickBig(world: World, dt: number): void {
       else c.soil.drink(-d)
     }
   }
+  const fed = tickPond(world)
   const weeds = sproutWeeds(world)
   const grass = sproutGrass(world)
-  if (weeds || grass || d !== 0) world.pingFor('big')
+  if (weeds || grass || fed || d !== 0) world.pingFor('big')
 }
 
 export function tickVfx(world: World, pouring: ReadonlySet<string>): boolean {
@@ -166,6 +175,7 @@ export function tickWorld(world: World, dt: number): void {
     field.clearRipeWeeds(world)
     burrow.mintSeam(world)
     mushroomSeam(world)
+    animalsSeam(world)
     field.tickTreesSeam(world)
     advanceGrandma(world, world.clock.day - 1)
     const { loan, payback } = settleLoan(world)
@@ -212,7 +222,7 @@ export function tickWorld(world: World, dt: number): void {
       s.workTotal = 0
       s.filling = false
       const hypot = Math.hypot(s.stride.x, s.stride.y)
-      const step = world.walkSpeed() * dt
+      const step = walkSpeed(world, s.actor.cell) * dt
       s.actor.x += (s.stride.x / hypot) * step
       s.actor.y += (s.stride.y / hypot) * step
       return

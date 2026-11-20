@@ -95,7 +95,7 @@ Grass cover is one of `GRASS_VARIANTS` pictures, `prop-grass-0` to `prop-grass-5
 | `weeds.spray` | spray sets −1 and clears a standing weed | `plants.test.ts` |
 | `weeds.pull` | pulling drops a Pulled weed and sets 0; a shovel drops nothing and sets −0.3 | `plants.test.ts` |
 | `weeds.sprayer` | the Sprayer with Weed spray sprays a weed or a tilled plot at 0 or above for 1 L; a plot below 0 with no weed is passed over | `vehicle.test.ts` |
-| `weeds.crop-drop` | a growing crop with `weedDropPerDay` lowers the plot's chance while it grows; see `plants.weed-drop` ([[features/plants]]) | `plants.test.ts` |
+| `weeds.crop-drop` | a growing crop with `weedDropPerDay` lowers the plot's chance while it grows; see `plants.weed-drop` ([[features/plants]]) | `crop-rules.test.ts` |
 | `weeds.infused` | Infused Extract on a growing plant lowers the plot's chance to `WEED_DUG` and never raises it; plain Extract leaves it | `extract.test.ts` |
 | `weeds.gone` | a full-grown weed turns to grass `WEED_GONE_DAYS` day changes later; a younger one survives | `weeds.test.ts` |
 | `weeds.ramp` | weed and grass chance ramp up over the first day | `world.test.ts` |

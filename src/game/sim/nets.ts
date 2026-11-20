@@ -24,7 +24,7 @@ import { tickVfx } from './tick.ts'
 
 export function fillable(world: World, at: Coord): boolean {
   const c = world.cell(at)
-  if (c.kind === 'pump' || c.kind === 'well') return true
+  if (c.kind === 'pump' || c.kind === 'well' || c.kind === 'pond') return true
   if (c.kind !== 'tap') return false
   const net = netOfCell(world, c.base)
   return net !== undefined && net.sources.length > 0

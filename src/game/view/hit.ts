@@ -1,10 +1,11 @@
 import { SENSOR_CELL_SKUS, type RouteId, type SkuId } from '../sim/ids.ts'
 import type { Coord } from '../sim/building.ts'
-import { isFenceSite, isPavingSite, type Cell } from '../sim/plot.ts'
+import { isFenceSite, type Cell } from '../sim/plot.ts'
 import { aoe, edgeKey, type Edge, type Sprinkler, type Vertex } from '../sim/pipe.ts'
 import { drivesOut, nearestWire, portXY, type PortId, type WireEnd } from '../sim/sensor.ts'
 import type { Place, World } from '../sim/world.ts'
-import type { PromptHit } from '../sim/prompt.ts'
+import { landfillSiteOk, pavingSiteOk, pondSiteOk, type PromptHit } from '../sim/prompt.ts'
+import { isTileSku, type FloorSku } from '../sim/item.ts'
 import { DROP_FACE, DROP_INSET, DROP_STEP, TILE } from './camera.ts'
 
 export type Lens = 'off' | 'water' | 'land' | 'expand' | 'ripe' | 'kind' | 'variety' | 'pipes' | 'sensors' | 'vehicles'
@@ -174,10 +175,17 @@ export function fenceOk(world: World, at: Coord): boolean {
   return isFenceSite(world.cell(at))
 }
 
-export function pavingOk(world: World, at: Coord): boolean {
+export function floorOk(world: World, id: FloorSku, at: Coord, run: readonly Coord[]): boolean {
+  if (id === 'buy-dig-pond') return pondSiteOk(world, at)
+  if (id === 'buy-landfill') return landfillSiteOk(world, at)
   if (!world.inWorld(at)) return false
   if (world.pavingAt(at) !== 'none') return false
-  return isPavingSite(world.cell(at))
+  return pavingSiteOk(world, at, run)
+}
+
+export function floorStart(world: World, id: FloorSku, at: Coord): boolean {
+  if (!isTileSku(id)) return floorOk(world, id, at, [])
+  return world.inWorld(at) && (world.pavingAt(at) !== 'none' || pavingSiteOk(world, at, []))
 }
 
 export function pipeOk(world: World, id: SkuId, e: Edge): boolean {

@@ -1,8 +1,8 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "skills_boots_name": "Boots",
-  "skills_boots_blurb": "You walk faster. Each rank adds {pct}%.",
-  "skills_boots_skillblurb": "You walk {pct}% faster.",
+  "skills_boots_blurb": "You walk faster on soil and Grass. Each rank adds {pct}% of your walking speed on Grass.",
+  "skills_boots_skillblurb": "On soil and Grass you walk faster by {pct}% of your walking speed on Grass.",
   "skills_bulk_up_name": "Bulk up",
   "skills_bulk_up_blurb": "You carry taller stacks. Each rank adds {step} to the pile you can hold, {crafted} for bottled and jarred goods.",
   "skills_bulk_up_skillblurb": "You carry up to {stack} of a kind in hand, {crafted} for bottled and jarred goods.",

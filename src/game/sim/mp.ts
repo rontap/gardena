@@ -272,6 +272,9 @@ export function digestParts(world: World): Record<string, unknown> {
     if (c.kind === 'refuel') s += `:b${c.buy ? 1 : 0}:s${q(c.store)}:u${q(c.units)}:p${q(c.progress)}`
     if (c.kind === 'sorter') s += `:${c.facing}:${c.held === 'none' ? 'none' : c.held.kind}:p${q(c.progress)}`
     if (c.kind === 'jam') s += `:${c.crop}:${c.named}`
+    if (c.kind === 'chicken-coop' && at.col === c.base.col && at.row === c.base.row) {
+      s += `:n${c.animals.length}:${c.animals.map(a => `${q(a.happy)}.${q(a.water)}.${q(a.food)}`).join('|')}`
+    }
     if (c.kind === 'grinder') s += `:${c.crop}:${c.named}`
     if (c.kind === 'station') s += `:${c.crop}:${c.named}:${q(c.quality)}:u${c.units}:p${q(c.progress)}:inn${c.inn}`
     if (c.kind === 'necronomicon') s += `:${c.crop}:n${c.cropCount}:f${c.fruit.join('.')}:a${c.ash}:g${c.gold}:m${c.agaric}:r${c.treeFruit}:j${c.jam}:l${c.alcohol}:t${c.tool ? 1 : 0}:c${c.ceo ? 1 : 0}:s${c.supper.join('.')}:d${c.done.join('.')}`

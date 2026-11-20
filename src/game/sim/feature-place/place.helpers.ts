@@ -1,10 +1,12 @@
 import { FREEZER_LARGE_SLOTS, HANGAR_H, HANGAR_W, MILL_H, MILL_W, SILO_H, SILO_W, WAREHOUSE_H, WAREHOUSE_W } from '../../defs/items.ts'
 import { NECRO_H, NECRO_W } from '../../defs/necronomicon.ts'
 import { hiveRoom } from '../feature-bees/bees.ts'
+import { houseSite } from '../feature-animals/animals.ts'
 import {
   Barrel,
   Beehive,
   Chest,
+  ChickenCoop,
   CompostBox,
   Freezer,
   Furnace,
@@ -34,10 +36,13 @@ import {
 import { SENSOR_CELL_SKUS } from '../ids.ts'
 import { isTileSku, skuItem, tileOfSku } from '../item.ts'
 import { edgeKey, incident, vertexKey, vertsOf, type Edge, type Vertex } from '../pipe.ts'
-import { bare, isFenceSite, isPavingSite, isPlot } from '../plot.ts'
+import { bare, isFenceSite, isPlot } from '../plot.ts'
 import {
   hangarSiteOk,
+  landfillSiteOk,
+  pavingSiteOk,
   placeSolidOk,
+  pondSiteOk,
   siloSiteOk,
   sorterSiteOk,
   squareSiteOk,
@@ -201,6 +206,14 @@ export function deleteBuildingBody(w: World, at: Coord): void {
     w.ping()
     return
   }
+  if (c.kind === 'chicken-coop') {
+    if (c.animals.length > 0) return
+    stripPadStops(w, c)
+    occupiedCells(c.base, w.owned).forEach(p => w.setCell(p, bare('soft', 0)))
+    rebuild(w)
+    w.ping()
+    return
+  }
   if (c.kind === 'freezer') {
     stripPadStops(w, c)
     w.dropWires(wire => hitsCell(wire.from, at) || hitsCell(wire.to, at))
@@ -280,13 +293,27 @@ export function confirmPlace(w: World, at: Coord): void {
   if (isTileSku(w.act.place.id)) {
     if (!inWorld(at, w.owned)) return
     const site = w.cell(at)
-    if (!isPavingSite(site)) return
+    if (!pavingSiteOk(w, at, [])) return
     if (site.kind === 'untilled' && site.cover.kind === 'grass') {
       w.setCell(at, { kind: 'untilled', ground: site.ground, hardness: site.hardness, cover: { kind: 'bare' } })
     }
     w.money -= price
     w.paving.set(`${at.col},${at.row}`, tileOfSku(w.act.place.id))
     w.bumpGround()
+    w.ping()
+    return
+  }
+  if (w.act.place.id === 'buy-dig-pond') {
+    if (!pondSiteOk(w, at)) return
+    w.money -= price
+    w.setCell(at, { kind: 'pond' })
+    w.ping()
+    return
+  }
+  if (w.act.place.id === 'buy-landfill') {
+    if (!landfillSiteOk(w, at)) return
+    w.money -= price
+    w.setCell(at, bare('soft', 0))
     w.ping()
     return
   }
@@ -355,6 +382,7 @@ export function confirmPlace(w: World, at: Coord): void {
     w.act.place.id === 'buy-freezer' ||
     w.act.place.id === 'buy-freezer-large' ||
     w.act.place.id === 'buy-beehive' ||
+    w.act.place.id === 'buy-chicken-coop' ||
     w.act.place.id === 'buy-hangar' ||
     w.act.place.id === 'buy-refuel' ||
     w.act.place.id === 'buy-silo-seed' ||
@@ -394,6 +422,16 @@ export function confirmPlace(w: World, at: Coord): void {
       const made = new Necronomicon({ shape: 'rect', col: at.col, row: at.row, w: NECRO_W, h: NECRO_H })
       occupiedCells(made.base, w.owned).forEach(p => w.setCell(p, made))
       w.necronomicon = made
+      w.act.place = { kind: 'none' }
+      w.ping()
+      return
+    }
+    if (w.act.place.id === 'buy-chicken-coop') {
+      if (!squareSiteOk(w, at) || houseSite(w, at) !== 'ok') return
+      w.money -= price
+      const made = new ChickenCoop({ shape: 'rect', col: at.col, row: at.row, w: 2, h: 2 })
+      occupiedCells(made.base, w.owned).forEach(p => w.setCell(p, made))
+      rebuild(w)
       w.act.place = { kind: 'none' }
       w.ping()
       return
@@ -508,6 +546,8 @@ export function confirmPlace(w: World, at: Coord): void {
     made.kind === 'sprinkler-large' ||
     made.kind === 'delete' ||
     made.kind === 'tile' ||
+    made.kind === 'dig-pond' ||
+    made.kind === 'landfill' ||
     made.kind === 'fence' ||
     made.kind === 'mill' ||
     made.kind === 'jam-machine' ||
@@ -521,6 +561,7 @@ export function confirmPlace(w: World, at: Coord): void {
     made.kind === 'barrel' ||
     made.kind === 'freezer' ||
     made.kind === 'beehive' ||
+    made.kind === 'chicken-coop' ||
     made.kind === 'hangar' ||
     made.kind === 'silo-seed' ||
     made.kind === 'silo-spray' ||

@@ -370,11 +370,11 @@ describe('contracts', () => {
     }
   })
 
-  test('Sugar, beer and flour (`CONTRACT_OFF`) are stall goods but are never demanded by a contract; bread is a contract good. Extract is neither a stall good nor a contract good.', () => {
-    CONTRACT_OFF.forEach(g => {
-      expect(STALL_IDS).toContain(g)
-      expect(contractGoods(CONTRACT_TUNING)).not.toContain(g)
-    })
+  test('Sugar, beer and flour (`CONTRACT_OFF`) are stall goods but are never demanded by a contract; egg is in `CONTRACT_OFF` and is not a stall good; bread is a contract good. Extract is neither a stall good nor a contract good.', () => {
+    CONTRACT_OFF.forEach(g => expect(contractGoods(CONTRACT_TUNING)).not.toContain(g))
+    CONTRACT_OFF.filter(g => g !== 'egg').forEach(g => expect(STALL_IDS).toContain(g))
+    expect(CONTRACT_OFF).toContain('egg')
+    expect(STALL_IDS).not.toContain('egg')
     expect(contractGoods(CONTRACT_TUNING)).toContain('bread')
     expect(contractGoods(CONTRACT_TUNING)).not.toContain('extract')
     expect(STALL_IDS).not.toContain('extract')

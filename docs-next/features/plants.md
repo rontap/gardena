@@ -17,7 +17,7 @@ This page covers annual crops. Trees: [[features/trees]]. Sown grass: [[features
 
 Three fields carry a rule that most crops leave at its neutral value. Each is base-game logic that any crop, in any DLC, can set:
 
-- `waterMidMul` scales the plot's water middle (below). Every crop has 1 except Lavender.
+- `waterMidMul` scales the plot's water middle (below). Each crop sets its own; most are 1. Where a crop's green range sits decides whether the limits a pond gives suit it ([[features/water]]).
 - `fertUseMul` below 0 makes the crop give fertilizer instead of using it (below). Soybean has it.
 - `weedDropPerDay` above 0 lowers the plot's `weedChance` while the crop grows (below). Every crop has 0 except Coffee.
 
@@ -31,7 +31,7 @@ Mining Very hard soil with a pickaxe leaves Infertile soil (`kind: 'infertile'`)
 
 Each plant has a water range and a fertilizer range, each shown as green, orange or red.
 
-Water: the plant's water middle is the plot's `waterMid` × the crop's `waterMidMul` (`Soil.mid`; `SOIL_WATER_MID` × 1 on a plot for every crop but Lavender). `d` is the distance between the plot's water and that middle. Green when `d` ≤ the plant's water tolerance; red when `d` ≥ (middle + tolerance) ÷ 2; orange between. Above the middle the plot counts as too wet (`Soil.drowning`); below, as too dry. The diagram below is for `waterMidMul` 1, with `SOIL_WATER_MID` as the middle.
+Water: the plant's water middle is the plot's `waterMid` × the crop's `waterMidMul` (`Soil.mid`). `d` is the distance between the plot's water and that middle. Green when `d` ≤ the plant's water tolerance; red when `d` ≥ (middle + tolerance) ÷ 2; orange between. When (middle + tolerance) ÷ 2 is not above the tolerance, there is no orange: red begins where green ends. Above the middle the plot counts as too wet (`Soil.drowning`); below, as too dry. The diagram below is for `waterMidMul` 1, with `SOIL_WATER_MID` as the middle.
 
 ```
 water in the plot (tol = the plant's water tolerance, r = (SOIL_WATER_MID + tol) / 2)
@@ -53,7 +53,7 @@ fertilizer in the plot (floor = FERT_PLOT_MAX - the plant's fertilizer tolerance
 
 A range can be wider than the scale; then that colour never shows on that side.
 
-A growing plant uses `waterUsePerSec` litres of water per second and `PLANT_FERT_PER_SEC` × `fertUseMul` fertilizer per second. A ripe plant uses neither.
+A growing plant uses `waterUsePerSec` litres of water per second and `PLANT_FERT_PER_SEC` × `fertUseMul` fertilizer per second. A ripe plant uses neither. A pond within two tiles of a growing plant's plot adds water to the plot ([[features/water]]).
 
 A crop with a negative `fertUseMul` gives fertilizer at that rate instead: `Soil.starve` adds the amount and stops at the plot's `fertMax`. The difficulty and skill multipliers on fertilizer use apply to the given amount as well. The next crop on the plot starts with the fertilizer that was added.
 
@@ -141,7 +141,7 @@ The Harvester trailer also harvests plots ([[features/vehicles]]).
 
 - Hover on a growing or ripe plant: **{Crop} ({Variety})**. With plant details on: **Happiness {n}%**, **Water {stored} of {mid} - {word}**, **Fertilizer {n}% - {word}**. Current water words: happy, thirsty, too wet, wilting, drowning. Current fertilizer words: fertilized, needs fertilizer, starving for fertilizer. [[name-map]] lists the replacements.
 - A neighbour-needing plant without a neighbour: **Needs another Plain {name} nearby.**
-- Inspect bars: growing plot — Growth, Happiness, Water, Fertilizer, and **Weed resistance** when the crop has `weedDropPerDay` above 0; ripe plot and fruit — Quality, Freshness. The Water bar's green segment and the hover's **{mid}** follow the crop's water middle. While a crop adds fertilizer (negative `fertUseMul`, plot below `fertMax`) its Fertilizer bar shows the slow sweep, and while a crop lowers `weedChance` (above `WEED_SPRAYED`) its Weed resistance bar does ([[shell]]).
+- Inspect bars: growing plot — Growth, Happiness, Water, Fertilizer, and **Weed resistance** when the crop has `weedDropPerDay` above 0; ripe plot and fruit — Quality, Freshness. The Water bar's green segment and the hover's **{mid}** follow the crop's water middle. While a pond is adding water to the plot, the Water bar shows the slow sweep, and **Placed next to a Pond, passively getting {n}L of water each day.** follows the bars. While a crop adds fertilizer (negative `fertUseMul`, plot below `fertMax`) its Fertilizer bar shows the slow sweep, and while a crop lowers `weedChance` (above `WEED_SPRAYED`) its Weed resistance bar does ([[shell]]).
 - Command Center, red ranges only: **{crop} is wilting**, **{crop} is drowning**, **{crop} is starving for fertilizer**; **{crop} is losing freshness** below `FRESH_FULL`; **Dead plant**; **Rotten produce**.
 - Prompts: **Plant {name}**, **Water**, **Fertilize**, **Tend**, **Pour extract**, **Harvest**, **Dig up plant**, **Dig out dead plant**.
 - todo-almanac
@@ -180,10 +180,10 @@ Digging with a shovel plays a dig on every stretch of work and a turn of soil at
 | `graft.attach` | a graft of the same crop gives a growing Plain plant, a Plain sapling or a Plain stump its variety and quality; ripe and empty plots, other crops and Named targets are refused; the last graft leaves the hand empty | `plants.test.ts`, `machine.test.ts` |
 | `plants.annual` | the annual crops are `ANNUAL_IDS`; grass is among them but grows as sown grass, never as a plant; olive is a tree; a tree seed on a tilled plot does nothing | `plants.test.ts` |
 | `plants.packs` | crop numbers come from `CROPS`; a seed pack is `pack-{crop}` for every annual but vanilla, and gives Plain seeds; there is no pack for vanilla or any tree | `plants.test.ts` |
-| `plants.fert-give` | a growing crop with a negative `fertUseMul` adds fertilizer at that rate and stops at `fertMax`; other crops use it | `plants.test.ts` |
-| `plants.water-mid` | a crop's water middle is `waterMid` × `waterMidMul`; the range, the drowning test and the bucket target all follow it; only Lavender has `waterMidMul` below 1 | `plants.test.ts` |
-| `plants.weed-drop` | a growing crop lowers its plot's `weedChance` by `weedDropPerDay` a day, not below `WEED_SPRAYED`; other crops leave it | `plants.test.ts` |
-| `plants.bnb-crops` | Lavender's seed pack is sold in the base game after `unlock-lavender`; Soybean's and Coffee's packs are not shown or open, and their contract goods are off, without `DLC_BnB`, though the researches that would open them still run | `plants.test.ts` |
+| `plants.fert-give` | a growing crop with a negative `fertUseMul` adds fertilizer at that rate and stops at `fertMax`; other crops use it | `crop-rules.test.ts` |
+| `plants.water-mid` | a crop's water middle is `waterMid` × `waterMidMul`; the range, the drowning test and the bucket target all follow it, and each crop has its own `waterMidMul` | `crop-rules.test.ts` |
+| `plants.weed-drop` | a growing crop lowers its plot's `weedChance` by `weedDropPerDay` a day, not below `WEED_SPRAYED`; other crops leave it | `crop-rules.test.ts` |
+| `plants.bnb-crops` | Lavender's seed pack is sold in the base game after `unlock-lavender`; Soybean's and Coffee's packs are not shown or open, and their contract goods are off, without `DLC_BnB`, though the researches that would open them still run | `crop-rules.test.ts` |
 | `soil.hardness` | untilled ground carries a hardness from 0 to 1 that matches its ground band; generation writes 1 − `goodness`, clearing a rock or a tree writes 0; shovel time is work seconds × (1 + `DIG_HARD_SPAN` × hardness) | `soil.test.ts` |
 | —              | two plots ripening on the same day roll on different stream values                                                                  | `plants.test.ts` |
 | —              | a picked fruit keeps losing freshness in the hand, house, chest, ground, Quad and Harvester trailer; freezers slow it               | `plants.test.ts` |

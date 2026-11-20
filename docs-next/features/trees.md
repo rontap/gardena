@@ -41,7 +41,7 @@ A tree has one `Soil` of its own for both tiles, `Tree.soil`, made by `makeTreeS
 | | a tree's soil | a plot's soil |
 |---|---|---|
 | water capacity | `TREE_WATER_MAX` | `SOIL_WATER_MAX` |
-| water centre of the range | `TREE_WATER_MID` | `SOIL_WATER_MID` |
+| water centre of the range | `TREE_WATER_MID`, × the species' `waterMidMul` | `SOIL_WATER_MID`, × the crop's `waterMidMul` |
 | fertilizer capacity | `TREE_FERT_MAX` | `FERT_PLOT_MAX` |
 | water at the start | `TREE_WATER_MID` | `SOIL_TILL_WATER` |
 | fertilizer at the start | `goodness(col, row)` × `TREE_FERT_MAX`, at `base` | `goodness(col, row)` |
@@ -49,9 +49,10 @@ A tree has one `Soil` of its own for both tiles, `Tree.soil`, made by `makeTreeS
 The ranges use the same functions as annual crops ([[features/plants]]), with the tree soil's centre and capacity:
 
 ```
-water      green while |water − TREE_WATER_MID| ≤ waterTolerance
-           red from     |water − TREE_WATER_MID| ≥ (TREE_WATER_MID + waterTolerance) ÷ 2
-           above TREE_WATER_MID the red range is too much water, below it too little
+water      middle = TREE_WATER_MID × waterMidMul
+           green while |water − middle| ≤ waterTolerance
+           red from     |water − middle| ≥ (middle + waterTolerance) ÷ 2, past the green range
+           above the middle the red range is too much water, below it too little
 fertilizer green from  TREE_FERT_MAX − fertTolerance
            red up to   (TREE_FERT_MAX − fertTolerance) ÷ 2
 ```
@@ -78,11 +79,12 @@ Filling the soil:
 
 | action | fills to |
 |---|---|
-| **Water** with a bucket, on either tile | `TREE_WATER_MID` + `waterTolerance`, the top of the green range (`pourTarget`) |
+| **Water** with a bucket, on either tile | the middle + `waterTolerance`, the top of the green range (`pourTarget`) |
 | **Fertilize** with a fertilizer or compost bag, on either tile | `TREE_FERT_MAX` |
 | Sprayer trailer passing over the tree | `TREE_FERT_MAX` ([[features/vehicles]]) |
 | sprinkler | the tree counts as one target, and gets the same litres per second as one plot ([[features/water]]) |
 | weather, every big tick | the same litres as a plot: + `RAIN_SOAK_TICK` / `FLOOD_SOAK_TICK`, − `DRY_EVAP_TICK` / `DROUGHT_EVAP_TICK`, within 0 and `TREE_WATER_MAX` ([[features/weather-day]]) |
+| a pond within two tiles of either tile, every big tick | the larger of the two tiles' pond rates, once per tree, up to its fill multiple × `TREE_WATER_MID` ([[features/water]]) |
 
 ### Happiness
 
@@ -242,7 +244,7 @@ With an Extract or Infused Extract bag in hand ([[items/produce/extract]]), **Po
 
 - Hover: **{Name} tree - {detail}** (`treeLine`), where detail is **trunk**, **growing** (sapling), **on-season** or **off-season** (also shown while waiting). The name includes the variety: **{Crop} ({Variety}) tree**. [[name-map]] replaces trunk with Stump and on-season / off-season with in season / out of season.
 - Hover on a Pink Lady or Bing tree without a neighbour: **Needs another Plain {name} tree nearby.**
-- Inspect rows: **Growth** (sapling progress while growing, fruit progress after), **Happiness**, **Fertilizer** (litres of `TREE_FERT_MAX`, with the red, orange and green parts of the range), **Water** (litres of `TREE_WATER_MAX`, with the ranges around `TREE_WATER_MID`).
+- Inspect rows: **Growth** (sapling progress while growing, fruit progress after), **Happiness**, **Fertilizer** (litres of `TREE_FERT_MAX`, with the red, orange and green parts of the range), **Water** (litres of `TREE_WATER_MAX`, with the ranges around `TREE_WATER_MID`; the slow sweep shows while a pond is adding water, and **Placed next to a Pond, passively getting {n}L of water each day.** follows the rows).
 - Prompts: **Plant {Name}**, **Water**, **Fertilize**, **Chop**, **Dig**, **Graft**, **Tend**, **Pour extract**, **Pick up** for fallen fruit.
 - Command Center: **{Crop} is wilting**, **{Crop} is drowning**, **{Crop} is starving for fertilizer** for a tree in a red range, with happiness as the bar and both tiles marked ([[shell]]).
 - Sensors: the variety sensor sees trees that are not stumps; the water and fertilizer sensors read the tree's soil once per tree ([[features/sensors]]).
@@ -280,7 +282,7 @@ Chopping with an axe or chainsaw plays a knock on every stretch of work and a cr
 | `trees.drop` | fallen fruit has the tree's variety, quality 0, freshness 1; digging gives a tree seed of that variety at quality 0 | `plants.test.ts`, `world.test.ts` |
 | `trees.tend` | tending an out-of-season tree adds 0.15 to `chance` once per out-of-season | `plants.test.ts` |
 | `trees.extract` | Extract on a sapling or stump adds `EXTRACT_GROWTH` ÷ `EXTRACT_SECONDS` to `juvenile` per second for the bag's seconds; on an out-of-season tree it adds `EXTRACT_SEASON` to `chance`; no prompt on a waiting or in-season tree; once until a chop, a stump becoming a sapling, or a season end | `extract.test.ts` |
-| `water.pour` | a bucket fills a tree to `TREE_WATER_MID` + `waterTolerance` | `trees.test.ts` |
+| `water.pour` | a bucket fills a tree to its water middle + `waterTolerance` | `trees.test.ts` |
 | `graft.axe` | a chop with `grafting` owned drops `CHOP_GRAFTS` grafts of the tree's variety at quality 0, then the stump follows | `plants.test.ts` |
 | `soil.tree` | both tiles of a tree share one soil, which holds water up to `TREE_WATER_MAX` around `TREE_WATER_MID` and fertilizer up to `TREE_FERT_MAX` | `soil.test.ts` |
 | — | a tree's variety changes by a graft only | `plants.test.ts` |

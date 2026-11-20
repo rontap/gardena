@@ -15,6 +15,7 @@ Game state and game rules. No React or Pixi imports.
 - `tick.ts`, `clock.ts` — the tick, the big tick, the day change.
 - `apply.ts` — applies a player command to the world.
 - `queue.ts` — a seat's job list and the work each job does when the gardener arrives.
+- `walk.ts` — the gardener's walk speed on a tile and the leg walked to a job's tile; the speeds are in `defs/walk.ts`.
 - `prompt.ts` — what a click on a cell would do, and the prompt text.
 - `look.ts` — the name lines for a hovered cell.
 - `plot.ts` — cell kinds.
@@ -28,6 +29,7 @@ Game state and game rules. No React or Pixi imports.
 **Mechanics outside feature folders**
 - `plant.ts`, `soil.ts` — plants, weeds, turf, soil, bands; several tuning constants.
 - `water.ts`, `nets.ts`, `pipe.ts` — sources, pipe networks, sprinklers, valves.
+- `pond.ts` — the tiles a pond waters and the water it adds each big tick; numbers in `defs/pond.ts`.
 - `sensor.ts` — sensors, wires, signal evaluation.
 - `weather.ts` — daily weather and its effects.
 - `loan.ts` — the loan and its payback at the end of the day.
@@ -47,16 +49,17 @@ Game state and game rules. No React or Pixi imports.
 - `feature-contracts/` — contract board, and Market saturation.
 - `feature-burrow/`, `feature-mushroom/`, `feature-enclosure/`, `feature-necronomicon/`.
 - `feature-bees/` — a Beehive's square, its kinds of plants and the spacing between hives.
+- `feature-animals/` — animal buildings and their animals: `animals.ts` (needs, goals, walking, eating, laying, age, placing site, walk-up jobs, buying) and `names.ts` (names and hover lines). The animal itself is `animal.ts`; the building class `AnimalHouse` is in `building.ts`.
 - `feature-save/` — save file shape, write, parse.
 - `feature-sound/` — playback. `sound.ts` runs the cues. `sound.utils.ts` is the only `tone` import. `music/` is one file per song. `machines/` and `vfx/` are the other cues.
 
 ## Tuning — `src/game/defs/`
 
-Numbers and tables: crops, varieties, trees, items, research and SKUs, catalog, shelves, skills, companies, weather, the loan, burrow chances and items, mushroom chances, Beehive and honey numbers (`bees.ts`), Necronomicon pages, tutorial text, the game's rules and feature flags (`rules.ts`). Some constants are defined in the sim file that uses them, mainly `soil.ts`, `water.ts` and `feature-contracts/market.ts`; grep both.
+Numbers and tables: crops, varieties, trees, items, research and SKUs, catalog, shelves, skills, companies, weather, the loan, burrow chances and items, mushroom chances, Beehive and honey numbers (`bees.ts`), animal rows, feed values and egg numbers (`animals.ts`), Necronomicon pages, tutorial text, the game's rules and feature flags (`rules.ts`). Some constants are defined in the sim file that uses them, mainly `soil.ts`, `water.ts` and `feature-contracts/market.ts`; grep both.
 
 ## Screen — `src/game/ui/`
 
-React. One file per panel, named after it: `market.tsx`, `research.tsx`, `family.tsx`, `store.tsx`, `build.tsx`, `feature-almanac/almanac.tsx`, `menu.tsx`, `new-game.tsx`, `settings.tsx`, `recap.tsx`, `necronomicon.tsx`, `station.tsx`, `hangar.tsx`, `vehicle.tsx`, `multiplayer.tsx`, `cheat.tsx`, `feature-contracts/`, `feature-vehicles/`.
+React. One file per panel, named after it: `market.tsx`, `research.tsx`, `family.tsx`, `store.tsx`, `build.tsx`, `feature-almanac/almanac.tsx`, `menu.tsx`, `new-game.tsx`, `settings.tsx`, `recap.tsx`, `necronomicon.tsx`, `station.tsx`, `feature-animals/house.tsx` (an animal building), `hangar.tsx`, `vehicle.tsx`, `multiplayer.tsx`, `cheat.tsx`, `feature-contracts/`, `feature-vehicles/`.
 
 Shared pieces: `hud.tsx` (rails), `notices.ts(x)` (Command Center), `status.tsx` (inspect rows), `callout-hover.tsx`, `objecthud.tsx` (small panels on map objects), `held.tsx` (item faces), `sku-card.tsx`, `frame.tsx` (buttons, bars, chrome, tab styles), `panel.ts` (which panel is open).
 
@@ -64,7 +67,7 @@ Developer pages: `debug-*.tsx`, `atlas-view.tsx`, `techtree.ts`.
 
 ## Map — `src/game/view/`
 
-Pixi. `world-view.ts` draws the world through `layers/` (ground, plots, props, pipes, actors, overlay, VFX). `meadow.ts` paints the ground picture the ground layer draws. `atlas.ts` rasterizes SVG groups; `svgs.ts` serves SVGs to React. `map.tsx` is the canvas component and pointer input; `hit.ts` turns a pointer into a target; `camera.ts`, `cursor.ts`, `motion.ts`, `outline.ts`, `meter.ts` (the working bar on a machine).
+Pixi. `world-view.ts` draws the world through `layers/` (ground, plots, props, pipes, actors, overlay, VFX). `meadow.ts` paints the ground picture the ground layer draws. `chicken-art.ts` puts a chicken's frames together from parts and `chicken-pose.ts` picks the pose; the actor layer draws them. `atlas.ts` rasterizes SVG groups; `svgs.ts` serves SVGs to React. `map.tsx` is the canvas component and pointer input; `hit.ts` turns a pointer into a target; `camera.ts`, `cursor.ts`, `motion.ts`, `outline.ts`, `meter.ts` (the working bar on a machine).
 
 Picture effects stay here: `vfx.ts`, `layers/vfx.ts`. Sound is `sim/feature-sound/`.
 

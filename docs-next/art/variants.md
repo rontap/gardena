@@ -54,6 +54,8 @@ Tilled plots are sprites over the meadow, not part of it. Plots next to each oth
 
 A paved tile beside a pond tile counts as pond in the pond mask, so the water reaches the paving instead of stopping at a mud bank. Along that side of the pond tile a stone wall is drawn (`quay`): a lit top beside the paving, a jointed face, a darker face, then a shadow on the water.
 
+A paved pond tile, a bridge or a pier ([[items/buildings/paving]]), is pond in the mask and its paving is painted over the water; the unpaved pond tiles along its sides draw the stone wall, so the bridge stands between two walls.
+
 ## Padded tiles
 
 `tile-dirt-edge` and `tile-dirt-inset` draw outside their 24-unit box. The atlas pads them by `EDGE_PAD` on every side (a `-4 -4 32 32` viewBox) so the overhang is kept (`view.edge` in `atlas.test.ts`).

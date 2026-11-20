@@ -1,6 +1,6 @@
 # Expansion
 
-Code: `faces` and `expandBody` in `feature-place/place.ts`, `expandPrice`, `expandSlots`, `expandLeft` and `tax` on `World`, `gen.ts` (new land, `isPond`), `noise.ts` (ground quality, `wetness`), chunk helpers in `building.ts`; see [[code-map]].
+Code: `faces` and `expandBody` in `feature-place/place.ts`, `expandPrice`, `expandSlots`, `expandLeft` and `tax` on `World`, `gen.ts` (new land, `isPond`), `noise.ts` (ground quality, `wetness`), chunk helpers in `building.ts`, `pondSiteOk` and `landfillSiteOk` in `prompt.ts`; see [[code-map]].
 Unlocked: `unlock-expand` ([[features/research]]).
 
 ## Purpose
@@ -65,7 +65,16 @@ Unit tests generate land without ponds: `test-setup.ts` sets `GEN.noPond`, which
 
 ### Ponds
 
-A pond tile holds `{ kind: 'pond' }` and stays a pond. Nothing is planted, built or paved on it: a shovel cannot dig it, seeds cannot be sown, and `placeSolidOk`, `isPavingSite` and `isFenceSite` are false for it, so every building, paving and fence piece is refused. Everything else treats it as a plot (`isPlot`): the gardener walks onto it and items can be dropped on it. A pond is not a water source.
+A pond tile holds `{ kind: 'pond' }`. Nothing is planted or built on it: a shovel cannot dig it, seeds cannot be sown, and `placeSolidOk` and `isFenceSite` are false for it, so every building and fence piece is refused. Paving lays on it only in a straight line, a bridge or a pier, and the tile stays a pond under it ([[items/buildings/paving]]). Everything else treats it as a plot (`isPlot`): the gardener walks across it at the `WALK_POND` factor ([[systems/commands]]) and items can be dropped on it. A pond fills buckets and adds water to the growing plots and trees within two tiles of it ([[features/water]]); it has no tank and is not billed.
+
+Two SKUs on the **Flooring** shelf, group Ponds, change ponds after `unlock-expand`. Each is paid per tile, lays one tile per click or a dragged run the way paving does ([[items/buildings/paving]]), and stays selected after placing:
+
+| SKU | name | site | result |
+|---|---|---|---|
+| `buy-dig-pond` | **Dig pond** | an owned untilled tile with bare or grass cover, no paving and no fence (`pondSiteOk`); any ground, Very hard soil included | a pond |
+| `buy-landfill` | **Landfill** | an owned pond tile (`landfillSiteOk`) | soft untilled bare ground, as Demolish leaves under a building |
+
+A dug pond can be a single tile; `POND_MIN` applies to generated land only. Items lying on the tile stay.
 
 ### Land around the farm
 
@@ -77,7 +86,8 @@ Unowned tiles up to `FADE` tiles outside the owned land are drawn faded, from th
 - Command Center: **{n} farm expansion opportunity** / **opportunities** while permits are left; clicking it turns the Expansion lens on, and does not open the Lens dock.
 - End-of-day summary: the land tax line.
 - The **Land quality** view (after `unlock-expand`) colours ground by goodness ([[shell]]).
-- Hovering a pond: **Pond**. With a shovel, a pickaxe or seeds in hand: **Cannot dig a Pond**. Placing a building, paving or a fence on it: **Cannot place on a Pond**.
+- Hovering a pond: **Pond**, or the paving's name on a bridge tile. With a shovel, a pickaxe or seeds in hand: **Cannot dig a Pond**. Placing a building or a fence on it: **Cannot place on a Pond**. Paving off a straight line: **Paving over a Pond must run in a straight line**.
+- **Dig pond**: hover **Dig pond** on a valid tile; **Ponds need untilled ground** on a tile that is not untilled; **Cannot place here** on untilled ground with a burrow, a mushroom, paving or a fence. **Landfill**: hover **Fill pond** on a pond; **Only a Pond can be filled** elsewhere. Build cards use `item-dig-pond.svg` and `item-landfill.svg`, which also mark the tiles of a dragged run.
 
 ## Guest
 
@@ -95,7 +105,8 @@ Saved: `owned`, `purchases`, `prizeSlots`, and every tile of every owned chunk. 
 | `expansion.refuse` | no purchase before `unlock-expand`, without the money, for an owned chunk or a chunk that shares no side | `world.test.ts` |
 | `mp.guest` | a guest's `expand` is dropped | `mp.test.ts` |
 | `pond.gen` | ponds are groups of at least `POND_MIN` tiles on soft ground, at least `CLEAR` from the door; generated land holds a pond exactly where `isPond` says | `pond.test.ts` |
-| `pond.block` | a pond refuses digging, sowing, buildings, paving and fences with the pond prompts, and is saved | `pond.test.ts` |
+| `pond.block` | a pond refuses digging, sowing, buildings and fences with the pond prompts, takes paving only as `pond.bridge` allows ([[items/buildings/paving]]), and is saved | `pond.test.ts` |
+| `pond.tools` | Dig pond turns untilled ground with no paving into a pond and refuses other ground; Landfill turns a pond into soft untilled bare ground; each takes its SKU price | `pond.test.ts` |
 
 ## When you change this
 

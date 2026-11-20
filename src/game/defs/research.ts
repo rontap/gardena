@@ -22,6 +22,7 @@ import {
     WAREHOUSE_PRICE,
 } from './items.ts'
 import {NECRO_COST, NECRO_PRICE, NECRO_SECONDS} from './necronomicon.ts'
+import {COOP_PRICE} from './animals.ts'
 import type {ResearchId, SkuId} from '../sim/ids.ts'
 import type {FeatureFlag} from './rules.ts'
 
@@ -455,10 +456,12 @@ export const SKUS: { readonly [K in SkuId]: Sku } = {
     'buy-valve': {id: 'buy-valve', price: 5, tab: 'automation', unlock: 'unlock-auto-irrigation', show: 'unlock-auto-irrigation', need: []},
     'buy-tap': {id: 'buy-tap', price: 10, tab: 'automation', unlock: 'unlock-irrigation', show: 'start', need: []},
     'buy-tile-cobble': {id: 'buy-tile-cobble', price: 4, tab: 'building', unlock: 'unlock-landscaping', show: 'start', need: []},
-    'buy-tile-asphalt': {id: 'buy-tile-asphalt', price: 3, tab: 'building', unlock: 'unlock-landscaping', show: 'start', need: []},
-    'buy-tile-brick': {id: 'buy-tile-brick', price: 6, tab: 'building', unlock: 'unlock-landscaping', show: 'start', need: []},
+    'buy-tile-asphalt': {id: 'buy-tile-asphalt', price: 3, tab: 'building', unlock: 'unlock-vehicles', show: 'start', need: []},
+    'buy-tile-brick': {id: 'buy-tile-brick', price: 6, tab: 'building', unlock: 'unlock-expand', show: 'start', need: []},
     'buy-tile-paved': {id: 'buy-tile-paved', price: 5, tab: 'building', unlock: 'unlock-landscaping', show: 'start', need: []},
     'buy-tile-rustic': {id: 'buy-tile-rustic', price: 5, tab: 'building', unlock: 'unlock-landscaping', show: 'start', need: []},
+    'buy-dig-pond': {id: 'buy-dig-pond', price: 30, tab: 'building', unlock: 'unlock-expand', show: 'start', need: []},
+    'buy-landfill': {id: 'buy-landfill', price: 60, tab: 'building', unlock: 'unlock-expand', show: 'start', need: []},
     'buy-fence': {id: 'buy-fence', price: 2, tab: 'building', unlock: 'unlock-landscaping', show: 'start', need: []},
     'pack-grass': {id: 'pack-grass', price: 1, tab: 'seeds', unlock: 'unlock-landscaping', show: 'start', need: []},
     'buy-mill': {id: 'buy-mill', price: 45, tab: 'automation', unlock: 'unlock-grinder', show: 'start', need: []},
@@ -480,6 +483,7 @@ export const SKUS: { readonly [K in SkuId]: Sku } = {
     'buy-freezer': {id: 'buy-freezer', price: 28, tab: 'automation', unlock: 'unlock-preservatives', show: 'unlock-grinder', need: []},
     'buy-freezer-large': {id: 'buy-freezer-large', price: 0, tab: 'automation', unlock: 'start', show: 'start', need: 'prize'},
     'buy-beehive': {id: 'buy-beehive', price: 0, tab: 'automation', unlock: 'start', show: 'start', need: 'prize'},
+    'buy-chicken-coop': {id: 'buy-chicken-coop', price: COOP_PRICE, tab: 'automation', unlock: 'start', show: 'start', need: [], flag: 'DLC_BnB'},
     'buy-sugar': {id: 'buy-sugar', price: 16, tab: 'utility', unlock: 'unlock-preservatives', show: 'unlock-grinder', need: []},
     'buy-hangar': {id: 'buy-hangar', price: 80, tab: 'automation', unlock: 'unlock-vehicles', show: 'unlock-irrigation', need: []},
     'buy-refuel': {id: 'buy-refuel', price: 25, tab: 'automation', unlock: 'unlock-dispatch', show: 'unlock-dispatch', need: []},

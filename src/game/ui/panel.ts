@@ -18,6 +18,7 @@ export type Panel =
   | { kind: 'additives'; at: Coord }
   | { kind: 'hangar'; at: Coord }
   | { kind: 'station'; at: Coord }
+  | { kind: 'coop'; at: Coord }
   | { kind: 'necronomicon'; at: Coord }
   | { kind: 'vehicle'; id: VehicleId }
   | { kind: 'menu' }
@@ -33,6 +34,7 @@ export function cued(kind: PanelKind): boolean {
     kind === 'additives' ||
     kind === 'hangar' ||
     kind === 'station' ||
+    kind === 'coop' ||
     kind === 'necronomicon' ||
     kind === 'vehicle'
   )

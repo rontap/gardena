@@ -463,6 +463,24 @@ export function catalogEntries(pace: number): CatalogEntry[] {
       blurb: m.catalog_beehive(),
     },
     {
+      id: 'chicken-coop',
+      title: m.names_building_chicken_coop(),
+      icon: { kind: 'chicken-coop' },
+      blurb: m.catalog_chicken_coop(),
+    },
+    {
+      id: 'egg',
+      title: m.names_item_egg(),
+      icon: { kind: 'egg', count: 1, freshness: 1 },
+      blurb: m.catalog_egg(),
+    },
+    {
+      id: 'bones',
+      title: m.names_item_bones(),
+      icon: { kind: 'bones', count: 1 },
+      blurb: m.catalog_bones(),
+    },
+    {
       id: 'freezer',
       title: m.names_building_freezer(),
       icon: { kind: 'freezer', slots: FREEZER_SLOTS },

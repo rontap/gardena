@@ -5,6 +5,7 @@ import {EXPERT_QUALITY} from './varieties.ts'
 import {HAPPY_MAX} from './crops.ts'
 import {mushroomChance} from './mushroom.ts'
 import {burrowDayChance} from './burrow.ts'
+import {BOOTS_STEP} from './walk.ts'
 
 export const TEND_WORK = 0.7
 
@@ -85,7 +86,7 @@ export type SkillGate =
     | { kind: 'research'; id: ResearchId }
 
 export type SkillEffect =
-    | { kind: 'walk'; mul: 1.05 }
+    | { kind: 'walk' }
     | { kind: 'bulk-up' }
     | { kind: 'driving-classes' }
     | { kind: 'machine'; mul: 1.05 }
@@ -140,7 +141,7 @@ function expert(id: ExpertId, name: string): SkillDef {
     return row(id, name, expertBlurb(id), 1, 'seed-bank', {kind: 'expert'}, {kind: 'research', id: 'unlock-advanced-plants'})
 }
 
-const WALK_PCT = 5
+const WALK_PCT = Math.round(BOOTS_STEP * 100)
 const DRIVE_PCT = 5
 const MACHINE_PCT = 5
 const SALE_PCT = 2
@@ -149,7 +150,7 @@ const INDUSTRIAL_PCT = 3
 const JAM_PCT = Math.round(JAM_ROT * 100)
 
 export const SKILLS: { readonly [K in SkillId]: SkillDef } = {
-    boots: row('boots', m.skills_boots_name(), m.skills_boots_blurb({pct: WALK_PCT}), 3, null, {kind: 'walk', mul: 1.05}),
+    boots: row('boots', m.skills_boots_name(), m.skills_boots_blurb({pct: WALK_PCT}), 3, null, {kind: 'walk'}),
     tending: row('tending', m.skills_tending_name(), m.skills_tending_blurb(), 1, 'boots', {kind: 'tend'}),
     'seed-bank': row(
         'seed-bank',

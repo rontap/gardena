@@ -51,7 +51,7 @@ function liveSeat(
     workLeft: 0,
     workTotal: 0,
     filling: false,
-    legStart: { x: actor.x, y: actor.y },
+    way: { kind: 'none' },
   }
 }
 

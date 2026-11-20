@@ -6,22 +6,24 @@
 | unit | count |
 | stack limit | `STACK_MAX` (+ `bulk-up`) |
 | made by | a hen ([[features/chickens]]) |
-| sold at | Market |
+| sold at | not sold |
 
 An egg a hen lays on the ground of her pen, in a game with the `DLC_BnB` flag. The player takes it with **Pick up**.
 
 ## Variants
 
-None.
+None. Every egg is white.
 
 ## Properties
 
-Freshness: 1 when laid, falling by 1 ÷ `EGG_ROT_SECONDS` a second wherever the egg is, slowed in a Freezer by `FREEZER_ROT_MUL`; at 0 it becomes Rotten produce ([[systems/tick]]). No quality, no variety. Stacks merge as fruit stacks do ([[features/inventory]]).
+Freshness: 1 when laid, falling by 1 ÷ `EGG_ROT_SECONDS` a second wherever the egg is, × `FREEZER_ROT_MUL` in a Freezer; at 0 the stack becomes Rotten produce of class `fruit` (`tickFreshness`, [[systems/tick]]). No quality, no variety.
+
+A vehicle route picks it as the produce good `egg`, with the `DLC_BnB` flag only ([[features/vehicles]]).
 
 ## Selling
 
-Market good `egg`: `EGG_SALE` an egg, × the `saleswoman` skill, and less below `FRESH_FULL` freshness as fruit is; then the price drop applies ([[features/market]]).
+`egg` is a `StallGoodId` with a price `EGG_SALE` (`unitOf`) and is in `CONTRACT_OFF`, so no contract asks for it. It is not in `STALL_IDS` and has no drop-off branch in `consignItem`, so the Market takes no eggs ([[features/market]]).
 
-## Affected by
+## Art
 
-- `saleswoman` skill.
+`items/item-egg.svg`, made by `egg` in `scripts/art/designs.py`: one white egg, 12 × 15 units, in `house` with `slab` shading on the lower right.

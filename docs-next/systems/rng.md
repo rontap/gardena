@@ -37,7 +37,7 @@ Every random outcome in the simulation comes from the game's seed, so the same s
 |---|---|---|---|
 | `gen` | spatial | rock (0), rock shape (1), ground quality boost (2), turf look (3), ground noise lattice (4; octaves 0 to 2 are ground quality, 3 and 4 are pond `wetness`), Market crate position (5) | the number in brackets, then octave and lattice position, or tile position, or good index |
 | `weed` | spatial | weed sprouts; weed look | col, row, big tick; + 1 for the look |
-| `grass` | spatial | whether wild grass appears this big tick; which tile (up to 24 tries); the look of grass left by a weed | big tick; big tick, try, 0; col, row, day |
+| `grass` | spatial | whether wild grass appears this big tick; which tile (up to 24 tries); at the farm's grass limit, which pen tile; the look of new grass and of grass left by a weed | big tick; big tick, try, 0; big tick, `PEN_GRASS_SALT`, 1; col, row, big tick; col, row, day |
 | `tree` | spatial | a tree's season on or off | tree origin col, row, day |
 | `fruit` | sequence | the tile a tree's dropped fruit lands on | one `next()` per fruit actually dropped |
 | `variety` | spatial | the variety roll when a plant ripens | col, row, day, quality × 10000 |
@@ -48,6 +48,7 @@ Every random outcome in the simulation comes from the game's seed, so the same s
 | `market-demand` | spatial | the two goods whose demand moves today | day, 0 or 1 |
 | `weather` | spatial | the weather table, from a new `Rng(seed)` | day, 0 or 1 |
 | `meadow` | spatial | one seed per layer of the meadow picture; the layer hashes art-unit positions with it in `meadow.ts` ([[art/variants]]) | the layer number |
+| `animals` | spatial | every choice an animal makes: spots, standing animations and their lengths, sides; a bought animal's name ([[features/animals]]) | building col, row, the animal's place in the list, day, clock in ms, salt; for a name col, row, day, clock in ms, animal count, 7 |
 
 A draw that is attempted and fails consumes nothing: a fruit drop with no free tile does not call `fruit.next()`.
 

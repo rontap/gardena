@@ -44,6 +44,7 @@ import { Act } from '../log.ts'
 import { lookText } from '../look.ts'
 import { dest } from '../queue.ts'
 import { DT_MAX, World } from '../world.ts'
+import { WALK } from '../actor.ts'
 import { HAPPY_START } from '../../defs/crops.ts'
 import { ADDITIVE_BASE, PAD, Refuel, SILO_BASE, Tree, WAREHOUSE_BASE, warehousePads } from '../building.ts'
 import { boomHits, dropoffPad, emptyVehicleSlots, hangarPad, hitchP, kindVMax, makeQuad, padCenter, seekSpeed, siloPad, stopXY, surfaceMul, takeupPad, trailerRear, trailerUsed, transferRefuel, transferUnload, type PadCell } from './vehicle.ts'
@@ -202,7 +203,7 @@ describe('vehicles I', () => {
     w.tick(DT_MAX)
     if (w.vehicles[0].pose.kind !== 'field') throw new Error('field')
     expect(w.vehicles[0].pose.x).toBe(0.1)
-    expect(w.walkSpeed()).toBe(6)
+    expect(WALK).toBe(6)
   })
 
   test('Empty fuel cap `QUAD_EMPTY_MUL × vMax × surfaceMul` (`vMax` already includes driving-classes). No auto-dismount. Can still `Act.embark`. Burn `dt / QUAD_FUEL_SECONDS × (1 − 0.05 × driving-classes tier)` while driver and (`throttle ≠ 0` || `steer ≠ 0`). `QUAD_VMAX` 8. `QUAD_R` 3. Tractor `TRACTOR_VMAX = QUAD_VMAX × 0.67`, `TRACTOR_ACCEL = QUAD_ACCEL × 0.5`, `TRACTOR_R` 3, `TRACTOR_YAW = TRACTOR_VMAX / TRACTOR_R`.', () => {

@@ -21,6 +21,7 @@ PAL = {
     'p': '#6b1f8c',  # grape
     'b': '#d4788c',  # blush
     'h': '#cfc6b0',  # house
+    's': '#b7ae99',  # slab
     'R': '#8b3a2a',  # roof
     'w': '#3d7ea6',  # water
 }

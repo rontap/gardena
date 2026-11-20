@@ -83,6 +83,8 @@ The variety groups follow [[art/variants]]. A file carries exactly the groups th
 | sensors and logic | industrial and sunk into the ground: dark body, bright identifier, steel port nubs; an output nub is `fruit-red` when off and `water` when on |
 | crops and trees | `leaf` / `grass` / `grass-dark` plants; the variety shows in the fruit only, never in a leaf tint ([[art/variants]]) |
 | gardener | `actor.svg`, one pose, straw hat, `roof` shirt, `water` overalls; the `hat` group is tinted per player (`HAT` in `atlas.ts`): seat 0 straw gold, seats 1 to 3 pink, cyan and violet, off the palette on purpose so players tell each other apart on grass |
+| animals | not SVG: drawn in code on the same 24-unit tile grid (`view/chicken-art.ts`), with 1-unit lines and features like the gardener, so the 4-unit rule above does not apply to them; five drawn views mirrored to eight bearings ([[features/chickens]]) |
+| animal buildings | cottage wood: `dirt` planks, `dirt-dark` shingles and posts, no glass; no part taken from another building (`prop-chicken-coop`) |
 | company marks | `0 0 24 24` pixel marks in two or three palette tokens |
 | HUD glyphs | weather and phase glyphs `0 0 16 16`, readable at 20 px on `house` |
 | browser icon | `public/favicon.svg`, `0 0 16 16`: a tomato in `fruit-red` with an `ink` outline, `roof` shade on the lower right, a `house` glint, and a `leaf` and `grass-dark` calyx and stem. `apple-touch-icon.png` (180 px, on `house`) and `icon-512.png` (512 px, transparent) are its rects drawn at 10 and 30 px per unit; redraw them when the SVG changes |

@@ -620,6 +620,7 @@ export const PAD_SKUS: readonly SkuId[] = [
   'buy-silo-spray',
   'buy-silo-produce',
   'buy-warehouse',
+  'buy-chicken-coop',
 ]
 
 export const HANGAR_PAD_SKUS: readonly SkuId[] = ['buy-hangar']

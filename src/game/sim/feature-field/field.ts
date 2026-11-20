@@ -8,7 +8,7 @@ import { DAY_SECONDS } from '../clock.ts'
 import { onCell } from '../drop.ts'
 import { statsOf } from '../modifiers.ts'
 import { GRASS_VARIANTS, WEED_VARIANTS, Weed, type GrassVariant, type WeedVariant } from '../plant.ts'
-import { isPlot, recovers } from '../plot.ts'
+import { isPlot, recovers, type Cell } from '../plot.ts'
 import {
   fertBand,
   GRASS_CHANCE,
@@ -315,10 +315,22 @@ export function outbreak(w: World, at: Coord): void {
 export function sproutGrass(w: World): boolean {
   const mul = weedMul(w.weather(w.clock.day))
   if (mul === 0) return false
-  if (grassCount(w) >= CHUNK * w.owned.length) return false
   const grass = w.rng.stream('grass')
   const ownedCellCount = w.owned.length * CHUNK * CHUNK
   if (!(Math.min(1, ramped(GRASS_CHANCE, w.bigTicks, GRASS_RAMP_START) * ownedCellCount) * mul > grass.at(w.bigTicks))) return false
+  if (grassCount(w) >= CHUNK * w.owned.length) {
+    const spots = [...w.enclosures.values()]
+      .filter(e => e.house !== 'none')
+      .flatMap(e => e.interior)
+      .flatMap(at => {
+        const c = grassSpot(w, at)
+        return c === undefined ? [] : [{ at, c }]
+      })
+    if (spots.length === 0) return false
+    const spot = spots[Math.floor(grass.at(w.bigTicks, PEN_GRASS_SALT, 1) * spots.length)]
+    growGrass(w, spot.at, spot.c)
+    return true
+  }
   const per = CHUNK * CHUNK
   for (let i = 0; i < 24; i++) {
     const u = grass.at(w.bigTicks, i, 0)
@@ -327,16 +339,26 @@ export function sproutGrass(w: World): boolean {
     const id = w.owned[Math.floor(index / per)]
     const localIx = index % per
     const { col0, row0 } = chunkRect(id)
-    const col = col0 + (localIx % CHUNK)
-    const row = row0 + Math.floor(localIx / CHUNK)
-    const at = { col, row }
-    const c = w.cell(at)
-    if (c.kind !== 'untilled' || c.ground === 'very-hard' || c.cover.kind !== 'bare') continue
-    if (w.pavingAt(at) !== 'none') continue
-    if (onCell(w.drops, at).length > 0) continue
-    const variant = Math.floor(grass.at(col, row, w.bigTicks) * GRASS_VARIANTS) as GrassVariant
-    w.setCell(at, { kind: 'untilled', ground: c.ground, hardness: c.hardness, cover: { kind: 'grass', variant } })
+    const at = { col: col0 + (localIx % CHUNK), row: row0 + Math.floor(localIx / CHUNK) }
+    const c = grassSpot(w, at)
+    if (c === undefined) continue
+    growGrass(w, at, c)
     return true
   }
   return false
+}
+
+const PEN_GRASS_SALT = 1000
+
+type Untilled = Extract<Cell, { kind: 'untilled' }>
+
+function grassSpot(w: World, at: Coord): Untilled | undefined {
+  const c = w.cell(at)
+  const open = c.kind === 'untilled' && c.ground !== 'very-hard' && c.cover.kind === 'bare'
+  return open && w.pavingAt(at) === 'none' && onCell(w.drops, at).length === 0 ? c : undefined
+}
+
+function growGrass(w: World, at: Coord, c: Untilled): void {
+  const variant = Math.floor(w.rng.stream('grass').at(at.col, at.row, w.bigTicks) * GRASS_VARIANTS) as GrassVariant
+  w.setCell(at, { kind: 'untilled', ground: c.ground, hardness: c.hardness, cover: { kind: 'grass', variant } })
 }

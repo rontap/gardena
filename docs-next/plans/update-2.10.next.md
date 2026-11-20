@@ -204,10 +204,10 @@ New, one per rule, in the file that owns the mechanic:
 |---|---|---|
 | `rules.new` | `new World(seed, sink, rules)` keeps `rules`; without them Normal/Normal | `world.test.ts` |
 | `rules.saved` | `rules` load back as dumped | `save.test.ts` |
-| `rules.fert` | a growing plant and a tree use `plantFertPerSec × fertUseMul` a second per level | `plants.test.ts` |
-| `rules.rot` | freshness falls at 1 ÷ (`rotSeconds × rotMul`) on the plant and in a hand | `plants.test.ts` |
+| `rules.fert` | a growing plant and a tree use `plantFertPerSec × fertUseMul` a second per level | `crop-rules.test.ts` |
+| `rules.rot` | freshness falls at 1 ÷ (`rotSeconds × rotMul`) on the plant and in a hand | `crop-rules.test.ts` |
 | `rules.fresh` | `freshMul` is 1 at `freshFull` and above, proportional below | `world.test.ts` |
-| `rules.happy` | a crop in the red loses happiness by `dt` ÷ that level's clock; a tree uses half; one green range adds `dt` ÷ `happy.gain` for a crop and for a tree | `plants.test.ts` |
+| `rules.happy` | a crop in the red loses happiness by `dt` ÷ that level's clock; a tree uses half; one green range adds `dt` ÷ `happy.gain` for a crop and for a tree | `crop-rules.test.ts` |
 | `rules.penalty` | an offer's `penalty` is `round(penaltyRate × clean)` | `market.test.ts` |
 | `rules.rep` | a miss and a cancel take `repLost[stars]`; a day with no contract accepted takes `repIdle` | `market.test.ts` |
 | `rules.cancel` | the fee is `cancelMin × clean` at acceptance and the miss penalty at the deadline | `market.test.ts` |

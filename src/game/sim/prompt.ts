@@ -82,6 +82,8 @@ import { openClaim } from './feature-necronomicon/necronomicon.ts'
 import { fillable } from './nets.ts'
 import { canExtract, plotPick, seedPair } from './feature-field/field.helpers.ts'
 import { hiveLook, hiveRoom } from './feature-bees/bees.ts'
+import { houseJob, houseSite } from './feature-animals/animals.ts'
+import { ANIMAL_NAME } from './feature-animals/names.ts'
 import type { Intent, TaskName, World } from './world.ts'
 
 export const NOT_OWNED = m.prompt_not_owned()
@@ -225,6 +227,8 @@ export function taskName(w: World, i: Intent): TaskName {
       return m.names_building_refuel()
     case 'station':
       return m.names_building_station()
+    case 'coop':
+      return m.names_building_chicken_coop()
     case 'barrel':
       return m.names_building_barrel()
     case 'jam':
@@ -426,6 +430,7 @@ const DELETE_NAME: { readonly [K in string]?: () => string } = {
   jam: m.names_building_jam,
   freezer: m.names_building_freezer,
   beehive: m.names_building_beehive,
+  'chicken-coop': m.names_building_chicken_coop,
   hangar: m.names_building_hangar,
   warehouse: m.names_building_warehouse,
   dispatch: m.names_sensor_dispatch,
@@ -477,6 +482,9 @@ export function deleteBuildingPrompt(w: World, at: Coord): Prompt {
   }
   if (cell.kind === 'warehouse' && cell === w.warehouse) {
     return { kind: 'blocked', text: m.prompt_cannot_demolish() }
+  }
+  if (cell.kind === 'chicken-coop' && cell.animals.length > 0) {
+    return { kind: 'blocked', text: m.prompt_cannot_demolish_holds({ animals: ANIMAL_NAME[cell.animal].many() }) }
   }
   const nameFn = DELETE_NAME[cell.kind]
   if (nameFn === undefined) {
@@ -600,8 +608,21 @@ export function readPrompt(w: World, at: Coord): Prompt {
       if (site.kind === 'untilled' && site.ground === 'very-hard') {
         return { kind: 'blocked', text: m.prompt_paving_very_hard() }
       }
-      if (!isPavingSite(site)) return cannotPlace(w, at)
+      if (!pavingSiteOk(w, at, [])) {
+        return site.kind === 'pond' ? { kind: 'blocked', text: m.prompt_bridge_straight() } : cannotPlace(w, at)
+      }
       return { kind: 'place', text: m.prompt_place({ name: placeLabel(w.act.place.id) }) }
+    }
+    if (w.act.place.id === 'buy-dig-pond') {
+      if (!inWorld(at, w.owned)) return { kind: 'blocked', text: NOT_OWNED }
+      if (w.cell(at).kind !== 'untilled') return { kind: 'blocked', text: m.prompt_ponds_need_untilled() }
+      if (!pondSiteOk(w, at)) return { kind: 'blocked', text: m.prompt_cannot_place() }
+      return { kind: 'place', text: m.prompt_dig_pond() }
+    }
+    if (w.act.place.id === 'buy-landfill') {
+      if (!inWorld(at, w.owned)) return { kind: 'blocked', text: NOT_OWNED }
+      if (!landfillSiteOk(w, at)) return { kind: 'blocked', text: m.prompt_landfill_need_pond() }
+      return { kind: 'place', text: m.prompt_fill_pond() }
     }
     if (w.act.place.id === 'buy-fence') {
       if (!inWorld(at, w.owned)) return { kind: 'blocked', text: NOT_OWNED }
@@ -637,6 +658,15 @@ export function readPrompt(w: World, at: Coord): Prompt {
     if (w.act.place.id === 'buy-beehive') {
       if (!placeSolidOk(w, at)) return cannotPlace(w, at)
       if (!hiveRoom(w, at)) return { kind: 'blocked', text: m.prompt_hive_too_close() }
+      return { kind: 'place', text: m.prompt_place({ name: placeLabel(w.act.place.id) }) }
+    }
+    if (w.act.place.id === 'buy-chicken-coop') {
+      if (!squareSiteOk(w, at)) return cannotPlace(w, at)
+      const site = houseSite(w, at)
+      const name = m.names_building_chicken_coop()
+      if (site === 'fence') return { kind: 'blocked', text: m.prompt_house_fence({ name }) }
+      if (site === 'taken') return { kind: 'blocked', text: m.prompt_house_taken({ name }) }
+      if (site === 'door') return { kind: 'blocked', text: m.prompt_house_door({ name }) }
       return { kind: 'place', text: m.prompt_place({ name: placeLabel(w.act.place.id) }) }
     }
     if (
@@ -775,6 +805,12 @@ export function readPrompt(w: World, at: Coord): Prompt {
     return { kind: 'blocked', text: m.names_building_weather_station() }
   }
   if (cell.kind === 'beehive') return { kind: 'blocked', text: hiveLook(w, at) }
+  if (cell.kind === 'chicken-coop') {
+    const job = houseJob(w, cell)
+    if (job === 'feed') return intent(m.prompt_feed(), { act: 'coop', at })
+    if (job === 'water') return intent(m.prompt_fill_water(), { act: 'coop', at })
+    return intent(m.names_building_chicken_coop(), { act: 'coop', at })
+  }
   if (cell.kind === 'barrel') {
     const look = barrelLook(cell, w.act.hand, w.hasSkill('expert-brewer'), w.flags)
     if (barrelCollectOk(cell, w.act.hand) && cell.crop !== 'none') {
@@ -842,6 +878,9 @@ export function readPrompt(w: World, at: Coord): Prompt {
       return { kind: 'place', text: m.prompt_tune({ name: m.names_sensor_dispatch() }) }
     }
     return { kind: 'blocked', text: sensorName(cell.kind) }
+  }
+  if (cell.kind === 'pond' && w.pavingAt(at) === 'none' && w.act.hand.kind === 'hold' && w.act.hand.item.kind === 'container') {
+    return intent(m.prompt_fill(), { act: 'fill', at })
   }
   if (cell.kind === 'pump' || cell.kind === 'tap' || cell.kind === 'well') {
     if (!fillable(w, at)) return { kind: 'blocked', text: m.prompt_no_water_grid({ name: fillSourceName(cell) }) }
@@ -961,6 +1000,41 @@ export function placeSolidOk(w: World, at: Coord): boolean {
   const c = w.cell(at)
   if (c.kind === 'untilled') return openCover(c)
   return c.kind === 'empty'
+}
+
+export function pondSiteOk(w: World, at: Coord): boolean {
+  if (!inWorld(at, w.owned)) return false
+  const c = w.cell(at)
+  return c.kind === 'untilled' && openCover(c) && w.pavingAt(at) === 'none' && !w.hasFence(at)
+}
+
+export function landfillSiteOk(w: World, at: Coord): boolean {
+  return inWorld(at, w.owned) && w.cell(at).kind === 'pond'
+}
+
+const SIDES: readonly Coord[] = [
+  { col: 1, row: 0 },
+  { col: -1, row: 0 },
+  { col: 0, row: 1 },
+  { col: 0, row: -1 },
+]
+
+export function pavingSiteOk(w: World, at: Coord, run: readonly Coord[]): boolean {
+  const c = w.cell(at)
+  return c.kind === 'pond' ? bridgeStraight(w, at, run) : isPavingSite(c)
+}
+
+function bridgeStraight(w: World, at: Coord, run: readonly Coord[]): boolean {
+  const same = (a: Coord, b: Coord): boolean => a.col === b.col && a.row === b.row
+  const near = (p: Coord): Coord[] => SIDES.map(s => ({ col: p.col + s.col, row: p.row + s.row }))
+  const deck = (p: Coord): boolean =>
+    same(p, at) ||
+    (inWorld(p, w.owned) && w.cell(p).kind === 'pond' && (w.pavingAt(p) !== 'none' || run.some(r => same(r, p))))
+  const straight = (p: Coord): boolean => {
+    const [east, west, south, north] = near(p).map(deck)
+    return !((east || west) && (south || north))
+  }
+  return [at, ...near(at).filter(deck)].every(straight)
 }
 
 export function hangarSiteOk(w: World, at: Coord): boolean {

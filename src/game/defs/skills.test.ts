@@ -16,7 +16,7 @@ describe('skills i18n', () => {
       const stem = id.replaceAll('-', '_')
       expect(SKILLS[id].name, id).toBe(bag[`skills_${stem}_name`]())
     }
-    expect(SKILLS.boots.blurb).toBe(m.skills_boots_blurb({ pct: 5 }))
+    expect(SKILLS.boots.blurb).toBe(m.skills_boots_blurb({ pct: 10 }))
     expect(SKILLS['bulk-up'].blurb).toBe(
       m.skills_bulk_up_blurb({ step: BULK_UP_STEP, crafted: BULK_UP_CRAFTED_STEP }),
     )
@@ -39,7 +39,7 @@ describe('skills i18n', () => {
   })
 
   test('Numbers from `src/game/defs/`. Copy never embeds digits.', () => {
-    expect(skillBlurb('boots', 3)).toBe(m.skills_boots_skillblurb({ pct: 5 * 3 }))
+    expect(skillBlurb('boots', 3)).toBe(m.skills_boots_skillblurb({ pct: 10 * 3 }))
     expect(skillBlurb('bulk-up', 2)).toBe(
       m.skills_bulk_up_skillblurb({
         stack: STACK_MAX + BULK_UP_STEP * 2,

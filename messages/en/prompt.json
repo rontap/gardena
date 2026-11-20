@@ -46,6 +46,11 @@
   "prompt_paving_very_hard": "Cannot place on Very hard soil",
   "prompt_pond_place": "Cannot place on a Pond",
   "prompt_pond_dig": "Cannot dig a Pond",
+  "prompt_dig_pond": "Dig pond",
+  "prompt_fill_pond": "Fill pond",
+  "prompt_ponds_need_untilled": "Ponds need untilled ground",
+  "prompt_landfill_need_pond": "Only a Pond can be filled",
+  "prompt_bridge_straight": "Paving over a Pond must run in a straight line",
   "prompt_tile_run": "{n} {name} · {cost}",
   "prompt_named_empty": "{name} empty",
   "prompt_place": "Place {name}",
@@ -193,5 +198,12 @@
   "prompt_necronomicon_read": "Read the Necronomicon",
   "prompt_necronomicon_shut": "No open page wants what you are carrying.",
   "prompt_cannot_demolish_necronomicon": "The Necronomicon stays where you put it.",
-  "prompt_necronomicon_full": "Every open page already has what it asked for."
+  "prompt_necronomicon_full": "Every open page already has what it asked for.",
+  "prompt_feed": "Feed",
+  "prompt_fill_water": "Fill water",
+  "prompt_house_fence": "A {name} needs a closed fence around it",
+  "prompt_house_taken": "This fenced area already has a {name}",
+  "prompt_house_door": "The {name} needs open ground in front of its door",
+  "prompt_cannot_demolish_holds": "Cannot demolish here (holds {animals})",
+  "prompt_house_waiting": "open fence, close it to let the {animals} out"
 }

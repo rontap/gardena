@@ -37,8 +37,8 @@
   "hud_shelf_storage_line": "Boxes for what you picked, and the field silos that load trailers.",
   "hud_shelf_logic": "Sensors",
   "hud_shelf_logic_line": "Signal, gates, readers.",
-  "hud_shelf_land": "Decorative",
-  "hud_shelf_land_line": "Paving.",
+  "hud_shelf_land": "Flooring",
+  "hud_shelf_land_line": "Paving and ponds.",
   "hud_build": "Build",
   "hud_shift_keep": "Hold Shift while you click to keep this tool in hand.",
   "hud_lens": "Lens",
@@ -118,6 +118,7 @@
   "hud_freshness": "Freshness",
   "hud_quality": "Quality",
   "hud_weed_resistance": "Weed resistance",
+  "hud_pond_water": "Placed next to a Pond, passively getting {n}L of water each day.",
   "hud_aging": "Aging",
   "hud_honey": "Honey",
   "hud_new_hive": "New hive",
@@ -438,5 +439,13 @@
   "hud_debug_cb_shares_start": "Starting shares",
   "hud_debug_cb_shares_final": "Final shares",
   "hud_debug_cb_shares_chart": "Chance of each good by difficulty",
-  "hud_debug_cb_shares_note": "Shares run from difficulty 0 to {n}; below 0 counts as 0. An offer leaves out a good when one unit needs more fruit than the line asks for (a spirit needs 10), and a second good from the first good's family."
+  "hud_debug_cb_shares_note": "Shares run from difficulty 0 to {n}; below 0 counts as 0. An offer leaves out a good when one unit needs more fruit than the line asks for (a spirit needs 10), and a second good from the first good's family.",
+  "hud_feed": "Feed",
+  "hud_water": "Water",
+  "hud_food": "Food",
+  "hud_animals_count": "{n} of {cap} {animals}",
+  "hud_animals_recommended": "Recommended for this area: {n}",
+  "hud_animal_days": "{d} of {life} days",
+  "hud_buy_animal": "Buy {animal}",
+  "hud_house_full": "{name} full"
 }

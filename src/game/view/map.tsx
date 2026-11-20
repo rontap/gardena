@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type WheelEvent as ReactWheelEvent } from 
 import { m } from '../../paraglide/messages.js'
 import { HANGAR_H, HANGAR_W, MILL_H, MILL_W, SILO_H, SILO_W } from '../defs/items.ts'
 import { FADE, occupiedCells, skuBase, type Coord } from '../sim/building.ts'
-import { isFenceSite, isPavingSite } from '../sim/plot.ts'
+import { isFenceSite } from '../sim/plot.ts'
 import { onCell } from '../sim/drop.ts'
-import { isTileSku, itemLine, skuLabel } from '../sim/item.ts'
+import { isFloorSku, itemLine, skuLabel } from '../sim/item.ts'
 import type { RouteId, SkuId } from '../sim/ids.ts'
 import { aoe, edgeKey, vertsOf, type Edge, type Vertex } from '../sim/pipe.ts'
 import type { WireEnd } from '../sim/sensor.ts'
@@ -33,7 +33,8 @@ import {
   VERTEX_HIT,
   onEdgeBand,
   fenceOk,
-  pavingOk,
+  floorOk,
+  floorStart,
   pipeOk,
   roundVertex,
   routeCells,
@@ -357,7 +358,7 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
         viewRef.current?.setPendingFence([])
       }
     }
-    if (place.kind !== 'sku' || !isTileSku(place.id)) {
+    if (place.kind !== 'sku' || !isFloorSku(place.id)) {
       paveAnchorRef.current = undefined
       if (pendingPave.length > 0) {
         pendingPaveRef.current = []
@@ -429,9 +430,12 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
         }
         return
       }
-      if (placeId !== undefined && isTileSku(placeId) && paveAnchor !== undefined && (paveDrag || d === undefined)) {
+      if (placeId !== undefined && isFloorSku(placeId) && paveAnchor !== undefined && (paveDrag || d === undefined)) {
         const hoverAt = { col: Math.floor(w.x), row: Math.floor(w.y) }
-        const next = routeCells(paveAnchor, hoverAt, p.shift).filter(c => pavingOk(world, c))
+        const next = routeCells(paveAnchor, hoverAt, p.shift).reduce<Coord[]>(
+          (run, c) => (floorOk(world, placeId, c, run) ? [...run, c] : run),
+          [],
+        )
         if (
           next.length !== pendingPaveRef.current.length ||
           next.some((c, i) => c.col !== pendingPaveRef.current[i].col || c.row !== pendingPaveRef.current[i].row)
@@ -490,7 +494,7 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
             : undefined
   const runCost = pendingPipe.length * world.skuPrice('buy-pipe')
   const fenceRunCost = pendingFence.length * world.skuPrice('buy-fence')
-  const paveRunCost = placeId !== undefined && isTileSku(placeId) ? pendingPave.length * world.skuPrice(placeId) : 0
+  const paveRunCost = placeId !== undefined && isFloorSku(placeId) ? pendingPave.length * world.skuPrice(placeId) : 0
   const followText =
     pendingPipe.length > 0
       ? world.money < runCost
@@ -500,7 +504,7 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
         ? world.money < fenceRunCost
           ? m.prompt_cannot_afford()
           : m.prompt_fence_run({ n: pendingFence.length, cost: fenceRunCost })
-      : pendingPave.length > 0 && placeId !== undefined && isTileSku(placeId)
+      : pendingPave.length > 0 && placeId !== undefined && isFloorSku(placeId)
         ? world.money < paveRunCost
           ? m.prompt_cannot_afford()
           : m.prompt_tile_run({ n: pendingPave.length, name: skuLabel(placeId), cost: paveRunCost })
@@ -563,9 +567,8 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
           !pipe &&
           !fence &&
           place.kind === 'sku' &&
-          isTileSku(place.id) &&
-          world.inWorld(fenceAt) &&
-          (world.pavingAt(fenceAt) !== 'none' || isPavingSite(world.cell(fenceAt)))
+          isFloorSku(place.id) &&
+          floorStart(world, place.id, fenceAt)
         const down = pipe || fence || pave ? undefined : clickHit(world, wpt.x, wpt.y, lens)
         const wireFrom = down !== undefined && down.kind === 'port' && place.kind === 'none' ? down.end : undefined
         const stop =
@@ -623,7 +626,8 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
         if (d.pave) {
           const run = pendingPaveRef.current
           const sku = world.seats[world.local].place
-          if (run.length > 0 && sku.kind === 'sku' && isTileSku(sku.id)) {
+          if (sku.kind !== 'sku' || !isFloorSku(sku.id)) return
+          if (run.length > 0) {
             if (world.money >= run.length * world.skuPrice(sku.id)) run.forEach(cell => world.click(cell))
             paveAnchorRef.current = undefined
             pendingPaveRef.current = []
@@ -632,8 +636,7 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
             return
           }
           const at = { col: Math.floor(wpt.x), row: Math.floor(wpt.y) }
-          if (!world.inWorld(at)) return
-          if (!isPavingSite(world.cell(at))) return
+          if (!floorStart(world, sku.id, at)) return
           world.click(at)
           paveAnchorRef.current = at
           return

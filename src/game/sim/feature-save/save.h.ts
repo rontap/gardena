@@ -41,6 +41,23 @@ import type { Edge, Segment, Sprinkler } from '../pipe.ts'
 import type { Wire } from '../sensor.ts'
 import type { Presence, SeatId, World } from '../world.ts'
 import type { Tutorial } from '../tutorial.ts'
+import type { AnimalKind } from '../../defs/animals.ts'
+import type { Bearing } from '../animal.ts'
+
+export type SaveAnimal = {
+  kind: AnimalKind
+  name: number
+  named: boolean
+  age: number
+  happy: number
+  water: number
+  food: number
+  lay: number
+  x: number
+  y: number
+  bearing: Bearing
+  inside: boolean
+}
 import type { PavedCell } from '../world.h.ts'
 import type { Route, SeedHopper, SprayHopper, TrailerPose } from '../feature-vehicles/vehicle.h.ts'
 
@@ -107,6 +124,7 @@ export type SaveCell =
   | { kind: 'sorter'; base: RectBase; facing: Facing; held: Slot; progress: number }
   | { kind: 'barrel'; base: RectBase; crop: BarrelFill | 'none'; feed: { named: boolean; quality: number; count: number }[]; age: number; n: number }
   | { kind: 'beehive'; base: RectBase; honey: number; swarm: number }
+  | { kind: 'chicken-coop'; base: RectBase; feed: number; water: number; animals: SaveAnimal[] }
   | { kind: 'freezer'; base: RectBase; slots: Slot[]; out: 0 | 1; hold: number }
   | { kind: 'hangar'; base: RectBase }
   | { kind: 'silo-seed'; base: RectBase; restock: boolean; seeds: SiloStack[] }

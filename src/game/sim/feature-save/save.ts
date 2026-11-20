@@ -209,6 +209,7 @@ export function originOf(c: Cell, owned: readonly ChunkId[]): Coord | undefined 
     c.kind === 'sorter' ||
     c.kind === 'barrel' ||
     c.kind === 'beehive' ||
+    c.kind === 'chicken-coop' ||
     c.kind === 'freezer' ||
     c.kind === 'hangar' ||
     c.kind === 'silo-seed' ||
@@ -389,6 +390,27 @@ function dumpCell(c: Cell, at: Coord, owned: readonly ChunkId[]): SaveCell {
       return { kind: 'barrel', base: c.base, crop: c.crop, feed: c.feed.map(f => ({ ...f })), age: c.age, n: c.n }
     case 'beehive':
       return { kind: 'beehive', base: c.base, honey: c.honey, swarm: c.swarm }
+    case 'chicken-coop':
+      return {
+        kind: 'chicken-coop',
+        base: c.base,
+        feed: c.feed,
+        water: c.water,
+        animals: c.animals.map(a => ({
+          kind: a.kind,
+          name: a.name,
+          named: a.named,
+          age: a.age,
+          happy: a.happy,
+          water: a.water,
+          food: a.food,
+          lay: a.lay,
+          x: a.x,
+          y: a.y,
+          bearing: a.bearing,
+          inside: a.inside,
+        })),
+      }
     case 'freezer':
       return { kind: 'freezer', base: c.base, slots: c.slots.slice(), out: c.out, hold: c.hold }
     case 'hangar':

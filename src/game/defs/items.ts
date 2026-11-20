@@ -91,6 +91,7 @@ export const FURNACE_VALUE = {
   wood: 32,
   'fly-agaric': 1,
   truffle: 1,
+  bones: FURNACE_NEED,
 } as const
 
 export const FUEL_STORE = 10

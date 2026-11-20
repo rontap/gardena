@@ -1,6 +1,7 @@
 import { CHEST_SLOTS } from '../../defs/items.ts'
 import { NAMED_KEYS } from '../../defs/varieties.ts'
 import { Actor } from '../actor.ts'
+import { Animal } from '../animal.ts'
 import {
   AdditiveStore,
   CHUNK,
@@ -35,6 +36,7 @@ import {
   Postbox,
   Barrel,
   Beehive,
+  ChickenCoop,
   chunkKey,
   chunkRect,
   type ChunkId,
@@ -137,7 +139,7 @@ function worldFromSave(save: Save, sink: LogSink): World {
       filling: false,
       drive: { throttle: 0, steer: 0 },
       stride: { x: 0, y: 0 },
-      legStart: { x: s.actor.x, y: s.actor.y },
+      way: { kind: 'none' },
     })),
     hangars: live.hangars,
     warehouses: live.warehouses,
@@ -506,6 +508,25 @@ function makeLive(cell: Exclude<SaveCell, { kind: 'occ' }>): Cell {
       hive.honey = cell.honey
       hive.swarm = cell.swarm
       return hive
+    }
+    case 'chicken-coop': {
+      const coop = new ChickenCoop(cell.base)
+      coop.feed = cell.feed
+      coop.water = cell.water
+      coop.animals = cell.animals.map(s => {
+        const a = new Animal(s.kind, s.name, { x: s.x, y: s.y })
+        a.named = s.named
+        a.age = s.age
+        a.happy = s.happy
+        a.water = s.water
+        a.food = s.food
+        a.lay = s.lay
+        a.bearing = s.bearing
+        a.want = s.bearing
+        a.inside = s.inside
+        return a
+      })
+      return coop
     }
     case 'freezer': {
       const freezer = new Freezer(cell.base, cell.slots.length)

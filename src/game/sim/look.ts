@@ -29,6 +29,7 @@ import { BARREL_AGE, FURNACE_HASTE } from '../defs/items.ts'
 import { DAY_SECONDS } from './clock.ts'
 import { isSensor } from './sensor.ts'
 import { hiveLook } from './feature-bees/bees.ts'
+import { houseLook } from './feature-animals/names.ts'
 import { pageStates } from './feature-necronomicon/necronomicon.ts'
 import type { Stats } from './modifiers.ts'
 import { fertBand, waterBand, type Band, type Soil } from './soil.ts'
@@ -134,6 +135,7 @@ export function lookText(world: World, hit: PromptHit | undefined, plantStats: b
   else if (cell.kind === 'sorter') lines.push(sorterLook(cell))
   else if (cell.kind === 'barrel') lines.push(barrelLine(cell, world.hasSkill('expert-brewer')))
   else if (cell.kind === 'beehive') lines.push(hiveLook(world, at))
+  else if (cell.kind === 'chicken-coop') lines.push(...houseLook(cell))
   else if (cell.kind === 'jam') lines.push(jamLook(cell, hand))
   else if (cell.kind === 'tree') lines.push(treeLine(cell))
   else if (cell.kind === 'untilled') {
@@ -145,7 +147,10 @@ export function lookText(world: World, hit: PromptHit | undefined, plantStats: b
     else if (cell.ground === 'hard') lines.push(m.names_ground_hard())
     else lines.push(m.names_ground_very_hard())
   } else if (cell.kind === 'infertile') lines.push(m.names_ground_infertile())
-  else if (cell.kind === 'pond') lines.push(m.names_ground_pond())
+  else if (cell.kind === 'pond') {
+    const paving = world.pavingAt(at)
+    lines.push(paving === 'none' ? m.names_ground_pond() : TILE_LABEL[paving]())
+  }
   else if (cell.kind === 'empty') lines.push(m.names_ground_tilled())
   else if (cell.kind === 'weed') lines.push(m.names_ground_weed())
   else if (cell.kind === 'turf') {

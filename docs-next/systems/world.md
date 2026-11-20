@@ -31,6 +31,7 @@ Replace a tile's cell only with `setCell(at, cell)`. `setCell` updates the index
 - `empty`, `tilled` — plots with nothing on them; all plots.
 - `recover` — plots with weed chance below `WEED_CHANCE`.
 - `burrows`, `tufts` (wild grass), `rocks`.
+- `ponds` — pond tiles. `pondReach`, the map of tiles a pond waters, is built on first use and dropped when a pond tile is added or removed and when `indexAll()` runs ([[features/water]]).
 
 `indexAll()` rebuilds every index, the wire set and the fence enclosures from the cells. It runs after a game is created or loaded.
 
@@ -58,7 +59,7 @@ Changes that are not player actions (growth, water, machines, vehicles on routes
 
 `World.hydrate(h)` creates a game from loaded save data, then runs `rebase()`, `indexAll()` and the weather setup.
 
-`rebase()` clears state that starts fresh on every load: each seat's job list, work timer, Build tool, driving input and walking input; `bigAcc`; `pumpLiters`; the cheats; the cached water networks. It also sorts pumps, wells, taps, stills and water-system sensors by position. Two `World` instances loaded from the same save are equal after `rebase()`.
+`rebase()` clears state that starts fresh on every load: each seat's job list, work timer, leg (`Seat.way`), Build tool, driving input and walking input; `bigAcc`; `pumpLiters`; the cheats; the cached water networks. It also sorts pumps, wells, taps, stills and water-system sensors by position. Two `World` instances loaded from the same save are equal after `rebase()`.
 
 ### Other fields
 
@@ -76,7 +77,7 @@ Whether an end-of-day summary is unread is stored in `recapUnseen`.
 - `prompt(at)` — the action a click on a tile would perform; also used for the hover line.
 - `on`, `ping`, `pingFor`, `emit` — change notification.
 - `join`, `away`, `rebase`, `indexAll`, `World.hydrate` — seats and loading.
-- Lookups used across features: `skillTier`, `hasSkill`, `skuOpen`, `skuPrice`, `researchKnown`, `statsCached`, `weather(day)`, `nowDay()`, `tax()`, `walkSpeed()`, `machineMul()`.
+- Lookups used across features: `skillTier`, `hasSkill`, `skuOpen`, `skuPrice`, `researchKnown`, `statsCached`, `weather(day)`, `nowDay()`, `tax()`, `machineMul()`. The walk speed on a tile is `walkSpeed` in `walk.ts` ([[systems/commands]]).
 
 ## Invariants
 

@@ -1581,7 +1581,150 @@ def cut_grass():
 
 GRASS = grass_pictures()
 
+
+# ---------------------------------------------------------------- chicken coop, egg, bones
+
+
+def coop_part(cv, inside, colour, outline=True):
+    cells = {(x, y) for y in range(cv.h) for x in range(cv.w) if inside(x, y)}
+    if outline:
+        for x, y in cells:
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                n = (x + dx, y + dy)
+                if n not in cells and 0 <= n[0] < cv.w and 0 <= n[1] < cv.h:
+                    cv.put(n[0], n[1], 'k')
+    for x, y in cells:
+        cv.put(x, y, colour(x, y))
+
+
+def coop_box(x0, y0, x1, y1):
+    return lambda x, y: x0 <= x <= x1 and y0 <= y <= y1
+
+
+def coop_ramp(cv, x0, w, y0, y1, step):
+    def inside(x, y):
+        g = (y - y0) // step
+        return y0 <= y <= y1 and x0 - g <= x <= x0 + w - 1 + g
+
+    coop_part(cv, inside, lambda x, y: 'D' if (y - y0) % 3 == 2 else 'd')
+
+
+def coop_hole(cv, x0, y0, w, y1):
+    coop_part(cv, lambda x, y: x0 <= x < x0 + w and y0 <= y <= y1 and not (y == y0 and x in (x0, x0 + w - 1)), lambda x, y: 'k', outline=False)
+
+
+def shingle(x, y, top, h):
+    row = (y - top) // h
+    if (y - top) % h == h - 1:
+        return 'D'
+    return 'D' if (x + row * 2) % 5 == 0 else 'd'
+
+
+VANE = ((24, 4), (24, 3), (22, 0), (21, 1), (22, 1), (23, 1), (22, 2), (23, 2), (24, 2), (25, 2), (26, 2), (26, 1), (26, 0))
+
+
+def chicken_coop():
+    cv = Canvas(48, 48)
+    for x in (11, 33):
+        coop_part(cv, coop_box(x, 32, x + 2, 44), lambda x, y: 'D')
+    coop_part(cv, coop_box(36, 22, 44, 31), lambda x, y: 'D' if (y - 22) % 3 == 2 else 'd')
+    coop_part(cv, lambda x, y: 35 <= x <= 45 and 19 + (x - 35) // 4 <= y <= 21 + (x - 35) // 4, lambda x, y: 'D')
+    coop_part(cv, coop_box(9, 16, 36, 31), lambda x, y: 'D' if (x - 9) % 3 == 2 else 'd')
+    coop_part(cv, coop_box(7, 31, 38, 32), lambda x, y: 'D')
+    coop_part(cv, lambda x, y: 6 <= y <= 16 and 14 - (y - 6) * 9 // 10 <= x <= 33 + (y - 6) * 9 // 10, lambda x, y: shingle(x, y, 6, 3))
+    coop_part(cv, coop_box(14, 5, 33, 5), lambda x, y: 'D')
+    coop_part(cv, coop_box(12, 18, 33, 19), lambda x, y: 'h' if (x + y) % 2 == 0 else 'k', outline=False)
+    for x, y in VANE:
+        cv.put(x, y, 'k')
+    coop_hole(cv, 20, 22, 8, 30)
+    coop_part(cv, coop_box(19, 21, 19, 30), lambda x, y: 'D', outline=False)
+    coop_part(cv, coop_box(28, 21, 28, 30), lambda x, y: 'D', outline=False)
+    coop_ramp(cv, 20, 8, 31, 46, 4)
+    return cv
+
+
+def chicken_coop_face():
+    cv = Canvas()
+    for x in (4, 15):
+        coop_part(cv, coop_box(x, 17, x + 1, 21), lambda x, y: 'D')
+    coop_part(cv, coop_box(18, 11, 22, 16), lambda x, y: 'D' if y == 13 else 'd')
+    coop_part(cv, lambda x, y: 17 <= x <= 23 and 9 + (x - 17) // 3 <= y <= 10 + (x - 17) // 3, lambda x, y: 'D')
+    coop_part(cv, coop_box(3, 8, 17, 16), lambda x, y: 'D' if (x - 3) % 3 == 2 else 'd')
+    coop_part(cv, coop_box(2, 16, 18, 16), lambda x, y: 'D')
+    coop_part(cv, lambda x, y: 2 <= y <= 7 and 6 - (y - 2) <= x <= 14 + (y - 2), lambda x, y: shingle(x, y, 2, 2))
+    coop_hole(cv, 8, 11, 5, 15)
+    coop_ramp(cv, 8, 5, 17, 22, 3)
+    return cv
+
+
+EGG = [
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '..........kkkk..........',
+    '.........khhhhk.........',
+    '........khhhhhhk........',
+    '........khhhhhhk........',
+    '.......khhhhhhhhk.......',
+    '.......khhhhhhhhk.......',
+    '......khhhhhhhhhhk......',
+    '......khhhhhhhhhhk......',
+    '......khhhhhhhhhsk......',
+    '......khhhhhhhhhsk......',
+    '......khhhhhhhhssk......',
+    '.......khhhhhhssk.......',
+    '.......kshhhhsssk.......',
+    '........kssssssk........',
+    '.........kkkkkk.........',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+]
+
+BONE = [
+    '........................',
+    '........................',
+    '........................',
+    '................kkk.....',
+    '...............khhhk....',
+    '..............khhhhhkk..',
+    '..............khhhhhhhk.',
+    '...............khhhhhsk.',
+    '..............khhhhhssk.',
+    '.............khhhkkkkk..',
+    '............khhhk.......',
+    '...........khhhk........',
+    '..........khhhk.........',
+    '.........khhhk..........',
+    '........khhsk...........',
+    '..kkkkkkhhsk............',
+    '.khhhhhhhssk............',
+    'khhhhhhsssk.............',
+    'khhhhhssk...............',
+    '.kkhhhssk...............',
+    '...khssk................',
+    '....kkk.................',
+    '........................',
+    '........................',
+]
+
+
+def egg():
+    return Canvas().grid(EGG)
+
+
+def bones():
+    return Canvas().grid(BONE)
+
+
 FILES = {
+    'prop-chicken-coop': {'size': (48, 48), 'groups': [(None, chicken_coop())]},
+    'item-chicken-coop': {'groups': [(None, chicken_coop_face())]},
+    'item-egg': {'groups': [(None, egg())]},
+    'item-bones': {'groups': [(None, bones())]},
     'crop-soybean': {'groups': [('sprout', soy_sprout()), ('grow', soy_grow()), ('ripe', soy_ripe()), ('dead', soy_dead())]},
     'crop-saffron': {'groups': [('sprout', saffron_sprout()), ('grow', saffron_grow()), ('ripe', saffron_ripe()), ('dead', saffron_dead())]},
     'crop-lavender': {'groups': [('sprout', lavender_sprout()), ('grow', lavender_grow()), ('ripe', lavender_ripe()), ('dead', lavender_dead())]},

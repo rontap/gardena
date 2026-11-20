@@ -30,6 +30,7 @@ import {
   type Well,
   type Barrel,
   type Beehive,
+  type ChickenCoop,
 } from './building.ts'
 import type { MushroomId } from '../defs/mushroom.ts'
 import type { GrownCrop } from './ids.ts'
@@ -84,6 +85,7 @@ export type Cell =
   | Sorter
   | Barrel
   | Beehive
+  | ChickenCoop
   | Freezer
   | Hangar
   | SiloSeed

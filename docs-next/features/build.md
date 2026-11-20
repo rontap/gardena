@@ -1,6 +1,6 @@
 # Build
 
-Code: `ui/build.tsx` (the panel), `ui/sku-card.tsx` (`SkuCard`, `SkuCallout`, `rowState`, `gateLine`), `defs/shelf.ts` (`SHELVES`), `feature-place/place.ts` (`buyBody`, `clickBody`, `rotatePlaceBody`, `cancelPlaceBody`, `rightClickBody`, `skuPrice`), `feature-place/place.helpers.ts` (`confirmPlace`, `deleteBuildingBody`), placing prompts in `prompt.ts` (`readPrompt`, `placeSolidOk`), `STAY_ARMED` and the hit tests in `view/hit.ts`, `skuBase` and `SKU_FOOT` in `building.ts`, drag runs in `view/map.tsx`; see [[code-map]].
+Code: `ui/build.tsx` (the panel), `ui/sku-card.tsx` (`SkuCard`, `SkuCallout`, `rowState`, `gateLine`), `defs/shelf.ts` (`SHELVES`), `feature-place/place.ts` (`buyBody`, `clickBody`, `rotatePlaceBody`, `cancelPlaceBody`, `rightClickBody`, `skuPrice`), `feature-place/place.helpers.ts` (`confirmPlace`, `deleteBuildingBody`), placing prompts in `prompt.ts` (`readPrompt`, `placeSolidOk`), `STAY_ARMED` and the hit tests in `view/hit.ts`, `skuBase` and `SKU_FOOT` in `building.ts`, drag runs in `view/map.tsx` (`floorOk` and `floorStart` in `view/hit.ts` for the `FloorSku` run of paving, Dig pond and Landfill); see [[code-map]].
 Unlocked: from the start; each shelf appears once one of its SKUs is shown ([[features/research]]).
 
 ## Purpose
@@ -21,7 +21,7 @@ Build is where the player buys every building, tool, sensor and paving tile and 
 | **Vehicles** | Vehicles |
 | **Storage** | Boxes, Silos, Sorting |
 | **Sensors** | Signal, Readers, Fencing |
-| **Decorative** | Paving |
+| **Flooring** | Paving, Ponds |
 
 A card is shown when its SKU is shown (`skuShown`); a shelf with no shown card is not drawn. Within a group, cards whose research is not done sort to the end. With no shelf to draw, the panel reads **Nothing here yet. Research opens this shelf.** Seed packs, fertilizer, Weed spray and sugar are not on Build; they are bought at the Seed silo and the Additive store ([[features/inventory]]). Vehicles and trailers are bought at the hangar ([[features/vehicles]]).
 
@@ -35,16 +35,16 @@ Opening a shelf turns on its lens (`BUILD_LENS`): Water the Pipes lens, Sensors 
 
 A click on a card runs `buy`. For a building, a sensor, paving or a fence, `buy` only selects it (`Seat.place`); nothing is paid yet. While something is selected, the map shows its footprint and the hover line is **Place {name}** or why it cannot be placed. A click on a valid tile pays `skuPrice` and builds (`confirmPlace`). A tool or bucket is placed as an item on the clicked plot, and the gardener picks it up from there.
 
-After a placement, the tool stays selected for pipes, valves, sprinklers, every sensor and logic device (`STAY_ARMED`), fences and paving; any other SKU is deselected. Holding Shift on the click selects the same SKU again (**Hold Shift while you click to keep this tool in hand.** in the footer). Right-click, **Cancel**, Escape, closing Build or opening another panel deselects it.
+After a placement, the tool stays selected for pipes, valves, sprinklers, every sensor and logic device (`STAY_ARMED`), fences, paving, Dig pond and Landfill; any other SKU is deselected. Holding Shift on the click selects the same SKU again (**Hold Shift while you click to keep this tool in hand.** in the footer). Right-click, **Cancel**, Escape, closing Build or opening another panel deselects it.
 
 Where each kind can go:
 
 - a 1 × 1 building: an owned tile with no item lying on it, either untilled with bare or grass cover, or an empty tilled plot (`placeSolidOk`); a Beehive also needs no other Beehive within 2 × `HIVE_REACH` tiles on both axes (`hiveRoom`, **Another Beehive is too close**, [[features/bees]]);
 - larger buildings: every tile of the footprint (`skuBase`, `SKU_FOOT`) must be such a tile;
 - pipes, valves and sprinklers: tile edges and corners ([[features/water]]);
-- fences: [[features/fences]]; paving: [[items/buildings/paving]].
+- fences: [[features/fences]]; paving: [[items/buildings/paving]]; Dig pond and Landfill: [[features/expansion]].
 
-**Rotate** turns the Vertical sprinkler between its two facings and the Variety sorter through its four. Pipes, fences and paving can be laid by dragging a run; the run is paid whole or not at all.
+**Rotate** turns the Vertical sprinkler between its two facings and the Variety sorter through its four. Pipes, fences, paving, Dig pond and Landfill can be laid by dragging a run; the run is paid whole or not at all.
 
 While a building is selected, the map draws the chest connections and vehicle loading spots it will have: chest input and output beside the bottom row (`IO_SKUS`), and, after `unlock-vehicles`, the loading spots (`PAD_SKUS`, `HANGAR_PAD_SKUS`, `SILO_PAD_SKUS`) ([[systems/building-io]]). Placing or hovering a Furnace outlines its speed-up area ([[items/buildings/furnace]]). Placing or hovering a Beehive draws its square and, dashed, the area where no other hive may stand ([[features/bees]]).
 
@@ -75,7 +75,7 @@ A right-click on an owned plot with nothing selected and an item in hand queues 
 
 - Rail: **Build**; while Build is open or something is selected, **Demolish**, **Rotate** (for rotatable SKUs) and **Cancel** ([[shell]]).
 - Panel title **Build**; search placeholder **Search the build menu**.
-- Prompts: **Place {name}**, **Demolish {name}**, **Demolish paving**, **Demolish seed grinder**, **Demolish Crop Variety Station**, **Demolish Infuser**, **Demolish Variety sorter**, **Cannot place here**, **Another Beehive is too close**, **Cannot afford**, **Cannot demolish here**.
+- Prompts: **Place {name}**, **Demolish {name}**, **Demolish paving**, **Demolish seed grinder**, **Demolish Crop Variety Station**, **Demolish Infuser**, **Demolish Variety sorter**, **Cannot place here**, **Another Beehive is too close**, **Cannot afford**, **Cannot demolish here**, **Dig pond**, **Fill pond**, **Ponds need untilled ground**, **Only a Pond can be filled**.
 
 ## Guest
 

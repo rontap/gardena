@@ -12,7 +12,7 @@ Every major concept, one row. The **term** is the word `docs-next/`, commits and
 | soil | — | a plot's water, fertilizer and weed chance | `Soil` | [[features/plants]] |
 | ground | Grass, Hard soil, Very hard soil, Infertile soil | an untilled tile's type; sets what a tool can do there | `untilled` cell, `ground` | [[features/plants]] |
 | hardness | → Dig time | how long a shovel takes on untilled ground, 0 to 1 | `hardness` | [[features/plants]] |
-| pond | Pond | a group of at least `POND_MIN` tiles of water placed with new land; nothing is planted, built or paved there | `pond` cell, `isPond` | [[features/expansion]] |
+| pond | Pond | a tile of water, placed with new land in groups of at least `POND_MIN` or dug with Dig pond; nothing is planted or built there, and paving crosses it only in a straight line; it fills buckets and adds water to growing plots and trees within two tiles of it ([[features/water]]) | `pond` cell, `isPond` | [[features/expansion]] |
 | paving | Asphalt, Paving slab, Brickwork, Cobblestone, Rustic | a decorative layer on untilled ground that is not Very hard soil | `World.paving`, `TileId` | [[items/buildings/paving]] |
 | grass | Grass, Cut grass | cover on untilled ground; the item picked from it | `cover.kind === 'grass'`, `turf` | [[features/weeds]] |
 | weed | Weed, Pulled weed | a plant that sprouts on empty plots | `weed` cell, `Weed` | [[features/weeds]] |
@@ -155,6 +155,8 @@ Every major concept, one row. The **term** is the word `docs-next/`, commits and
 | host | Host | the player whose `World` is the reference in multiplayer | `seats[0]` | [[features/multiplayer]] |
 | guest | guest | a player who joined a host's farm | `World.local !== 0` | [[features/multiplayer]] |
 | job | — | a queued action the gardener walks to and performs | `Intent`, `Seat.queue` | [[systems/commands]] |
+| leg | — | the points the gardener walks through to a job's tile, found by a search over walk speeds | `Leg`, `Seat.way`, `findLeg` | [[systems/commands]] |
+| walk factor | — | the multiplier of `WALK` for what is on a tile; Boots raises it on soil and grass | `walkSpeed`, `defs/walk.ts` | [[systems/commands]] |
 | command | — | a player action as data | `Cmd`, `Act` | [[systems/commands]] |
 | step | — | one call of `tickWorld` | `World.tick` | [[systems/tick]] |
 | big tick | — | a step group every `BIG_TICK` seconds | `tickBig` | [[systems/tick]] |

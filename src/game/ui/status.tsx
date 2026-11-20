@@ -12,11 +12,16 @@ import { DashFace, ItemLineView } from './held.tsx'
 import { faceGfx } from '../view/svgs.ts'
 import { FERT_PLOT_MAX, SOIL_WATER_MAX, WEED_SPRAYED } from '../sim/soil.ts'
 import { isPlot } from '../sim/plot.ts'
+import { pondFeeding, pondWaterOf } from '../sim/pond.ts'
 import { HAPPY_START } from '../defs/crops.ts'
 import { craftState, isCraftCell } from '../sim/feature-machines/recipe.ts'
 import { caskAgeMul, meanQuality } from '../sim/feature-machines/machine.ts'
 import { BARREL_AGE, BARREL_MATURE } from '../defs/items.ts'
 import { bindCraft } from '../view/motion.ts'
+import { ANIMALS } from '../defs/animals.ts'
+import type { Animal } from '../sim/animal.ts'
+import { animalAt } from '../sim/feature-animals/animals.ts'
+import { animalName } from '../sim/feature-animals/names.ts'
 import { Recipes } from './recipe.tsx'
 import { useRefresh } from './cycle.ts'
 
@@ -148,13 +153,14 @@ function fertSegments(floor: number, max: number): Segment[] {
 }
 
 function waterSegments(mid: number, max: number, tol: number): Segment[] {
-  const redDist = (mid + tol) / 2
+  const redDist = Math.max((mid + tol) / 2, tol)
+  const at = (litres: number): number => Math.min(1, Math.max(0, litres / max))
   return [
-    { from: 0, to: (mid - redDist) / max, color: 'red' },
-    { from: (mid - redDist) / max, to: (mid - tol) / max, color: 'orange' },
-    { from: (mid - tol) / max, to: (mid + tol) / max, color: 'green' },
-    { from: (mid + tol) / max, to: (mid + redDist) / max, color: 'orange' },
-    { from: (mid + redDist) / max, to: 1, color: 'red' },
+    { from: 0, to: at(mid - redDist), color: 'red' },
+    { from: at(mid - redDist), to: at(mid - tol), color: 'orange' },
+    { from: at(mid - tol), to: at(mid + tol), color: 'green' },
+    { from: at(mid + tol), to: at(mid + redDist), color: 'orange' },
+    { from: at(mid + redDist), to: 1, color: 'red' },
   ]
 }
 
@@ -208,6 +214,7 @@ function PlantStats({ world, hover }: { world: World; hover: PromptHit }) {
     const value = cell.juvenile < 1 ? cell.juvenile : cell.fruit
     const stats = statsOf(cell.species, cell.named, 0, world.modifiers)
     const fertFloor = cell.soil.fertMax - stats.fertTolerance
+    const pond = pondWaterOf(world, hover.at)
     return (
       <Rows>
         <FillRow label={m.hud_growth()} value={value} text={pct(value)} sweep={cell.boost > 0} />
@@ -223,7 +230,9 @@ function PlantStats({ world, hover }: { world: World; hover: PromptHit }) {
           value={cell.soil.water / cell.soil.waterMax}
           text={liters(cell.soil.water)}
           segments={waterSegments(cell.soil.mid(stats.waterMidMul), cell.soil.waterMax, stats.waterTolerance)}
+          sweep={pondFeeding(cell.soil, pond)}
         />
+        {pond !== undefined && <PondNote perDay={pond.perDay} />}
       </Rows>
     )
   }
@@ -231,6 +240,7 @@ function PlantStats({ world, hover }: { world: World; hover: PromptHit }) {
   if (cell.kind === 'growing') {
     const stats = cell.plant.stats(world.modifiers)
     const fertFloor = FERT_PLOT_MAX - stats.fertTolerance
+    const pond = pondWaterOf(world, hover.at)
     return (
       <Rows>
         <FillRow label={m.hud_growth()} value={cell.plant.maturity} text={pct(cell.plant.maturity)} sweep={cell.plant.boost > 0} />
@@ -247,7 +257,9 @@ function PlantStats({ world, hover }: { world: World; hover: PromptHit }) {
           value={cell.soil.water / SOIL_WATER_MAX}
           text={liters(cell.soil.water)}
           segments={waterSegments(cell.soil.mid(stats.waterMidMul), SOIL_WATER_MAX, stats.waterTolerance)}
+          sweep={pondFeeding(cell.soil, pond)}
         />
+        {pond !== undefined && <PondNote perDay={pond.perDay} />}
         {stats.weedDropPerSec > 0 && <WeedResistance weedChance={cell.soil.weedChance} sweep={cell.soil.weedChance > WEED_SPRAYED} />}
       </Rows>
     )
@@ -272,6 +284,10 @@ function PlantStats({ world, hover }: { world: World; hover: PromptHit }) {
     )
   }
   return null
+}
+
+function PondNote({ perDay }: { perDay: number }) {
+  return <div className="text-sm leading-snug text-ink/70">{m.hud_pond_water({ n: Math.round(perDay * 100) / 100 })}</div>
 }
 
 function WeedResistance({ weedChance, sweep }: { weedChance: number; sweep?: boolean }) {
@@ -330,6 +346,42 @@ function HiveBars({ world, hover }: { world: World; hover: PromptHit }) {
   )
 }
 
+function HouseBars({ world, hover }: { world: World; hover: PromptHit }) {
+  if (hover.kind !== 'cell' || !world.inWorld(hover.at)) return null
+  const cell = world.cell(hover.at)
+  if (cell.kind !== 'chicken-coop') return null
+  const row = ANIMALS[cell.animal]
+  return (
+    <Rows>
+      <FillRow label={m.hud_feed()} value={cell.feed / row.feedStore} text={pct(cell.feed / row.feedStore)} />
+      <FillRow label={m.hud_water()} value={cell.water / row.waterStore} text={liters(cell.water)} />
+    </Rows>
+  )
+}
+
+export function AnimalRows({ animal }: { animal: Animal }) {
+  const row = ANIMALS[animal.kind]
+  return (
+    <>
+      <StatRow label={m.hud_happiness()} value={animal.happy} text={pct(animal.happy)} segments={HAPPY_SEGMENTS} />
+      <StatRow label={m.hud_water()} value={animal.water} text={pct(animal.water)} segments={fertSegments(1 - row.waterTol, 1)} />
+      <StatRow label={m.hud_food()} value={animal.food} text={pct(animal.food)} segments={fertSegments(1 - row.foodTol, 1)} />
+    </>
+  )
+}
+
+function AnimalBars({ world, hover }: { world: World; hover: PromptHit }) {
+  if (hover.kind !== 'cell' || !world.inWorld(hover.at)) return null
+  const animal = animalAt(world, hover.at)
+  if (animal === undefined) return null
+  return (
+    <Rows>
+      <div className="text-sm font-semibold text-ink">{animalName(animal)}</div>
+      <AnimalRows animal={animal} />
+    </Rows>
+  )
+}
+
 function MachineCraft({ world, hover }: { world: World; hover: PromptHit }) {
   const cell = hover.kind === 'cell' && world.inWorld(hover.at) ? world.cell(hover.at) : undefined
   const machine = cell !== undefined && isCraftCell(cell) ? cell : undefined
@@ -375,6 +427,7 @@ export function actionText(world: World, prompt: Prompt): string | undefined {
     if (world.canStation(prompt.intent.at)) return prompt.text
     return m.prompt_open({ name: m.prompt_station() })
   }
+  if (act === 'coop' && prompt.text === m.names_building_chicken_coop()) return m.prompt_open({ name: prompt.text })
   if (OPEN_ACTS.includes(act)) return m.prompt_open({ name: prompt.text })
   return prompt.text
 }
@@ -459,6 +512,8 @@ export function Status({
       {hover !== undefined && <MachineCraft world={world} hover={hover} />}
       {hover !== undefined && <BarrelAge world={world} hover={hover} />}
       {hover !== undefined && <HiveBars world={world} hover={hover} />}
+      {hover !== undefined && <HouseBars world={world} hover={hover} />}
+      {hover !== undefined && <AnimalBars world={world} hover={hover} />}
       <ActionBand action={action} />
       <HandBlock hand={seat.hand} mods={world.modifiers} />
     </Chrome>

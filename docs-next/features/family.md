@@ -43,7 +43,7 @@ Percentages add per rank; they do not compound.
 
 | skill | name | ranks | research | effect |
 |---|---|---|---|---|
-| `boots` | **Boots** | 3 | | walking speed + `WALK_PCT` % per rank |
+| `boots` | **Boots** | 3 | | + `BOOTS_STEP` per rank to the walk factor of untilled ground, grass, Infertile soil and tilled plots; paving, ponds and buildings keep their factor ([[systems/commands]]) |
 | `tending` | **Careful tending** | 1 | | **Tend** a growing plant or an out-of-season tree once, for happiness ([[features/plants]], [[features/trees]]) |
 | `seed-bank` | **Trusted seed bank** | 1 | | bought seeds come with quality `SEED_BANK_QUALITY` ([[features/inventory]]) |
 | `rose-expert` | **Rose Expert** | 1 | `unlock-advanced-plants` | raspberry, apple, cherry; see **Experts** |

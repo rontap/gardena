@@ -1,13 +1,31 @@
+# 3.0-beta-3 Art Singularity
 
-# 3.0-beta New Horizons
+Working hard on unifying the new design of the game.
 
-# 3.0-beta New Horizons
+- 🔧 Redesigned Grass and weed art with more design looks.
+- 🔧 Redesigned paving and added a new paving type, Rustic. 
+- 🔧 Potato, Carrot and Vanilla have new designs.
+# 3.0-beta-2 Heirloom no more
 
-This is the beta release of the new updated graphics!
+This is the second beta patch and it reduces game complexity by merging heirloom and named variants into a single category. 
 
-- ✨ Added lavender plant to the game, the first one with the new design. It prefers a dry soil
+- 🔧 Changed plants that had two named variants, removed Green Zebra, Concord, Blenheim and Kingston Black. Each plant has now a maximum of one variant.
+- 🚫 Removed variety sorter for now.
+- 🚫 Removed heirloom crops research.
+- 🔧 Changed "better" plant skills: skills are replaced by Rose, Tropical, Nightshade, Dry Warm and Careless Expert, three crops each. They influence the contracts share.
+- 🔧 Grape, Wheat, and tomato have new designs.
+- 🐛 Changed paving stones to work well with lakes.
+
+# 3.0-beta New Horizons Beta
+
+This is the beta release of the new updated graphics! There is a whole new world rendering technology. Announcement of new DLC, Birds&Bees.
+
+- 🎉 Added lavender plant to the game, the first one with the new design. It prefers a dry soil, with its own research.
+- 🎉 Added lakes and a much nicer vegetation. removed the old ugly rocky system.
 - 🔧 Changed fertilizer economy: Now compost basic goods are worth less, but produce more compost (-36% reduction for grass and weed). Nerfed fertilizer and increased overall and some plant's fertilizer use specifically.
-- 🔧 Moved sugar cane, vanilla and chilli to its own group in the almanac.
+- 🔧 Moved sugar cane, vanilla and chilli to its own group in the almanac. 
+- 🔧 Raspberry, Sugar cane and chilli have new designs.
+
 # 2.11 Full Game Release
 
 This is the first full release of the game! Enjoy
@@ -15,7 +33,7 @@ This is the first full release of the game! Enjoy
 - 🔧 Changed infertile soil: pouring extract now makes infertile soil tillable.
 - ✨ Added quicker pavement building like with fences.
 - 🐛 Fixed grass sprouting over pavement.
-- ✨ Added three new pages to the Necronomicon and rebalanced values.
+- 🎉 Added three new pages to the Necronomicon and rebalanced values.
 - 🔧 Changed vehicle hangar UI to see automation.
 # 2.10.6 QoL VIII
 

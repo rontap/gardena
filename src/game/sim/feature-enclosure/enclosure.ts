@@ -1,4 +1,4 @@
-import type { Coord } from '../building.ts'
+import { AnimalHouse, type Coord } from '../building.ts'
 import type { World } from '../world.ts'
 import type { Enclosure, EnclosureId } from './enclosure.h.ts'
 
@@ -80,7 +80,8 @@ export function rebuild(w: World): void {
         fences.push(at)
       })
     })
-    w.enclosures.set(id, { id, interior, fences })
+    const houses = new Set(interior.map(c => w.cell(c)).filter(c => c instanceof AnimalHouse))
+    w.enclosures.set(id, { id, interior, fences, house: houses.size === 1 ? [...houses][0] : 'none' })
     interior.forEach(c => {
       const k = key(c)
       const list = w.plotEnclosures.get(k)

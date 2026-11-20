@@ -1567,7 +1567,7 @@ describe('beta-6 invariants', () => {
         expect(SHELVES.find(s => s.id === 'land')?.groups.some(g => g.skus.includes('pack-grass'))).toBe(false)
         expect(SHELVES.find(s => s.groups.some(g => g.skus.includes('buy-sorter')))?.id).toBe('storage')
         expect(SHELVES.find(s => s.groups.some(g => g.skus.includes('buy-fence')))?.id).toBe('logic')
-        expect(SHELVES.find(s => s.id === 'land')?.label()).toBe('Decorative')
+        expect(SHELVES.find(s => s.id === 'land')?.label()).toBe('Flooring')
         expect(SHELVES.find(s => s.id === 'land')?.groups.some(g => g.skus.includes('buy-fence'))).toBe(false)
         expect(SHELF_SKUS.includes('pack-grass')).toBe(false)
     })

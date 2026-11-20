@@ -10,6 +10,7 @@ import { HangarUi } from './game/ui/hangar.tsx'
 import { VehicleUi } from './game/ui/vehicle.tsx'
 import { AdditivesUi, SiloUi } from './game/ui/store.tsx'
 import { StationUi } from './game/ui/station.tsx'
+import { HouseUi } from './game/ui/feature-animals/house.tsx'
 import { NecronomiconUi } from './game/ui/necronomicon.tsx'
 import { Hud } from './game/ui/hud.tsx'
 import { Status } from './game/ui/status.tsx'
@@ -234,7 +235,7 @@ export default function App({ sink }: { sink: WorkerSink }) {
       updatePanel(p => (p.kind === 'vehicle' && p.id === cue.id ? p : { kind: 'vehicle', id: cue.id }))
       return
     }
-    if (cue.kind !== 'chest' && cue.kind !== 'silo' && cue.kind !== 'additives' && cue.kind !== 'station' && cue.kind !== 'necronomicon') return
+    if (cue.kind !== 'chest' && cue.kind !== 'silo' && cue.kind !== 'additives' && cue.kind !== 'station' && cue.kind !== 'coop' && cue.kind !== 'necronomicon') return
     const at = cue.at
     updatePanel(p => (p.kind === cue.kind && p.at.col === at.col && p.at.row === at.row ? p : { kind: cue.kind, at }))
   }, [hudN, world])
@@ -1164,6 +1165,16 @@ export default function App({ sink }: { sink: WorkerSink }) {
           )}
           {panel.kind === 'station' && (
             <StationUi
+              world={world}
+              at={panel.at}
+              onClose={() => {
+                world.ackCue()
+                setPanel({ kind: 'none' })
+              }}
+            />
+          )}
+          {panel.kind === 'coop' && (
+            <HouseUi
               world={world}
               at={panel.at}
               onClose={() => {

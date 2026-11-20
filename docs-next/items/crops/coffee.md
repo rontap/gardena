@@ -34,8 +34,8 @@ Fruit at the Market for `CROPS.coffee.sale` × `freshMul(freshness)` × `quality
 
 | id | rule | test |
 |---|---|---|
-| `plants.weed-drop` | a growing coffee lowers its plot's `weedChance` and stops at `WEED_SPRAYED` | `plants.test.ts` |
-| `plants.bnb-crops` | the pack and contract goods exist only with `DLC_BnB` | `plants.test.ts` |
+| `plants.weed-drop` | a growing coffee lowers its plot's `weedChance` and stops at `WEED_SPRAYED` | `crop-rules.test.ts` |
+| `plants.bnb-crops` | the pack and contract goods exist only with `DLC_BnB` | `crop-rules.test.ts` |
 
 ## Art
 

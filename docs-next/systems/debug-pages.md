@@ -23,6 +23,7 @@ Developer pages opened by URL hash. Each one replaces the play tree: no farm run
 | `#debug-contracts` | contract offers for each difficulty (`rollBoardAtD`) and for each day, with a seed and a reputation to change | `debug-contracts.tsx` |
 | `#debug-contracts-balance` | an editable copy of `CONTRACT_TUNING` and the offers it makes ([[features/contracts]]) | `debug-contracts-balance.tsx` |
 | `#debug-weather` | the weather forecast (`forecastWeather`) for a seed, with a button for another seed | `debug-weather.tsx` |
+| `#debug-chickens` | a fenced area on the meadow with chickens and a gardener who walks where you click, with zoom, feather colour, time and chicken count, and switches for the motion rules; below it every chicken pose in all eight bearings. The page runs its own copy of the behaviour with `Math.random`, not the game's; the drawing is the game's `view/chicken-art.ts` and `view/chicken-pose.ts` ([[features/chickens]]) | `debug-chickens.tsx`, `debug-chickens-sim.ts` |
 | `#debug-iconset` | every fruit, growth and tree SVG group, per crop | `debug-iconset.tsx` |
 | `#debug-balance`, `#debug-view` | an editable copy of the economy numbers (`snapshot()`), the income of each crop and variety from them (`compute`), and the income of planting by hand on a chart | `debug-balance.tsx`, `debug-balance.ts`, `debug-balance-chart.tsx` |
 | `#atlas` | every atlas texture at map scale, with a filter and picture effects over props | `atlas-view.tsx` |

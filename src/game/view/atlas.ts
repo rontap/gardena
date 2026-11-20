@@ -34,6 +34,8 @@ import tileAsphalt from '../../assets/tiles/tile-asphalt.svg?raw'
 import tileBrick from '../../assets/tiles/tile-brick.svg?raw'
 import tileCobble from '../../assets/tiles/tile-cobble.svg?raw'
 import tileRustic from '../../assets/tiles/tile-rustic.svg?raw'
+import itemDigPond from '../../assets/items/item-dig-pond.svg?raw'
+import itemLandfill from '../../assets/items/item-landfill.svg?raw'
 import carrot from '../../assets/crops/crop-carrot.svg?raw'
 import potato from '../../assets/crops/crop-potato.svg?raw'
 import wheat from '../../assets/crops/crop-wheat.svg?raw'
@@ -210,6 +212,9 @@ import itemChainsaw from '../../assets/items/item-chainsaw.svg?raw'
 import itemElectricChainsaw from '../../assets/items/item-electric-chainsaw.svg?raw'
 import itemWood from '../../assets/items/item-wood.svg?raw'
 import itemAsh from '../../assets/items/item-ash.svg?raw'
+import itemEgg from '../../assets/items/item-egg.svg?raw'
+import itemBones from '../../assets/items/item-bones.svg?raw'
+import propChickenCoop from '../../assets/props/prop-chicken-coop.svg?raw'
 import itemFlyAgaric from '../../assets/items/item-fly-agaric.svg?raw'
 import itemTruffle from '../../assets/items/item-truffle.svg?raw'
 import itemTruffleExtract from '../../assets/items/item-truffle-extract.svg?raw'
@@ -254,6 +259,8 @@ export type AtlasKey =
   | 'dirt-inset'
   | 'infertile'
   | `tile-${TileId}`
+  | 'dig-pond'
+  | 'landfill'
   | 'rotten'
   | `tuft-${GrassVariant}`
   | 'burrow'
@@ -381,6 +388,9 @@ export type AtlasKey =
   | AxeId
   | 'wood'
   | 'ash'
+  | 'egg'
+  | 'bones'
+  | 'chicken-coop'
   | 'fly-agaric'
   | 'truffle'
   | 'treasure'
@@ -588,6 +598,8 @@ async function load(): Promise<void> {
   put('tile-brick', tileBrick)
   put('tile-cobble', tileCobble)
   put('tile-rustic', tileRustic)
+  put('dig-pond', itemDigPond)
+  put('landfill', itemLandfill)
   put('rotten', cropRotten)
   put('tuft-0', propGrass0)
   put('tuft-1', propGrass1)
@@ -795,6 +807,9 @@ async function load(): Promise<void> {
   put('electric-chainsaw', itemElectricChainsaw)
   put('wood', itemWood)
   put('ash', itemAsh)
+  put('egg', itemEgg)
+  put('bones', itemBones)
+  put('chicken-coop', propChickenCoop)
   put('fly-agaric', itemFlyAgaric)
   put('truffle', itemTruffle)
   put('treasure', itemTreasure)
@@ -978,6 +993,8 @@ export function faceKey(item: Item): AtlasKey {
   if (item.kind === 'fly-agaric') return 'fly-agaric'
   if (item.kind === 'truffle') return 'truffle'
   if (item.kind === 'treasure') return 'treasure'
+  if (item.kind === 'egg') return 'egg'
+  if (item.kind === 'bones') return 'bones'
   const _: never = item
   throw new Error(String(_))
 }

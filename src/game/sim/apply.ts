@@ -9,6 +9,7 @@ import * as necro from './feature-necronomicon/necronomicon.ts'
 import * as place from './feature-place/place.ts'
 import * as store from './store.ts'
 import * as vehicles from './feature-vehicles/vehicle.ts'
+import { buyAnimal } from './feature-animals/animals.ts'
 import {
   acceptContractBody,
   cancelContractBody,
@@ -78,6 +79,11 @@ export function applyCmd(w: World, cmd: Cmd): 'queued' | 'placed' | 'blocked' | 
     case Act.setRestock:
       w.setRestockBody({ col: cmd.c[0], row: cmd.c[1] }, cmd.on)
       return
+    case Act.buyAnimal: {
+      const h = w.cell({ col: cmd.c[0], row: cmd.c[1] })
+      if (h.kind === 'chicken-coop' && buyAnimal(w, h)) w.ping()
+      return
+    }
     case Act.swapChest:
       w.swapChestBody({ col: cmd.c[0], row: cmd.c[1] }, cmd.i)
       return

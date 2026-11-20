@@ -83,6 +83,9 @@ import itemRoastedCoffee from '../../assets/items/item-roasted-coffee.svg?raw'
 import itemGroundCoffee from '../../assets/items/item-ground-coffee.svg?raw'
 import itemSoySauce from '../../assets/items/item-soy-sauce.svg?raw'
 import itemBeehive from '../../assets/items/item-beehive.svg?raw'
+import itemChickenCoop from '../../assets/items/item-chicken-coop.svg?raw'
+import itemEgg from '../../assets/items/item-egg.svg?raw'
+import itemBones from '../../assets/items/item-bones.svg?raw'
 import propMill from '../../assets/props/prop-mill.svg?raw'
 import propStill from '../../assets/props/prop-still.svg?raw'
 import propBarrel from '../../assets/props/prop-barrel.svg?raw'
@@ -140,6 +143,8 @@ import cropGrass from '../../assets/crops/crop-grass.svg?raw'
 import rotaryShovel from '../../assets/items/item-rotary-shovel.svg?raw'
 import diamondPickaxe from '../../assets/items/item-diamond-pickaxe.svg?raw'
 import itemFence from '../../assets/items/item-fence.svg?raw'
+import itemDigPond from '../../assets/items/item-dig-pond.svg?raw'
+import itemLandfill from '../../assets/items/item-landfill.svg?raw'
 import fencePost from '../../assets/joints/fence-post.svg?raw'
 import fenceStub from '../../assets/joints/fence-stub.svg?raw'
 import fenceI from '../../assets/joints/fence-i.svg?raw'
@@ -433,6 +438,8 @@ export function cropInner(id: GrownCrop, stage: string): string {
 export function itemInner(item: Face): string {
   if (item.kind === 'tile') return TILE_ICON[item.tile]
   if (item.kind === 'fence') return svgInner(itemFence)
+  if (item.kind === 'dig-pond') return svgInner(itemDigPond)
+  if (item.kind === 'landfill') return svgInner(itemLandfill)
   if (item.kind === 'pumpjack') return `<g transform="translate(0,6) scale(0.5)">${svgInner(pump)}</g>`
   if (item.kind === 'chest') return svgInner(itemChest)
   if (item.kind === 'grinder') return svgInner(itemGrinder)
@@ -452,6 +459,9 @@ export function itemInner(item: Face): string {
   if (item.kind === 'barrel') return svgInner(itemBarrel)
   if (item.kind === 'freezer') return svgInner(itemFreezer)
   if (item.kind === 'beehive') return svgInner(itemBeehive)
+  if (item.kind === 'chicken-coop') return svgInner(itemChickenCoop)
+  if (item.kind === 'egg') return svgInner(itemEgg)
+  if (item.kind === 'bones') return svgInner(itemBones)
   if (item.kind === 'furnace') return svgInner(itemFurnace)
   if (item.kind === 'refuel') return stageOnly(itemRefuel, 'off')
   if (item.kind === 'weather-station') return svgInner(itemWeatherStation)

@@ -56,9 +56,12 @@ describe('research.job', () => {
 })
 
 describe('research.tiles', () => {
-  test('`buy-tile-paved` `buy-tile-brick` `buy-tile-cobble` `buy-tile-rustic`; cosmetic; keep `ground`.', () => {
+  test('`buy-tile-paved` `buy-tile-cobble` `buy-tile-rustic` after `unlock-landscaping`, `buy-tile-asphalt` after `unlock-vehicles`, `buy-tile-brick` `buy-dig-pond` `buy-landfill` after `unlock-expand`.', () => {
     expect(SKUS['buy-tile-paved']).toMatchObject({ unlock: 'unlock-landscaping', show: 'start' })
-    expect(SKUS['buy-tile-brick']).toMatchObject({ unlock: 'unlock-landscaping', show: 'start' })
+    expect(SKUS['buy-tile-asphalt']).toMatchObject({ unlock: 'unlock-vehicles', show: 'start' })
+    expect(SKUS['buy-tile-brick']).toMatchObject({ unlock: 'unlock-expand', show: 'start' })
+    expect(SKUS['buy-dig-pond']).toMatchObject({ unlock: 'unlock-expand', price: 30 })
+    expect(SKUS['buy-landfill']).toMatchObject({ unlock: 'unlock-expand', price: 60 })
     expect(SKUS['buy-tile-cobble']).toMatchObject({ unlock: 'unlock-landscaping', show: 'start' })
     expect(SKUS['buy-tile-rustic']).toMatchObject({ unlock: 'unlock-landscaping', show: 'start' })
   })

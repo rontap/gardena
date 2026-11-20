@@ -9,7 +9,8 @@ import { type Edge } from './pipe.ts'
 import { Fruits, is } from '../defs/contracts.ts'
 import { countable, mergeInto, mushroomItem, stackable, type Item } from './item.ts'
 import { topIndex } from './drop.ts'
-import { isPlot } from './plot.ts'
+import { POND_FILL } from '../defs/pond.ts'
+import { isPlot, type Plot } from './plot.ts'
 import { HAND_FULL, NEED_EMPTY_HAND } from './prompt.ts'
 import * as field from './feature-field/field.ts'
 import * as machines from './feature-machines/machines.tick.ts'
@@ -17,8 +18,12 @@ import * as vehicles from './feature-vehicles/vehicle.ts'
 import * as store from './store.ts'
 import { fillable } from './nets.ts'
 import { canSacrifice, doSacrifice } from './feature-necronomicon/necronomicon.ts'
+import { doHouse, houseJob } from './feature-animals/animals.ts'
 import { markTutorial } from './tutorial.ts'
+import { findLeg, legLeft, walkSpeed, type Leg } from './walk.ts'
 import type { Intent, TaskName, World } from './world.ts'
+
+type FillSource = Pump | Tap | Well | Extract<Plot, { kind: 'pond' }>
 
 function destOrigin(c: { base: Base }, owned: readonly ChunkId[]): Coord {
   if (c.base.shape === 'circle') return occupiedCells(c.base, owned)[0]
@@ -100,6 +105,8 @@ export function taskName(world: World, i: Intent): TaskName {
       return m.names_building_refuel()
     case 'station':
       return m.names_building_station()
+    case 'coop':
+      return m.names_building_chicken_coop()
     case 'barrel':
       return m.names_building_barrel()
     case 'jam':
@@ -144,15 +151,18 @@ export function taskProgress(world: World): number {
   if (world.act.filling && world.act.hand.kind === 'hold' && world.act.hand.item.kind === 'container') {
     return world.act.hand.item.liters / world.act.hand.item.capacityLiters
   }
-  const at = dest(head, world)
-  if (!world.act.actor.inside(at)) {
-    const tx = at.col + 0.5
-    const ty = at.row + 0.5
-    const span = Math.hypot(world.act.legStart.x - tx, world.act.legStart.y - ty)
-    if (span === 0) return 1
-    return 1 - Math.hypot(world.act.actor.x - tx, world.act.actor.y - ty) / span
-  }
-  return 1
+  if (world.act.actor.inside(dest(head, world))) return 1
+  const way = world.act.way
+  if (way.kind === 'none') return 0
+  return 1 - legLeft(world.act.actor, way.pts) / way.length
+}
+
+function legTo(world: World, at: Coord): Leg {
+  const way = world.act.way
+  if (way.kind === 'walk' && way.to.col === at.col && way.to.row === at.row) return way
+  const leg = findLeg(world, world.act.actor, at)
+  world.act.way = leg
+  return leg
 }
 
 export function tickQueue(world: World, dt: number): void {
@@ -177,7 +187,7 @@ export function tickQueue(world: World, dt: number): void {
   }
   const at = dest(next, world)
   if (!world.act.actor.inside(at)) {
-    world.act.actor.walkToward(at, dt, world.walkSpeed())
+    world.act.actor.follow(legTo(world, at).pts, walkSpeed(world, world.act.actor.cell) * dt)
     return
   }
   begin(world, next)
@@ -348,6 +358,20 @@ export function begin(world: World, i: Intent): void {
       shiftHead(world)
       return
     }
+    case 'coop': {
+      const c = world.cell(i.at)
+      if (c.kind !== 'chicken-coop') {
+        shiftHead(world)
+        return
+      }
+      if (houseJob(world, c) !== 'open') {
+        arm(world, 0.4)
+        return
+      }
+      world.act.cue = { kind: 'coop', at: { ...i.at } }
+      shiftHead(world)
+      return
+    }
     case 'barrel':
       if (!machines.canBarrel(world, i.at)) {
         shiftHead(world)
@@ -493,17 +517,11 @@ export function arm(world: World, seconds: number): void {
   world.act.workTotal = seconds
 }
 
-export function markWalk(world: World, i: Intent): void {
-  if (world.act.actor.inside(dest(i, world))) return
-  world.act.legStart = { x: world.act.actor.x, y: world.act.actor.y }
-}
-
 export function shiftHead(world: World): void {
   world.act.queue.shift()
   world.act.workLeft = 0
   world.act.workTotal = 0
-  const next = world.act.queue[0]
-  if (next !== undefined) markWalk(world, next)
+  world.act.way = { kind: 'none' }
   world.ping()
 }
 
@@ -564,6 +582,10 @@ export function finishWork(world: World): void {
   if (i.act === 'station') {
     machines.doStation(world, i.at)
     world.cue({ kind: 'act', act: 'station' })
+  }
+  if (i.act === 'coop') {
+    doHouse(world, i.at)
+    world.cue({ kind: 'act', act: 'coop' })
   }
   if (i.act === 'barrel') {
     machines.doBarrel(world, i.at)
@@ -628,8 +650,8 @@ export function tickFill(world: World, dt: number): void {
     return
   }
   const c0 = world.cell(head.at)
-  const source: Pump | Tap | Well | undefined =
-    c0.kind === 'pump' || c0.kind === 'tap' || c0.kind === 'well' ? c0 : undefined
+  const source: FillSource | undefined =
+    c0.kind === 'pump' || c0.kind === 'tap' || c0.kind === 'well' || c0.kind === 'pond' ? c0 : undefined
   if (source === undefined) {
     world.act.filling = false
     shiftHead(world)
@@ -651,7 +673,8 @@ export function tickFill(world: World, dt: number): void {
   }
 }
 
-export function fillDraw(world: World, source: Pump | Tap | Well, dt: number): number {
+export function fillDraw(world: World, source: FillSource, dt: number): number {
+  if (source.kind === 'pond') return POND_FILL * dt
   if (source.kind === 'tap') {
     const net = world.netOfCell(source.base)
     if (net === undefined) return 0

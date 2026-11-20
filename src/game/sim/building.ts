@@ -50,6 +50,9 @@ import { byNamed } from '../defs/varieties.ts'
 import { JAM_CROPS, SENSOR_CELL_SKUS, SPIRIT_KINDS, STILL_CROPS, type AnnualId, type BarrelFill, type FurnaceRecipe, type GrownCrop, type Infusable, type JamCrop, type MillRecipe, type PageId, type Reagent, type Signal, type SupperId, type SkuId, type StillCrop, type TreeId } from './ids.ts'
 import { compostValue, giveSlots, isReagent, makeCompost, mergeUnitSale, organic, roastable, slotsCouldTake, type Item, type Slot } from './item.ts'
 import { allSlots, slots, type PadGoods } from './feature-vehicles/pick.ts'
+import type { AnimalKind } from '../defs/animals.ts'
+import type { Animal } from './animal.ts'
+import { houseTakes, tickHouse, unitFeed } from './feature-animals/animals.ts'
 
 const JAM_GOODS = JAM_CROPS.map(c => `jam-${c}` as const)
 const MILL_IN = slots('fruit', ['sugar-cane', 'olive', 'wheat', 'vanilla', 'chilli'])
@@ -214,6 +217,7 @@ export const SKU_FOOT: { readonly [K in string]?: { w: number; h: number } } = {
   'buy-infuser': { w: MILL_W, h: MILL_H },
   'buy-necronomicon': { w: NECRO_W, h: NECRO_H },
   'buy-hangar': { w: HANGAR_W, h: HANGAR_H },
+  'buy-chicken-coop': { w: 2, h: 2 },
   'buy-silo-seed': { w: SILO_W, h: SILO_H },
   'buy-silo-spray': { w: SILO_W, h: SILO_H },
   'buy-silo-produce': { w: SILO_W, h: SILO_H },
@@ -1213,6 +1217,53 @@ export class Beehive extends BaseBuilding {
       dirty = true
     }
     return dirty
+  }
+}
+
+export class AnimalHouse extends BaseBuilding {
+  override readonly ticks = true
+  override readonly pads = 'both'
+  readonly animal: AnimalKind
+  animals: Animal[] = []
+  feed = 0
+  water = 0
+  waiting = false
+  twilight = false
+  gap = 0
+  constructor(base: RectBase, animal: AnimalKind) {
+    super(base)
+    this.animal = animal
+  }
+  override storePorts(): IoPort[] {
+    return defaultStorePorts(this.base).filter(p => p.role === 'in')
+  }
+  override padPorts(): IoPort[] {
+    return defaultPadPorts(this.base).filter(p => p.role === 'in')
+  }
+  override padGoods(_role: 'in' | 'out'): PadGoods {
+    return [...allSlots('fruit'), ...allSlots('seed'), ...slots('compostable', ['grass'])]
+  }
+  override accept(item: Item): number {
+    return houseTakes(this, item)
+  }
+  override apply(item: Item, n: number): void {
+    this.feed += unitFeed(item) * n
+  }
+  override tick(w: World, _at: Coord, dt: number): boolean {
+    return tickHouse(w, this, dt)
+  }
+  forget(): void {
+    this.animals.forEach(a => a.forget())
+    this.gap = 0
+    this.waiting = false
+    this.twilight = false
+  }
+}
+
+export class ChickenCoop extends AnimalHouse {
+  readonly kind = 'chicken-coop' as const
+  constructor(base: RectBase) {
+    super(base, 'chicken')
   }
 }
 

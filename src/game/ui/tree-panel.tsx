@@ -17,6 +17,7 @@ import {
 } from '../view/svgs.ts'
 import { Bar, Btn, Coin, FullDock } from './frame.tsx'
 import { buildTree, keyFromDomId, keyOfResearch, keyOfSkill, type Leaf } from './techtree.ts'
+import { researchTokenGoods, tokenFace, tokenName } from './tokens.tsx'
 
 const token = (name: string): string =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#1c1710'
@@ -596,6 +597,7 @@ function ResearchDetail({ world, id, armed }: { world: World; id: ResearchId; ar
   )
   const skills = leaves.filter((l: Leaf): l is Extract<Leaf, { kind: 'skill' }> => l.kind === 'skill')
   const grants = leaves.filter((l: Leaf): l is Extract<Leaf, { kind: 'grant' }> => l.kind === 'grant')
+  const goods = researchTokenGoods(world, id)
   const kids = node === undefined ? [] : node.children
   return (
     <div className="flex min-h-0 flex-col border-l border-ink/15 pl-3">
@@ -615,10 +617,13 @@ function ResearchDetail({ world, id, armed }: { world: World; id: ResearchId; ar
             </div>
             <div className="mt-2 text-sm text-ink/75">{d.blurb}</div>
             <div className="my-3 border-t border-ink/15" />
-            {skus.length + grants.length > 0 && (
+            {skus.length + goods.length + grants.length > 0 && (
               <UnlockBlock title={m.hud_unlocks()}>
                 {skus.map(l => (
                   <UnlockRow key={l.id} tint="bg-parch" icon={skuInner(l.id)} label={l.label} />
+                ))}
+                {goods.map(g => (
+                  <UnlockRow key={g} tint="bg-parch" icon={tokenFace(g)} label={tokenName(g)} />
                 ))}
                 {grants.map(l => (
                   <UnlockRow key={l.text} tint="bg-ripe/25" label={l.text} />

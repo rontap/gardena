@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'vitest'
-import { CROPS } from '../defs/crops.ts'
+import { CROPS, HAPPY_START } from '../defs/crops.ts'
 import { AXES } from '../defs/items.ts'
 import { HARDNESS } from '../defs/rules.ts'
-import { EXPERT_TREE_CHANCE } from '../defs/skills.ts'
+import { EXPERT_TREE_CHANCE, TEND_WORK } from '../defs/skills.ts'
 import {
   TREES,
   TREE_HAPPY_START,
   TREE_OFF_CHANCE,
+  TREE_YIELD_DAYS,
 } from '../defs/trees.ts'
 import { Tree, frontOf } from './building.ts'
 import { DAY_SECONDS } from './clock.ts'
@@ -410,5 +411,110 @@ describe('water.targets', () => {
     expect(hits).toEqual([{ col: tree.base.col, row: tree.base.row }])
     w.setCell({ col: AT.col, row: AT.row + 1 }, tree)
     expect(sprinklerTargets(w, s)).toHaveLength(1)
+  })
+})
+
+describe('trees.yield', () => {
+  test('tree juvenile then pending; next seam starts yield', () => {
+    const w = new World()
+    const below = { col: AT.col, row: AT.row + 1 }
+    const tree = new Tree('olive', { shape: 'rect', col: AT.col, row: AT.row, w: 1, h: 2 }, makeTreeSoil(TREE_WATER_MID, TREE_FERT_MAX, WEED_CHANCE), HAPPY_START, 1, 0, { kind: 'pending' })
+    w.setCell(AT, tree)
+    w.setCell(below, tree)
+    expect(tree.yield.kind).toBe('pending')
+    w.clock.t = 239.9
+    const d0 = w.clock.day
+    for (let i = 0; i < 20 && w.clock.day === d0; i++) w.tick(1)
+    expect(tree.yield.kind).toBe('on')
+    if (tree.yield.kind === 'on') expect(tree.yield.daysLeft).toBe(2)
+  })
+
+  test('trees.yield', () => {
+    expect(TREES.apricot).toMatchObject({ juvenileSeconds: 192, fruitSeconds: 175 })
+    expect(TREES.apple).toMatchObject({ juvenileSeconds: 240, fruitSeconds: 275 })
+    expect(TREES.cherry).toMatchObject({ juvenileSeconds: 336, fruitSeconds: 135 })
+    expect(TREES.olive).toMatchObject({ juvenileSeconds: 384, fruitSeconds: 235 })
+    expect(CROPS.apricot.sale).toBe(5)
+    expect(CROPS.apple.sale).toBe(8)
+    expect(CROPS.cherry.sale).toBe(4)
+    expect(CROPS.olive.sale).toBe(10)
+    expect(TREE_YIELD_DAYS).toBe(2)
+    const w = new World()
+    const below = { col: AT.col, row: AT.row + 1 }
+    const tree = new Tree('olive', { shape: 'rect', col: AT.col, row: AT.row, w: 1, h: 2 }, makeTreeSoil(TREE_WATER_MID, TREE_FERT_MAX, WEED_CHANCE), HAPPY_START, 1, 0, { kind: 'pending' })
+    w.setCell(AT, tree)
+    w.setCell(below, tree)
+    w.clock.t = 239.9
+    const d1 = w.clock.day
+    for (let i = 0; i < 20 && w.clock.day === d1; i++) w.tick(DT_MAX)
+    expect(tree.yield).toEqual({ kind: 'on', daysLeft: TREE_YIELD_DAYS })
+    expect(tree.juvenile).toBe(1)
+    tree.fruit = 0
+    w.tick(DT_MAX)
+    expect(tree.fruit).toBeCloseTo(DT_MAX / (TREES.olive.fruitSeconds / (2.75 + tree.happiness * 0.5)), 8)
+    tree.yield = { kind: 'on', daysLeft: 1 }
+    tree.tended = true
+    w.clock.t = 239.9
+    const d2 = w.clock.day
+    for (let i = 0; i < 20 && w.clock.day === d2; i++) w.tick(DT_MAX)
+    expect(tree.tended).toBe(false)
+    expect(tree.yield).toEqual({ kind: 'off', chance: -0.25 + tree.happiness * 0.1 })
+    tree.fruit = 0
+    w.tick(DT_MAX)
+    expect(tree.fruit).toBeCloseTo(DT_MAX / (TREES.olive.fruitSeconds / (0.25 + tree.happiness * 0.5)), 8)
+    expect(tree.juvenile).toBe(1)
+    tree.soil.starve(tree.soil.fertilizer)
+    tree.happiness = 0
+    tree.yield = { kind: 'on', daysLeft: 2 }
+    tree.fruit = 0
+    w.tick(DT_MAX)
+    expect(tree.fruit).toBeCloseTo(DT_MAX / (TREES.olive.fruitSeconds / 2.75), 8)
+    expect(tree.happiness).toBe(0)
+    tree.soil.feed(TREE_FERT_MAX)
+    tree.happiness = 1
+    tree.fruit = 0
+    w.tick(DT_MAX)
+    expect(tree.fruit).toBeCloseTo(DT_MAX / (TREES.olive.fruitSeconds / 3.25), 8)
+  })
+})
+
+describe('trees.tend', () => {
+  test('Tend once per off-season: player owns `tending`, empty hand, `cell.kind === \'tree\'`, `juvenile >= 1`, `yield.kind === \'off\'`, `Tree.tended === false`. Either cell of the 1×2. Work `TEND_WORK`. Then `chance += 0.15`, `tended = true`. No cap. Seam `on` → `off`: `tended = false`, then `chance = -0.2`. Not pending. Not `{ on }`. Not juvenile. Prompt **Tend**. Witness `Tree.tended`.', () => {
+    const w = new World()
+    w.family.owned.set('tending', 1)
+    const below = { col: AT.col, row: AT.row + 1 }
+    const tree = new Tree('apple', { shape: 'rect', col: AT.col, row: AT.row, w: 1, h: 2 }, makeTreeSoil(TREE_WATER_MID, TREE_FERT_MAX, WEED_CHANCE), HAPPY_START, 1, 0, { kind: 'off', chance: 0 })
+    w.setCell(AT, tree)
+    w.setCell(below, tree)
+    expect(tree.tended).toBe(false)
+    w.seats[0].hand = { kind: 'empty' }
+    w.seats[0].actor.x = AT.col + 0.5
+    w.seats[0].actor.y = AT.row + 0.5
+    expect(w.canTend(AT)).toBe(true)
+    expect(w.canTend(below)).toBe(true)
+    w.enqueue({ act: 'tend', at: AT })
+    for (let i = 0; i < Math.ceil(TEND_WORK / DT_MAX) + 2; i++) w.tick(DT_MAX)
+    expect(tree.tended).toBe(true)
+    expect(tree.yield).toEqual({ kind: 'off', chance: 0.15 })
+    expect(w.canTend(AT)).toBe(false)
+    tree.yield = { kind: 'pending' }
+    expect(w.canTend(AT)).toBe(false)
+    tree.yield = { kind: 'on', daysLeft: 2 }
+    expect(w.canTend(AT)).toBe(false)
+    tree.juvenile = 0.5
+    tree.yield = { kind: 'off', chance: 0 }
+    tree.tended = false
+    expect(w.canTend(AT)).toBe(false)
+    const saved = dump(w)
+    const cell = saved.chunks[0].cells[AT.row][AT.col]
+    expect(cell.kind === 'tree' && cell.tended).toBe(false)
+    tree.juvenile = 1
+    tree.tended = true
+    const round = parse(JSON.stringify(dump(w)))
+    expect(round.ok).toBe(true)
+    if (round.ok) {
+      const loaded = round.world.cell(AT)
+      expect(loaded.kind === 'tree' && loaded.tended).toBe(true)
+    }
   })
 })

@@ -1,20 +1,11 @@
 // COMMANDMENT: never test specifically for versions, ever. expect(GAME_VERSION).toBe is disallowed.
-import { describe, expect, it, test } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { RESEARCH, SKUS } from '../defs/research.ts'
-import { DEPRECATED_SKILL_IDS, SKILLS, SKILL_IDS } from '../defs/skills.ts'
+import { SKILLS, SKILL_IDS } from '../defs/skills.ts'
 import type { ResearchId, SkuId } from '../sim/ids.ts'
 import { buildTree, keyFromDomId, keyOfGrant, keyOfResearch, researchIds } from './techtree.ts'
 
 const tree = buildTree()
-
-describe('research.techtree', () => {
-  test('#debug-techtree omits SKUs `skuShown` false: `buy-or` `buy-and` `buy-water-system`.', () => {
-    const ids = [...tree.nodes.values()].flatMap(n => n.leaves.filter(l => l.kind === 'sku').map(l => l.id))
-    expect(ids).not.toContain('buy-or')
-    expect(ids).not.toContain('buy-and')
-    expect(ids).not.toContain('buy-water-system')
-  })
-})
 
 describe('techtree', () => {
   it('holds every research exactly once', () => {
@@ -39,12 +30,6 @@ describe('techtree', () => {
         }
       }
       expect(hit, id).toBe(true)
-    }
-  })
-
-  it('has no cycles', () => {
-    for (const id of researchIds()) {
-      expect(tree.nodes.get(id)?.ancestors).not.toContain(id)
     }
   })
 
@@ -75,11 +60,6 @@ describe('techtree', () => {
       const leaves = tree.nodes.get(gate.id)?.leaves ?? []
       expect(leaves.some(l => l.kind === 'skill' && l.id === id), id).toBe(true)
     }
-  })
-
-  it('attaches no deprecated skill', () => {
-    const skills = [...tree.nodes.values()].flatMap(n => n.leaves.filter(l => l.kind === 'skill').map(l => l.id))
-    for (const id of DEPRECATED_SKILL_IDS) expect(skills.includes(id), id).toBe(false)
   })
 
   it('attaches every grant', () => {

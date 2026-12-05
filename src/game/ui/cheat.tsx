@@ -43,6 +43,7 @@ export function Cheat({ world, onClose }: { world: World; onClose: () => void })
           onClick={() => world.cheatMoney()}
         />
         <Row icon={SKILL_POINT} label={m.hud_cheat_points({ n: 10 })} onClick={() => world.cheatPoints()} />
+        <Row label={m.hud_cheat_tokens({ n: 50 })} onClick={() => world.cheatTokens()} />
         <Row label={m.hud_cheat_end_day()} onClick={() => world.endDay()} />
         <Row label={m.hud_cheat_produce()} onClick={() => world.cheatProduce()} />
         <Row label={m.hud_cheat_study({ n: 30 })} onClick={() => world.cheatStudy()} />

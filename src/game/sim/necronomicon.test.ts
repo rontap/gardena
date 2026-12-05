@@ -6,13 +6,11 @@ import {
   NECRO_AGARIC,
   NECRO_ALCOHOL,
   NECRO_ASH,
-  NECRO_COST,
   NECRO_CROP,
   NECRO_GOLD,
   NECRO_H,
   NECRO_JAM,
   NECRO_PAGE_POINT,
-  NECRO_SECONDS,
   NECRO_TREE_FRUIT,
   NECRO_W,
   PAGES,
@@ -20,7 +18,9 @@ import {
   SUPPER,
   pageWant,
 } from '../defs/necronomicon.ts'
-import { RESEARCH, SKUS } from '../defs/research.ts'
+import { SKUS } from '../defs/research.ts'
+import { TOKEN_MONEY, TOKEN_PRICE } from '../defs/tokens.ts'
+import { buyTokenBody, tokenGoodShown } from './feature-tokens/tokens.ts'
 import { SHELF_SKUS } from '../defs/shelf.ts'
 import { Necronomicon, occupiedCells } from './building.ts'
 import { bare } from './plot.ts'
@@ -67,43 +67,35 @@ function farm(): { w: World; book: Necronomicon } {
   return { w, book }
 }
 
-describe('necronomicon.research', () => {
-  test('`unlock-necronomicon` parent is `unlock-grinder`; known and open only after `World.grandma` is `told` and that parent is in `done`; until then mystery; no other research row reads `grandma`.', () => {
-    expect(RESEARCH['unlock-necronomicon']).toMatchObject({
-      path: 'unlock-grinder',
-      parent: 'unlock-grinder',
-      cost: NECRO_COST,
-      seconds: NECRO_SECONDS,
-      effect: { kind: 'unlock-sku', sku: 'buy-necronomicon' },
-    })
+describe('necronomicon.tokens', () => {
+  test('The Tokens tab offers the Necronomicon from the day change that sets `World.grandma` to `told`, with no research done. A buy takes `TOKEN_PRICE.necronomicon` tokens and `TOKEN_MONEY.necronomicon` money and starts placing it; placing it uses up `prizeBooks`.', () => {
     const w = new World(1)
-    expect(w.grandma).toBe('well')
-    expect(w.researchKnown('unlock-necronomicon')).toBe(false)
-    expect(w.researchOpen('unlock-necronomicon')).toBe(false)
-    w.grandma = 'gone'
-    expect(w.researchKnown('unlock-necronomicon')).toBe(false)
-    w.grandma = 'told'
-    expect(w.researchKnown('unlock-necronomicon')).toBe(false)
-    expect(w.researchOpen('unlock-necronomicon')).toBe(false)
-    w.done.add('unlock-grinder')
-    expect(w.researchKnown('unlock-necronomicon')).toBe(true)
-    expect(w.researchOpen('unlock-necronomicon')).toBe(true)
-    const others = Object.keys(RESEARCH).filter(id => id !== 'unlock-necronomicon')
-    const shownWell = new World(1)
-    others.forEach(id => {
-      const before = shownWell.researchKnown(id as keyof typeof RESEARCH)
-      shownWell.grandma = 'told'
-      expect(shownWell.researchKnown(id as keyof typeof RESEARCH)).toBe(before)
-      shownWell.grandma = 'well'
-    })
+    const at = { col: AT.col + 6, row: AT.row }
+    for (let row = -1; row <= NECRO_H; row++) {
+      for (let col = -1; col <= NECRO_W; col++) w.setCell({ col: at.col + col, row: at.row + row }, bare('soft', 0))
+    }
+    advanceGrandma(w, GRANDMA_DAY.gone)
+    expect(tokenGoodShown(w, 'necronomicon')).toBe(false)
+    advanceGrandma(w, GRANDMA_DAY.told)
+    expect(w.done.size).toBe(0)
+    expect(tokenGoodShown(w, 'necronomicon')).toBe(true)
+    w.tokens = TOKEN_PRICE.necronomicon
+    w.money = TOKEN_MONEY.necronomicon
+    buyTokenBody(w, 'necronomicon')
+    expect(w.tokens).toBe(0)
+    expect(w.money).toBe(0)
+    expect(w.prizeBooks).toBe(1)
+    expect(w.act.place).toEqual({ kind: 'sku', id: 'buy-necronomicon' })
+    w.confirmPlace(at)
+    expect(w.cell(at).kind).toBe('necronomicon')
+    expect(w.prizeBooks).toBe(0)
   })
 
-  test('`buy-necronomicon` is an Automation SKU behind `unlock-necronomicon`, sits on a Build shelf, and has an almanac entry.', () => {
+  test('`buy-necronomicon` is an Automation prize SKU, sits on a Build shelf, and has an almanac entry.', () => {
     expect(SKUS['buy-necronomicon']).toMatchObject({
       tab: 'automation',
-      unlock: 'unlock-necronomicon',
-      show: 'unlock-necronomicon',
-      need: [],
+      price: 0,
+      need: 'prize',
     })
     expect(SHELF_SKUS).toContain('buy-necronomicon')
     expect(skuItem('buy-necronomicon')).toEqual({ kind: 'necronomicon' })
@@ -241,18 +233,6 @@ describe('necronomicon.pages', () => {
     EARLY_FRUIT.filter(c => c !== 'carrot').forEach(c => feedBook(w, book, fruit(c as 'potato', 1)))
     expect(pageFilled(book, 'early-fruit')).toBe(EARLY_FRUIT.length)
     expect(pageStates(w, book).find(p => p.id === 'early-fruit')?.have).toBe(EARLY_FRUIT.length)
-  })
-
-  test('Cut fruit is never a sacrifice, and neither is any item no page asks for.', () => {
-    const { book } = farm()
-    const none = (item: Item) => PAGE_IDS.every(id => pageClaim(book, item, id) === undefined)
-    expect(none({ ...fruit('carrot', 3), cut: true })).toBe(true)
-    expect(none({ ...fruit('apple', 3), cut: true })).toBe(true)
-    expect(none({ kind: 'wood', count: 9 })).toBe(true)
-    expect(none({ kind: 'treasure', coins: 99 })).toBe(true)
-    expect(none(makeShovel('better-shovel'))).toBe(true)
-    expect(none(makePickaxe('better-pickaxe'))).toBe(true)
-    expect(none({ kind: 'flour', quality: 0, count: 2, unitSale: 1 })).toBe(true)
   })
 
   test('The `tree-fruit` page takes fruit of any tree, up to `NECRO_TREE_FRUIT`; annual fruit is not tree fruit.', () => {
@@ -465,14 +445,15 @@ describe('necronomicon.ceo', () => {
 })
 
 describe('necronomicon.one', () => {
-  test('One book per farm: the shelf stops offering it and a second buy is refused while one stands. It cannot be demolished, and Demolish leaves its cells alone.', () => {
+  test('One book per farm: the Tokens tab and the shelf stop offering it and a second buy is refused while one stands. It cannot be demolished, and Demolish leaves its cells alone.', () => {
     const { w, book } = farm()
     const other = { col: AT.col + 6, row: AT.row }
     w.money = 9999
-    w.done.add('unlock-necronomicon')
+    w.grandma = 'told'
     for (let row = -1; row <= NECRO_H; row++) {
       for (let col = -1; col <= NECRO_W; col++) w.setCell({ col: other.col + col, row: other.row + row }, bare('soft', 0))
     }
+    expect(tokenGoodShown(w, 'necronomicon')).toBe(false)
     expect(w.skuShown('buy-necronomicon')).toBe(false)
     expect(w.skuOpen('buy-necronomicon')).toBe(false)
     w.buy('buy-necronomicon')

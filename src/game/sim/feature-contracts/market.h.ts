@@ -92,12 +92,8 @@ export type Prize =
   | { kind: 'cash' }
   | { kind: 'tree-seed'; tree: TreeId; named: boolean; count: number }
   | { kind: 'seeds'; crop: PlantCrop; named: boolean; count: number }
-  | { kind: 'fertilizer' }
-  | { kind: 'freezer' }
-  | { kind: 'beehive' }
-  | { kind: 'expansion-slot' }
   | { kind: 'skill-points'; n: number }
-  | { kind: 'tool'; tool: PrizeTool }
+  | { kind: 'tokens'; n: number }
   | { kind: 'ceo' }
 
 export type PrizePool =
@@ -105,19 +101,13 @@ export type PrizePool =
   | 'named-trees'
   | 'named-annuals'
   | 'fruit-annuals'
-  | 'starter-crops'
 
 export type PrizeTemplate =
-  | { kind: 'tree-seed'; tree: TreeId }
-  | { kind: 'fertilizer' }
-  | { kind: 'freezer' }
-  | { kind: 'expansion-slot' }
-  | { kind: 'skill-points'; n: number }
-  | { kind: 'tool' }
+  | { kind: 'trees'; trees: readonly TreeId[]; named: boolean }
   | { kind: 'pool'; pool: PrizePool; count: number }
   | { kind: 'from-cash'; pool: PrizePool }
-  | { kind: 'pool-or-vanilla'; pool: PrizePool; count: number; vanilla: number }
-  | { kind: 'trees'; trees: readonly [TreeId, TreeId] }
+  | { kind: 'skill-points'; n: number }
+  | { kind: 'tokens'; n: number }
 
 export type PrizeBand = 0 | 1 | 2 | 3
 
@@ -167,7 +157,6 @@ export type ContractTuning = {
   freshnessRange: Range
   qualityRange: Range
   largeMul: number
-  beehivePrize: boolean
   goods: { readonly [K in StallGoodId]: GoodTuning }
 }
 
@@ -197,7 +186,7 @@ export type Bins = readonly [Bin] | readonly [Bin, Bin]
 export type Active = { offer: ContractOffer; dueDay: number; bins: Bins }
 
 export type Outcome =
-  | { kind: 'done'; paid: number; prize: Prize }
+  | { kind: 'done'; paid: number; prize: Prize; tokens: number }
   | { kind: 'missed'; sold: number; penalty: number }
   | { kind: 'cancelled'; sold: number; fee: number }
 
@@ -214,6 +203,7 @@ export type HistoryEntry = {
 export type Contracts = {
   active: Active[]
   takenToday: ContractId[]
+  swappedToday: boolean
   history: HistoryEntry[]
   book: CompanyBook
   rep: number

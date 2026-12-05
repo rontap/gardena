@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { HARDNESS } from '../src/game/defs/rules.ts'
-import { CONTRACT_OFFERS, CONTRACT_TUNING, rollBoard } from '../src/game/sim/feature-contracts/market.ts'
+import { CONTRACT_OFFERS, CONTRACT_TUNING, contractTokens, rollBoard } from '../src/game/sim/feature-contracts/market.ts'
 import type { Prize } from '../src/game/sim/feature-contracts/market.h.ts'
 import { Rng } from '../src/game/sim/rng.ts'
 import { DT_MAX } from '../src/game/sim/world.ts'
@@ -9,9 +9,7 @@ import { gotoPlay } from './helpers.ts'
 type Snap = {
   money: number
   points: number
-  prizeSlots: number
-  prizeFreezers: number
-  fert: number
+  tokens: number
   postbox: { kind: string; tree?: string; named?: boolean; crop?: string; count?: number; id?: string }[]
   silo: { crop: string; named: boolean; count: number }[]
 }
@@ -34,6 +32,7 @@ test('Contracts prize: accept, complete, goods paid', async ({ page }) => {
   const index = offers.findIndex(o => o.prize.kind !== 'cash')
   if (index < 0) throw new Error('no prize')
   const prize = offers[index].prize
+  const tokens = contractTokens(offers[index].difficulty)
   const cards = board.getByRole('button')
   await expect(cards).toHaveCount(offers.length)
   const before = await snap(page)
@@ -67,7 +66,7 @@ test('Contracts prize: accept, complete, goods paid', async ({ page }) => {
   }, DT_MAX)
   const after = await snap(page)
   expect(after.active).toBe(0)
-  paid(before, after, prize)
+  paid(before, after, prize, tokens)
 })
 
 async function snap(page: Parameters<typeof gotoPlay>[0]): Promise<Snap & { active: number }> {
@@ -77,14 +76,12 @@ async function snap(page: Parameters<typeof gotoPlay>[0]): Promise<Snap & { acti
         __world?: {
           money: number
           points: number
-          prizeSlots: number
-          prizeFreezers: number
+          tokens: number
           contracts: { active: unknown[] }
           postbox: {
             slots: { kind: string; item?: { kind: string; tree?: string; named?: boolean; crop?: string; count?: number; id?: string } }[]
           }
           silo: { seeds: { crop: string; named: boolean; count: number }[] }
-          additives: { litersOf: (id: string) => number }
         }
       }
     ).__world
@@ -92,9 +89,7 @@ async function snap(page: Parameters<typeof gotoPlay>[0]): Promise<Snap & { acti
     return {
       money: w.money,
       points: w.points,
-      prizeSlots: w.prizeSlots,
-      prizeFreezers: w.prizeFreezers,
-      fert: w.additives.litersOf('fertilizer'),
+      tokens: w.tokens,
       active: w.contracts.active.length,
       postbox: w.postbox.slots.flatMap(s => (s.item === undefined ? [] : [s.item])),
       silo: w.silo.seeds.map(s => ({ crop: s.crop, named: s.named, count: s.count })),
@@ -102,8 +97,9 @@ async function snap(page: Parameters<typeof gotoPlay>[0]): Promise<Snap & { acti
   })
 }
 
-function paid(before: Snap, after: Snap, prize: Prize): void {
+function paid(before: Snap, after: Snap, prize: Prize, tokens: number): void {
   expect(after.money).toBe(before.money)
+  expect(after.tokens).toBe(before.tokens + tokens + (prize.kind === 'tokens' ? prize.n : 0))
   if (prize.kind === 'tree-seed') {
     const hits = after.postbox.filter(d => d.kind === 'tree-seed' && d.tree === prize.tree && d.named === prize.named)
     expect(hits).toHaveLength(prize.count)
@@ -116,22 +112,5 @@ function paid(before: Snap, after: Snap, prize: Prize): void {
     expect(st.count).toBe((had === undefined ? 0 : had.count) + prize.count)
     return
   }
-  if (prize.kind === 'fertilizer') {
-    expect(after.fert).toBeGreaterThan(before.fert)
-    return
-  }
-  if (prize.kind === 'tool') {
-    const hit = after.postbox.find(d => d.kind === 'shovel' || d.kind === 'pickaxe')
-    if (hit === undefined) throw new Error('tool')
-    return
-  }
-  if (prize.kind === 'skill-points') {
-    expect(after.points).toBe(before.points + prize.n)
-    return
-  }
-  if (prize.kind === 'freezer') {
-    expect(after.prizeFreezers).toBe(before.prizeFreezers + 1)
-    return
-  }
-  expect(after.prizeSlots).toBe(before.prizeSlots + 1)
+  if (prize.kind === 'skill-points') expect(after.points).toBe(before.points + prize.n)
 }

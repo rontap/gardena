@@ -7,7 +7,7 @@ export type PondTier = {
 }
 
 export const POND_NEAR: PondTier = {
-  perDay: 2,
+  perDay: 1.5,
   fillMul: 1.4,
   steps: [
     [1, 0],
@@ -18,7 +18,7 @@ export const POND_NEAR: PondTier = {
 }
 
 export const POND_FAR: PondTier = {
-  perDay: 1,
+  perDay: 0.75,
   fillMul: 1.2,
   steps: [
     [2, 0],
@@ -34,8 +34,8 @@ export const POND_FAR: PondTier = {
 
 export const POND_TIERS: readonly PondTier[] = [POND_NEAR, POND_FAR]
 
-export const POND_SIZE_PAD = 2
-export const POND_SIZE_FULL = 7
+export const POND_SIZE_PAD = 1
+export const POND_SIZE_FULL = 8
 
 export const POND_FILL = 2
 

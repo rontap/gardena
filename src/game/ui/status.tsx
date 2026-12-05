@@ -12,7 +12,7 @@ import { DashFace, ItemLineView } from './held.tsx'
 import { faceGfx } from '../view/svgs.ts'
 import { FERT_PLOT_MAX, SOIL_WATER_MAX, WEED_SPRAYED } from '../sim/soil.ts'
 import { isPlot } from '../sim/plot.ts'
-import { pondFeeding, pondWaterOf } from '../sim/pond.ts'
+import { pondFeeding, pondLine, pondWaterOf, type PondWater } from '../sim/pond.ts'
 import { HAPPY_START } from '../defs/crops.ts'
 import { craftState, isCraftCell } from '../sim/feature-machines/recipe.ts'
 import { caskAgeMul, meanQuality } from '../sim/feature-machines/machine.ts'
@@ -36,7 +36,8 @@ export const STAT_COLOR: Record<'green' | 'orange' | 'red', string> = {
 const GROWTH_BLUE = '#4b91c2'
 const GROWTH_EMPTY = '#8b887d'
 
-const BAR = 'h-4 min-w-0 flex-1 overflow-hidden rounded-sm border border-ink/50 bg-ink/20'
+const BAR_BOX = 'min-w-0 flex-1 overflow-hidden rounded-sm border border-ink/50 bg-ink/20'
+const BAR = `h-4 ${BAR_BOX}`
 
 function segmentAt(segments: readonly Segment[], value: number): Segment {
   const segment = segments.findLast(s => s.from <= value)
@@ -52,10 +53,10 @@ function SweepBand({ slow }: { slow?: boolean }) {
   )
 }
 
-function SegmentBar({ value, segments, sweep }: { value: number; segments: readonly Segment[]; sweep?: boolean }) {
+export function SegmentBar({ value, segments, sweep, slim }: { value: number; segments: readonly Segment[]; sweep?: boolean; slim?: boolean }) {
   return (
     <div className="relative flex min-w-0 flex-1">
-      <div className={`flex ${BAR}`}>
+      <div className={`flex ${slim ? `h-2.5 ${BAR_BOX}` : BAR}`}>
         {segments.map(segment => (
           <div
             key={`${segment.from}-${segment.to}`}
@@ -232,7 +233,7 @@ function PlantStats({ world, hover }: { world: World; hover: PromptHit }) {
           segments={waterSegments(cell.soil.mid(stats.waterMidMul), cell.soil.waterMax, stats.waterTolerance)}
           sweep={pondFeeding(cell.soil, pond)}
         />
-        {pond !== undefined && <PondNote perDay={pond.perDay} />}
+        {pond !== undefined && <PondNote world={world} water={pond} />}
       </Rows>
     )
   }
@@ -259,7 +260,7 @@ function PlantStats({ world, hover }: { world: World; hover: PromptHit }) {
           segments={waterSegments(cell.soil.mid(stats.waterMidMul), SOIL_WATER_MAX, stats.waterTolerance)}
           sweep={pondFeeding(cell.soil, pond)}
         />
-        {pond !== undefined && <PondNote perDay={pond.perDay} />}
+        {pond !== undefined && <PondNote world={world} water={pond} />}
         {stats.weedDropPerSec > 0 && <WeedResistance weedChance={cell.soil.weedChance} sweep={cell.soil.weedChance > WEED_SPRAYED} />}
       </Rows>
     )
@@ -286,8 +287,8 @@ function PlantStats({ world, hover }: { world: World; hover: PromptHit }) {
   return null
 }
 
-function PondNote({ perDay }: { perDay: number }) {
-  return <div className="text-sm leading-snug text-ink/70">{m.hud_pond_water({ n: Math.round(perDay * 100) / 100 })}</div>
+function PondNote({ world, water }: { world: World; water: PondWater }) {
+  return <div className="text-sm leading-snug text-ink/70">{pondLine(world, water)}</div>
 }
 
 function WeedResistance({ weedChance, sweep }: { weedChance: number; sweep?: boolean }) {
@@ -359,15 +360,17 @@ function HouseBars({ world, hover }: { world: World; hover: PromptHit }) {
   )
 }
 
-export function AnimalRows({ animal }: { animal: Animal }) {
+export function animalStats(animal: Animal): readonly { label: string; value: number; segments: readonly Segment[] }[] {
   const row = ANIMALS[animal.kind]
-  return (
-    <>
-      <StatRow label={m.hud_happiness()} value={animal.happy} text={pct(animal.happy)} segments={HAPPY_SEGMENTS} />
-      <StatRow label={m.hud_water()} value={animal.water} text={pct(animal.water)} segments={fertSegments(1 - row.waterTol, 1)} />
-      <StatRow label={m.hud_food()} value={animal.food} text={pct(animal.food)} segments={fertSegments(1 - row.foodTol, 1)} />
-    </>
-  )
+  return [
+    { label: m.hud_happiness(), value: animal.happy, segments: HAPPY_SEGMENTS },
+    { label: m.hud_water(), value: animal.water, segments: fertSegments(1 - row.waterTol, 1) },
+    { label: m.hud_food(), value: animal.food, segments: fertSegments(1 - row.foodTol, 1) },
+  ]
+}
+
+function AnimalRows({ animal }: { animal: Animal }) {
+  return animalStats(animal).map(s => <StatRow key={s.label} label={s.label} value={s.value} text={pct(s.value)} segments={s.segments} />)
 }
 
 function AnimalBars({ world, hover }: { world: World; hover: PromptHit }) {

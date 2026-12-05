@@ -143,7 +143,6 @@
   "almanac_caption_growing": "Growing",
   "almanac_caption_seeds": "{tier} seeds",
   "almanac_caption_tree_seed": "{tier} tree seed",
-  "almanac_caption_tool": "Tool",
   "almanac_caption_treasure": "Treasure {min}–{max}",
   "almanac_caption_skill_point": "Skill point",
   "almanac_variety_plain": "Plain",
@@ -320,12 +319,12 @@
   "almanac_mushrooms_happy": "A happier tree gets mushrooms more often. At full happiness a tree's chance is {max} times the chance above, and with no happiness it is {min} times.",
   "almanac_mushrooms_p3": "The share of Truffles among a tree's mushrooms, by the tree's Variety:",
   "almanac_mushrooms_p4": "A mushroom stays for {days} days, then it is gone. Pick it up with an empty hand, or onto a stack of the same mushroom.",
-  "almanac_mushrooms_p5": "Crush a Truffle at a Mill into {n} Truffle extract. Truffle extract and Fly agaric infuse goods at an Infuser, and both mushrooms go into the Compost box and the Furnace. Fly agaric also turns up in Uncommon burrows, and Truffle in Rare ones.",
+  "almanac_mushrooms_p5": "Crush a Truffle at a Mill into {n} Truffle extract. Truffle extract and Fly agaric infuse goods at an Infuser, and both mushrooms go into the Compost box and the Furnace. Fly agaric and Truffle also turn up in burrows.",
   "almanac_pct": "{n}%",
   "almanac_infuse_row": "{first} or {second}",
-  "almanac_burrow_p1": "A burrow is a hole in untilled ground. Dig it with a shovel and one item drops next to it. Nothing shows what you will get until you dig. Digging a burrow does not till the ground, and a pickaxe does nothing to it. You can walk across a burrow, but you cannot place, pave, fence, or plant a tree on it. A Treasure adds its money when you pick it up.",
+  "almanac_burrow_p1": "A burrow is a hole in untilled ground. Dig it with a shovel and you get one find. Most finds drop next to the burrow; a skill point, a token and an expansion permit go straight to the farm. Nothing shows what you will get until you dig. Digging a burrow does not till the ground, and a pickaxe does nothing to it. You can walk across a burrow, but you cannot place, pave, fence, or plant a tree on it. A Treasure adds its money when you pick it up.",
   "almanac_burrow_p2": "{start} burrows are on the farm when you start. Overnight, each piece of land you own can get one new burrow on untilled ground. A burrow stays until you dig it.",
-  "almanac_burrow_p3": "What you dig up is Common, Uncommon, or Rare, chosen when you dig. The farther the burrow is from the house door, and the later in the game you dig it, the more often you get an Uncommon or Rare item. Each dig that does not give a Rare item raises the chance of Rare on your next dig by {step}%. Digging up a Rare item sets that extra chance back to zero.",
+  "almanac_burrow_p3": "Every find is chosen at random. The cards below run from the finds that come up most often to the ones that come up least often.",
   "almanac_infusion_p1": "Infusion is adding one item to a good at the Infuser. Each good takes one of two items, listed below. The good keeps its name, its Quality, and the money the Market pays for it, and shows a plus. Infused goods sell at Market at the percent shown for that good. Selling them does not change that percent. Finishing a contract with Infused goods raises Reputation more than the same contract without them. Infused Extract makes a plant grow faster for longer than Extract does, and the Market does not buy it.",
   "almanac_infusion_p2": "Flakes come from crushing Chilli at a Mill, Vanilla extract from crushing Vanilla, and Truffle extract from crushing a Truffle. Fly agaric comes up around trees."
 }

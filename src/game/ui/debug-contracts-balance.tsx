@@ -66,7 +66,7 @@ import {
   type VarietyAsked,
   type Weighted,
 } from './debug-contracts-balance.ts'
-import { OfferCard, prizeName } from './feature-contracts/contracts.tsx'
+import { OfferCard } from './feature-contracts/contracts.tsx'
 import { Btn, Chrome } from './frame.tsx'
 
 type Tip = { title: string; description: ReactNode } | undefined
@@ -135,12 +135,8 @@ const REWARD_NAME: { readonly [K in RewardKind]: () => string } = {
 const PRIZE_NAME: { readonly [K in PrizeKind]: () => string } = {
   'tree-seed': m.hud_debug_cb_tree_seed,
   seeds: m.hud_debug_cb_seeds,
-  tool: m.almanac_caption_tool,
   'skill-points': m.hud_station_point_name,
-  freezer: m.names_sku_buy_freezer_large,
-  beehive: m.names_sku_buy_beehive,
-  'expansion-slot': m.hud_expansion,
-  fertilizer: m.hud_debug_cb_fertilizer,
+  tokens: m.hud_tokens,
   ceo: m.market_prize_ceo,
 }
 
@@ -325,20 +321,17 @@ function CountEdit({ c, d, onChange }: { c: SeedCount; d: SeedCount; onChange: (
 function choiceNames(e: RewardEntry): readonly string[] {
   if (e.kind === 'tree-seed') return e.choices.map(x => cropVariety(x.of.tree, x.of.named))
   if (e.kind === 'seeds') return e.choices.map(x => cropVariety(x.of.crop, x.of.named))
-  if (e.kind === 'tool') return e.choices.map(x => prizeName({ kind: 'tool', tool: x.of }))
   return []
 }
 
 function reweighed(e: RewardEntry, i: number, w: number): RewardEntry {
   if (e.kind === 'tree-seed') return { ...e, choices: withWeight(e.choices, i, w) }
   if (e.kind === 'seeds') return { ...e, choices: withWeight(e.choices, i, w) }
-  if (e.kind === 'tool') return { ...e, choices: withWeight(e.choices, i, w) }
   return e
 }
 
 function recounted(e: RewardEntry, count: FixedCount): RewardEntry {
-  if (e.kind === 'tree-seed' || e.kind === 'seeds' || e.kind === 'skill-points') return { ...e, count }
-  return e
+  return { ...e, count }
 }
 
 function EntryRow({ e, d, onChange }: { e: RewardEntry; d: RewardEntry; onChange: (e: RewardEntry) => void }) {

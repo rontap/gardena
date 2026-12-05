@@ -1,4 +1,5 @@
 import math
+import random
 
 from gen import Canvas
 
@@ -1720,7 +1721,495 @@ def bones():
     return Canvas().grid(BONE)
 
 
+# ---------------------------------------------------------------- house
+# 192 x 144 pixels, 48 to a tile: half an art unit per pixel ('px': 2). Light from the top left.
+
+HOUSE_TOP = 14  # first roof row
+HOUSE_EAVE = 86  # last roof row
+HOUSE_WALL = (4, 92, 187, 141)
+# one step darker, for a shadow on any part
+DARKER = {'H': 'h', 'h': 's', 's': 'm', 'm': 'N', 'T': 'R', 'R': 'Q', 'Q': 'q',
+          'S': 'n', 'n': 'N', 'N': 'x', 'W': 'd', 'd': 'D', 'D': 'o', 'L': 'g', 'g': 'G'}
+# one roof tile seen from the front: rounded lower end, lit on its left, the course above's shadow on top
+ROOF_TILE = [
+    'QQQQQQQq',
+    'TTRRRRQq',
+    'TTRRRRQq',
+    'TTRRRRQq',
+    'TTRRRRQq',
+    'qTTRRQqq',
+    'qqqqqqqq',
+]
+HOUSE_LEAF = ['.gL.', 'GggG', '.Gg.', '.GG.']
+HOUSE_FLOWER = ['.cc.', 'cyck', 'kcc.']
+VINE_LEAVES = (['.LL.', 'Lgg.', 'gGg.', '.G..'], ['.L.', 'LgG', '.G.'], ['LL..', 'gggL', '.GG.'])
+
+
+class HouseCanvas(Canvas):
+    def get(self, x, y):
+        return self.px[y][x] if 0 <= x < self.w and 0 <= y < self.h else None
+
+    def frame(self, x0, y0, x1, y1):
+        for x in range(x0, x1 + 1):
+            self.put(x, y0, 'k')
+            self.put(x, y1, 'k')
+        for y in range(y0, y1 + 1):
+            self.put(x0, y, 'k')
+            self.put(x1, y, 'k')
+
+    def shade(self, x0, y0, x1, y1):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                c = self.get(x, y)
+                if c in DARKER:
+                    self.put(x, y, DARKER[c])
+
+    def stamp(self, x, y, rows, mirror=False):
+        for j, row in enumerate(rows):
+            for i, c in enumerate(row):
+                self.put(x - i if mirror else x + i, y + j, c)
+
+
+def roof_l(y):
+    return 2 + HOUSE_EAVE - y
+
+
+def roof_r(y):
+    return 189 - HOUSE_EAVE + y
+
+
+def house_roof(cv, rnd):
+    for y in range(HOUSE_TOP - 2, HOUSE_EAVE + 1):
+        for x in range(roof_l(y) - 2, roof_r(y) + 3):
+            cv.put(x, y, 'k')
+    # courses from the eave up, staggered by half a tile; some tiles older (darker), a few newer
+    old = {'T': 'R', 'R': 'Q', 'Q': 'Q', 'q': 'q'}
+    new = {'T': 'T', 'R': 'T', 'Q': 'R', 'q': 'q'}
+    ch, tw = len(ROOF_TILE), len(ROOF_TILE[0])
+    i = 0
+    yb = HOUSE_EAVE
+    while yb - ch + 1 > HOUSE_TOP + 3:
+        y0 = yb - ch + 1
+        off = (i % 2) * (tw // 2)
+        tones = {}
+        for y in range(y0, yb + 1):
+            for x in range(roof_l(y), roof_r(y) + 1):
+                t = (x - 2 + off) // tw
+                if t not in tones:
+                    v = rnd.random()
+                    tones[t] = old if v < 0.14 else (new if v > 0.95 else None)
+                c = ROOF_TILE[y - y0][(x - 2 + off) % tw]
+                cv.put(x, y, tones[t][c] if tones[t] else c)
+        yb -= ch
+        i += 1
+    # moss on the lower courses recolours the tiles it covers
+    on = {'T': 'g', 'R': 'G', 'Q': 'G'}
+    for mx, my, mr in ((50, 81, 5), (76, 74, 3), (130, 80, 6), (162, 83, 4), (106, 67, 3)):
+        for y in range(my - mr, my + mr):
+            for x in range(mx - 2 * mr, mx + 2 * mr):
+                d = math.hypot((x - mx) / (2 * mr), (y - my) / mr)
+                if d < 0.55 or (d < 0.9 and rnd.random() < 0.9 - d):
+                    if roof_l(y) + 3 < x < roof_r(y) - 3 and cv.get(x, y) in on:
+                        cv.put(x, y, on[cv.get(x, y)])
+    # ridge caps above the last course
+    for y in range(HOUSE_TOP, yb + 1):
+        for x in range(roof_l(y), roof_r(y) + 1):
+            cv.put(x, y, 'T' if y == HOUSE_TOP else ('q' if y == yb else ('R' if (x - roof_l(y)) % 7 else 'Q')))
+    # hip caps: a three-pixel band down each slope, lit on the left
+    for y in range(HOUSE_TOP, HOUSE_EAVE + 1):
+        joint = (HOUSE_EAVE - y) % 7 == 0
+        for k in range(3):
+            cv.put(roof_l(y) + k, y, 'q' if joint else ('T' if k < 2 else 'R'))
+            cv.put(roof_r(y) - k, y, 'q' if joint else ('Q' if k < 2 else 'R'))
+        cv.put(roof_l(y) + 3, y, 'q')
+        cv.put(roof_r(y) - 3, y, 'q')
+    # fascia board under the eave
+    for y, c in zip(range(HOUSE_EAVE + 1, HOUSE_EAVE + 6), 'kWdDk'):
+        for x in range(192):
+            cv.put(x, y, c if 1 <= x <= 190 else 'k')
+
+
+def house_chimney(cv):
+    x0, x1, y0, y1 = 28, 45, 26, 70
+    for y in range(y0 - 1, y1 + 1):
+        for x in range(x0 - 2, x1 + 3):
+            if cv.get(x, y) is None or x in (x0 - 2, x0 - 1, x1 + 1, x1 + 2) or y == y0 - 1:
+                cv.put(x, y, 'k')
+    # bricks 7 x 4 with light mortar, every third one darker
+    for y in range(y0, y1 + 1):
+        r, off = (y - y0) % 4, (y - y0) // 4 % 2 * 4
+        for x in range(x0, x1 + 1):
+            t = x - x0 + off
+            cv.put(x, y, 's' if r == 3 or t % 7 == 0 else ('T' if r == 0 else ('Q' if t // 7 % 3 == 0 else 'R')))
+    cv.shade(x1 - 3, y0, x1, y1)
+    # cap stone
+    for x in range(x0 - 4, x1 + 5):
+        cv.put(x, y0 - 6, 'k')
+        cv.put(x, y0 - 1, 'k')
+        for y, c in zip(range(y0 - 5, y0 - 1), 'Hhhs'):
+            cv.put(x, y, c if x0 - 3 <= x <= x1 + 3 else 'k')
+    # its shadow on the tiles to the right and below
+    for y in range(y1 - 28, y1 + 5):
+        cv.shade(x1 + 3, y, min(x1 + 2 + min(9, (y - y1 + 28) // 2 + 2), roof_r(y) - 4), y)
+    cv.shade(x0 - 2, y1 + 1, x1 + 2, y1 + 2)
+
+
+def house_wall(cv, rnd):
+    x0, y0, x1, y1 = HOUSE_WALL
+    cv.rect(x0 - 2, y0, x1 - x0 + 5, y1 - y0 + 3, 'k')
+    cv.rect(x0, y0, x1 - x0 + 1, y1 - y0 + 1, 'H')
+    # where the limewash has fallen off: three bare stones
+    for sx, sy, ln in ((110, 116, 12), (118, 123, 10), (106, 123, 11)):
+        for x in range(sx, sx + ln):
+            for r in range(7):
+                edge = r in (0, 6) or x in (sx, sx + ln - 1)
+                cv.put(x, sy + r, 'm' if edge else ('s' if r == 5 or (r > 1 and x == sx + ln - 2) else 'h'))
+    # corner stones, long and short in turn
+    for side in (0, 1):
+        for y in range(y0, y1 - 8, 7):
+            ln = 9 if (y - y0) // 7 % 2 else 14
+            xa = x0 if side == 0 else x1 - ln + 1
+            for x in range(xa, xa + ln):
+                for r in range(7):
+                    joint = r == 6 or x == (xa + ln - 1 if side == 0 else xa)
+                    cv.put(x, y + r, 'm' if joint else ('H' if r == 0 else ('s' if r == 5 else 'h')))
+    # plinth: two courses of field stone
+    x = x0
+    while x <= x1:
+        ln = rnd.randrange(14, 24)
+        for xx in range(x, min(x + ln, x1 + 1)):
+            for r in range(10):
+                joint = r in (4, 9) or xx == x + ln - 1
+                cv.put(xx, y1 - 9 + r, 'x' if joint else ('S' if r in (0, 5) else ('N' if r in (3, 8) else 'n')))
+        x += ln
+    # the eave's shadow
+    cv.shade(x0, y0, x1, y0 + 2)
+    cv.shade(x0, y0, x1, y0 + 1)
+
+
+def house_door(cv):
+    x0, x1, y0, y1 = 62, 85, 104, 141
+    split = (x0 + 11, x0 + 12)
+    # stone frame, a joint every nine rows
+    cv.rect(x0 - 5, y0 - 5, x1 - x0 + 11, y1 - y0 + 6, 'k')
+    for y in range(y0 - 4, y1 + 1):
+        for x in range(x0 - 4, x1 + 5):
+            c = 'H' if x < x0 - 2 or y == y0 - 4 else ('s' if x > x1 + 2 else 'h')
+            cv.put(x, y, 'm' if (y - y0) % 9 == 8 and x0 - 4 < x < x1 + 4 else c)
+    # two leaves of planks, two ledgers across each
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            p = (x - x0) % 6
+            c = 'o' if x in split else ('W' if p == 0 else ('D' if p == 5 else 'd'))
+            cv.put(x, y, 'k' if y == y0 or x in (x0, x1) else c)
+    for y in (y0 + 6, y1 - 8):
+        for x in range(x0 + 1, x1):
+            if x not in split:
+                for r, c in enumerate('WdDo'):
+                    cv.put(x, y + r, c)
+    cv.rect(78, 122, 2, 2, 'y')
+    cv.put(79, 123, 'D')
+    # door step
+    for x in range(x0 - 6, x1 + 7):
+        stone = x0 - 5 <= x <= x1 + 5
+        cv.put(x, y1 - 2, 'k')
+        cv.put(x, y1 - 1, 'S' if stone else 'k')
+        cv.put(x, y1, 'N' if stone else 'k')
+
+
+def house_window(cv, x0, y0):
+    w, h = 26, 20
+    x1, y1 = x0 + w - 1, y0 + h - 1
+    # stone lintel
+    for x in range(x0 - 3, x1 + 4):
+        cv.put(x, y0 - 5, 'k')
+        for y, c in zip(range(y0 - 4, y0 - 1), 'Hhs'):
+            cv.put(x, y, c if x0 - 2 <= x <= x1 + 2 else 'k')
+    cv.frame(x0 - 1, y0 - 1, x1 + 1, y1 + 1)
+    # wooden frame and cross, four panes darker at the top
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            fx, fy = x - x0, y - y0
+            if fx < 2 or fx > w - 3 or fy < 2 or fy > h - 3 or fx in (12, 13) or fy in (9, 10):
+                c = 'W' if fx == 0 or fy == 0 else ('D' if fx == w - 1 or fy == h - 1 else 'd')
+            else:
+                c = 'B' if fy < 4 else 'w'
+            cv.put(x, y, c)
+    for gx in (x0 + 3, x0 + 15):
+        for k in range(4):
+            cv.put(gx + k, y0 + 7 - k, 'H')
+        cv.put(gx + 3, y0 + 6, 'H')
+    # curtains, gathered lower down
+    for y in range(y0 + 2, y0 + 17):
+        n = 3 if y < y0 + 9 else max(1, 3 - (y - y0 - 9) // 3)
+        for k in range(n):
+            c = 'b' if k < n - 1 else 'r'
+            cv.put(x0 + 2 + k, y, c)
+            cv.put(x1 - 2 - k, y, c)
+    # shutters
+    for sx in (x0 - 10, x1 + 3):
+        cv.frame(sx - 1, y0 - 1, sx + 8, y1 + 1)
+        for y in range(y0, y1 + 1):
+            for x in range(sx, sx + 8):
+                p = (x - sx) % 4
+                cv.put(x, y, 'L' if p == 0 else ('G' if p == 3 else 'g'))
+        for y in (y0 + 4, y1 - 4):
+            for x in range(sx, sx + 8):
+                cv.put(x, y, 'G')
+
+
+def flower_box(cv, x0, y0, rnd):
+    x1 = x0 + 31
+    # leaves and blooms, then the box over their stems
+    for k in range(9):
+        lx = x0 + 3 + k * 3 + rnd.randrange(-1, 2)
+        cv.stamp(lx - 1, y0 - rnd.randrange(4, 8) + 2, HOUSE_LEAF)
+    for k in range(4):
+        fx = x0 + 5 + k * 7 + rnd.randrange(-1, 2)
+        fy = y0 - rnd.randrange(5, 8)
+        cv.stamp(fx - 1, fy - 1, [row.replace('c', 'rb'[k % 2]) for row in HOUSE_FLOWER])
+    for y in range(y0, y0 + 7):
+        for x in range(x0, x1 + 1):
+            edge = x in (x0, x1) or y in (y0, y0 + 6)
+            cv.put(x, y, 'k' if edge else ('W' if y == y0 + 1 else ('D' if y == y0 + 5 else 'd')))
+    for x in range(x0 + 8, x1, 8):
+        for y in range(y0 + 2, y0 + 5):
+            cv.put(x, y, 'D')
+
+
+def house_vine(cv, rnd, x0):
+    # a swaying stem from the ground to the eave, leaves on both sides, a runner each way under the eave
+    pts = [(x0 + round(2 * math.sin((139 - y) / 7)), y) for y in range(139, 94, -1)]
+    for a, b in zip(pts, pts[1:]):
+        for x in range(min(a[0], b[0]), max(a[0], b[0]) + 1):
+            cv.put(x, b[1], 'G')
+    at = {y: x for x, y in pts}
+    y = 134
+    side = 1
+    while y > 96:
+        cv.stamp(at[y] + side, y - 1, rnd.choice(VINE_LEAVES), side < 0)
+        side = -side
+        y -= rnd.choice((2, 3, 3, 4))
+    top = pts[-1][0]
+    for side in (-1, 1):
+        for k in range(1, 24):
+            x, y = top + side * k, 95 + round(math.sin(k / 4))
+            cv.put(x, y, 'G')
+            if k % 5 == 3:
+                cv.stamp(x, y - 1 + (k // 5) % 2, rnd.choice(VINE_LEAVES), side < 0)
+
+
+def house():
+    rnd = random.Random(7)
+    cv = HouseCanvas(192, 144)
+    house_roof(cv, rnd)
+    house_chimney(cv)
+    house_wall(cv, rnd)
+    house_door(cv)
+    for x in (18, 148):
+        house_window(cv, x, 104)
+    for x in (15, 145):
+        flower_box(cv, x, 126, rnd)
+    house_vine(cv, rnd, 100)
+    return cv
+
+
+# ---------------------------------------------------------------- yard props
+# 48 pixels to a tile ('px': 2), one-pixel ink, light from the top left. Grass at the foot of each.
+
+def hrun(cv, x0, x1, y, c):
+    for x in range(x0, x1 + 1):
+        cv.put(x, y, c)
+
+
+def vrun(cv, x, y0, y1, c):
+    for y in range(y0, y1 + 1):
+        cv.put(x, y, c)
+
+
+def panel(cv, x0, y0, x1, y1, fill, lit=None, shade=None):
+    """Inked rectangle from corner to corner, inclusive; lit top and left edge, shaded bottom and right."""
+    cv.rect(x0, y0, x1 - x0 + 1, y1 - y0 + 1, 'k')
+    cv.rect(x0 + 1, y0 + 1, x1 - x0 - 1, y1 - y0 - 1, fill)
+    if shade:
+        hrun(cv, x0 + 1, x1 - 1, y1 - 1, shade)
+        vrun(cv, x1 - 1, y0 + 1, y1 - 1, shade)
+    if lit:
+        hrun(cv, x0 + 1, x1 - 1, y0 + 1, lit)
+        vrun(cv, x0 + 1, y0 + 1, y1 - 1, lit)
+
+
+def rod(cv, x0, y0, x1, y1, fill, t=2, lit=None):
+    """Inked bar t pixels thick from one point to another."""
+    n = max(abs(x1 - x0), abs(y1 - y0), 1)
+    pts = [(round(x0 + (x1 - x0) * i / n), round(y0 + (y1 - y0) * i / n)) for i in range(n + 1)]
+    for x, y in pts:
+        cv.rect(x - 1, y - 1, t + 2, t + 2, 'k')
+    for x, y in pts:
+        cv.rect(x, y, t, t, fill)
+    if lit:
+        for x, y in pts:
+            cv.put(x, y, lit)
+
+
+def tuft(cv, x, y, rnd, n=3):
+    for i in range(n):
+        bx = x + (i - n // 2) * 2 + rnd.randint(0, 1)
+        h = rnd.randint(3, 6)
+        lean = rnd.choice((-1, 0, 1))
+        for j in range(h):
+            px = bx + (lean if j >= h - 2 else 0)
+            cv.put(px, y - j, 'G' if j < 2 else ('L' if j == h - 1 else 'g'))
+            if j < h - 1:
+                cv.put(px + 1, y - j, 'G')
+
+
+# pump: a riveted tank and a walking beam over a well head. The beam ('arm') rocks on PUMP_PIVOT.
+PUMP_PIVOT = (58, 12)
+HORSE_HEAD = ["eeeeeee.", "iiiiiiii", "iiiiiiii", "iiiiiiii", ".iiiiiii", "..iiiiii", "...iiiii", "....iiii", "....iiii", "....OOOO"]
+
+
+def pump_body():
+    cv = Canvas(96, 48)
+    rnd = random.Random(19)
+    panel(cv, 1, 42, 34, 46, 'n', 'S', 'N')
+    panel(cv, 3, 11, 31, 43, 'e', 'h', 'i')
+    vrun(cv, 28, 12, 42, 'i')
+    cv.blob(4, 8, ["....eeeeeeeeeeeeeeeeeee....", ".eehhhhhhhhhhhhhhhhhhhhhee.", "eeeeeeeeeeeeeeeeeeeeeeeeeee"])
+    for y in (21, 32):
+        hrun(cv, 4, 30, y, 'i')
+        for x in range(6, 30, 3):
+            cv.put(x, y - 1, 'O')
+    for x in (8, 11):
+        vrun(cv, x, 12, 42, 'o')
+    for y in range(14, 42, 4):
+        hrun(cv, 8, 11, y, 'o')
+    panel(cv, 38, 42, 93, 46, 'D', 'd')
+    panel(cv, 31, 37, 84, 40, 'i', 'e', 'O')
+    for x in (50, 70):
+        panel(cv, x, 36, x + 2, 41, 'e')
+    rod(cv, 46, 42, 56, 16, 'd', 3, 'W')
+    rod(cv, 68, 42, 59, 16, 'd', 3, 'W')
+    rod(cv, 51, 31, 64, 31, 'd', 2, 'W')
+    panel(cv, 54, 13, 62, 19, 'i', 'e', 'O')
+    panel(cv, 81, 32, 91, 43, 'i', 'e', 'O')
+    panel(cv, 84, 27, 88, 33, 'e', 'h')
+    tuft(cv, 36, 47, rnd)
+    tuft(cv, 76, 47, rnd)
+    tuft(cv, 90, 47, rnd)
+    return cv
+
+
+def pump_arm():
+    cv = Canvas(96, 48)
+    panel(cv, 36, 10, 84, 14, 'i', 'e', 'O')
+    panel(cv, 30, 7, 40, 17, 'O', 'i')
+    cv.blob(82, 7, HORSE_HEAD)
+    rod(cv, 86, 17, 86, 28, 'e', 1)
+    panel(cv, 55, 9, 61, 15, 'e', 'h', 'i')
+    return cv
+
+
+# tap: a cast-iron standpipe. The lever turns on TAP_PIVOT; flow-a and flow-b are the water while a bucket fills.
+TAP_PIVOT = (31, 14)
+
+
+def tap_body():
+    cv = Canvas(48, 48)
+    rnd = random.Random(3)
+    hrun(cv, 9, 38, 46, 'G')
+    panel(cv, 8, 39, 39, 45, 'n', 'S', 'N')
+    panel(cv, 10, 40, 16, 43, 'x')
+    panel(cv, 19, 12, 29, 38, 'G', 'g', 'O')
+    cv.blob(20, 8, ["..gggg...", ".gggGGGG.", "gGGGGGGGO", "gGGGGGGGO"])
+    panel(cv, 17, 33, 31, 39, 'G', 'g', 'O')
+    cv.blob(13, 19, ["gggggg", "GGGGGO", "GO....", "GO....", "OO...."])
+    panel(cv, 29, 12, 33, 16, 'i', 'e')
+    tuft(cv, 6, 46, rnd)
+    tuft(cv, 41, 46, rnd)
+    return cv
+
+
+def tap_lever():
+    cv = Canvas(48, 48)
+    rod(cv, 32, 13, 41, 8, 'i', 2, 'e')
+    panel(cv, 40, 5, 44, 9, 'i', 'e', 'O')
+    return cv
+
+
+def tap_flow(phase):
+    cv = Canvas(48, 48)
+    for y in range(24, 41):
+        cv.put(13, y, 'w')
+        cv.put(14, y, 'H' if (y + phase) % 4 == 0 else 'w')
+    for x, y in (((11, 39), (16, 38)) if phase else ((10, 38), (17, 39))):
+        cv.put(x, y, 'H')
+    return cv
+
+
+# grinder: the drum on a wooden base, hopper on top, outlet and seeds on the left, crank on the right.
+def grinder():
+    cv = Canvas(48, 48)
+    rnd = random.Random(7)
+    hrun(cv, 5, 42, 46, 'G')
+    panel(cv, 4, 34, 43, 44, 'D', 'd', 'o')
+    hrun(cv, 5, 42, 39, 'o')
+    for x, y in ((12, 37), (27, 36), (36, 41), (18, 42)):
+        cv.put(x, y, 'o')
+    panel(cv, 12, 9, 29, 17, 'd', 'W', 'D')
+    hrun(cv, 13, 28, 10, 'o')
+    for x in (15, 19, 24):
+        cv.put(x, 10, 'y')
+    panel(cv, 6, 16, 35, 34, 'i')
+    for y in (17, 18, 19):
+        hrun(cv, 7, 34, y, 'e')
+    hrun(cv, 9, 20, 17, 'h')
+    for y in (31, 32, 33):
+        hrun(cv, 7, 34, y, 'O')
+    for x in (14, 27):
+        vrun(cv, x, 17, 33, 'k')
+        vrun(cv, x + 1, 20, 30, 'e')
+    panel(cv, 2, 24, 7, 33, 'O', 'i')
+    for x, y in ((3, 34), (4, 34), (2, 35), (4, 35), (5, 35), (6, 36)):
+        cv.put(x, y, 'y')
+    cv.put(3, 35, 'd')
+    panel(cv, 34, 18, 45, 22, 'e', 'h', 'i')
+    panel(cv, 40, 21, 45, 31, 'e', 'h', 'i')
+    panel(cv, 36, 28, 45, 33, 'e', 'h', 'i')
+    tuft(cv, 4, 47, rnd)
+    tuft(cv, 43, 47, rnd)
+    return cv
+
+
+# postbox: box on a wooden post; the flag lies down ('off') or stands up ('on') on a pivot at the box's right side.
+def postbox(on):
+    cv = Canvas(48, 48)
+    rnd = random.Random(11)
+    panel(cv, 18, 31, 26, 46, 'd', 'W', 'D')
+    vrun(cv, 22, 35, 43, 'D')
+    panel(cv, 4, 12, 36, 32, 'e', 'h', 'i')
+    panel(cv, 7, 8, 33, 13, 'i', 'e')
+    panel(cv, 8, 16, 28, 29, 'i', 'e', 'O')
+    panel(cv, 20, 20, 26, 25, 'h', None, 's')
+    hrun(cv, 11, 17, 19, 'O')
+    if on:
+        panel(cv, 37, 8, 40, 23, 'i', 'e')
+        panel(cv, 40, 4, 47, 13, 'w', 'H', 'B')
+    else:
+        panel(cv, 37, 19, 46, 28, 'r', 'b', 'R')
+    panel(cv, 35, 21, 39, 25, 'i', 'e')
+    tuft(cv, 18, 47, rnd, 4)
+    tuft(cv, 25, 47, rnd, 4)
+    tuft(cv, 21, 47, rnd, 2)
+    return cv
+
+
 FILES = {
+    'prop-pump': {'size': (96, 48), 'px': 2, 'groups': [('body', pump_body()), ('arm', pump_arm())]},
+    'prop-tap': {'size': (48, 48), 'px': 2, 'groups': [('body', tap_body()), ('lever', tap_lever()), ('flow-a', tap_flow(0)), ('flow-b', tap_flow(2))]},
+    'prop-grinder': {'size': (48, 48), 'px': 2, 'groups': [(None, grinder())]},
+    'prop-postbox': {'size': (48, 48), 'px': 2, 'groups': [('off', postbox(False)), ('on', postbox(True))]},
+    'prop-house': {'size': (192, 144), 'px': 2, 'groups': [(None, house())]},
     'prop-chicken-coop': {'size': (48, 48), 'groups': [(None, chicken_coop())]},
     'item-chicken-coop': {'groups': [(None, chicken_coop_face())]},
     'item-egg': {'groups': [(None, egg())]},

@@ -5,6 +5,8 @@ import { isIoCell, IO_SKUS } from '../feature-machines/machine.ts'
 import { PAD_SKUS } from '../feature-vehicles/vehicle.ts'
 import { bare } from '../plot.ts'
 import type { SkuId } from '../ids.ts'
+import { FREEZER_LARGE_SLOTS } from '../../defs/items.ts'
+import { SKUS } from '../../defs/research.ts'
 import { RULES_NORMAL } from '../../defs/rules.ts'
 import { World } from '../world.ts'
 
@@ -22,6 +24,8 @@ function ready(): World {
   w.money = 9999
   w.prizeFreezers = 1
   w.prizeHives = 1
+  w.prizeBooks = 1
+  w.prizeWarehouses = 1
   return w
 }
 
@@ -173,5 +177,26 @@ describe('place.ghost-io', () => {
       expect([id, isIoCell(c)]).toEqual([id, IO_SKUS.includes(id)])
       expect([id, 'pads' in c && c.pads === 'both']).toEqual([id, PAD_SKUS.includes(id)])
     })
+  })
+})
+
+describe('place.prize-freezer', () => {
+  test('The large freezer is not for sale: it opens only while a contract prize is banked, and placing it spends the stock.', () => {
+    const w = new World(1)
+    expect(SKUS['buy-freezer-large'].need).toBe('prize')
+    expect(w.skuShown('buy-freezer-large')).toBe(false)
+    expect(w.skuOpen('buy-freezer-large')).toBe(false)
+    w.prizeFreezers = 1
+    expect(w.skuShown('buy-freezer-large')).toBe(true)
+    expect(w.skuOpen('buy-freezer-large')).toBe(true)
+    const at = { col: 10, row: 12 }
+    w.buy('buy-freezer-large')
+    w.confirmPlace(at)
+    const cell = w.cell(at)
+    expect(cell.kind).toBe('freezer')
+    if (cell.kind !== 'freezer') return
+    expect(cell.slots).toHaveLength(FREEZER_LARGE_SLOTS)
+    expect(w.prizeFreezers).toBe(0)
+    expect(w.skuShown('buy-freezer-large')).toBe(false)
   })
 })

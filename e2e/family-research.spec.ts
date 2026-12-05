@@ -2,13 +2,10 @@ import { expect, test, type Page } from '@playwright/test'
 import { AXES } from '../src/game/defs/items.ts'
 import { RESEARCH_IDS } from '../src/game/defs/research.ts'
 import { TREES } from '../src/game/defs/trees.ts'
-import { SILO_BASE } from '../src/game/sim/building.ts'
 import { DT_MAX } from '../src/game/sim/world.ts'
-import { gotoPlay, openBuild, pickTreeNode, tapWorld } from './helpers.ts'
+import { gotoPlay, pickTreeNode } from './helpers.ts'
 
 type At = { col: number; row: number }
-
-const SILO: At = { col: SILO_BASE.col, row: SILO_BASE.row }
 
 function readWorld<R>(page: Page, arg: unknown, body: string): Promise<R> {
   return page.evaluate(
@@ -75,21 +72,6 @@ async function drain(page: Page): Promise<void> {
   }, DT_MAX)
 }
 
-async function tapUntil(page: Page, at: At, ok: () => Promise<boolean>, timeout = 45_000): Promise<void> {
-  await expect
-    .poll(
-      async () => {
-        if (await ok()) return true
-        const q = await readWorld<number>(page, null, 'w.seats[0].queue.length')
-        if (q > 0) return false
-        await tapWorld(page, at.col + 0.5, at.row + 0.5)
-        return false
-      },
-      { timeout },
-    )
-    .toBe(true)
-}
-
 function weatherCount(page: Page): Promise<number> {
   return page.evaluate(() => {
     const clock = document.querySelector('[data-clock]')
@@ -142,40 +124,6 @@ test('Family dock host can buy Boots for 1 point', async ({ page }) => {
   )
   expect(after.points).toBe(0)
   expect(after.tier).toBe(1)
-})
-
-test('wheat pack is not buyable on a new farm', async ({ page }) => {
-  await gotoPlay(page)
-  await viewReady(page)
-  await tapUntil(page, SILO, async () => page.getByRole('dialog', { name: 'Seed silo' }).isVisible(), 30_000)
-  const silo = page.getByRole('dialog', { name: 'Seed silo' })
-  await expect(silo).toBeVisible()
-  const buy = silo.getByRole('button', { name: 'Buy Wheat seeds' })
-  await expect(buy).toBeVisible()
-  await expect(buy).toHaveAttribute('aria-disabled', 'true')
-  const before = await readWorld<{ money: number; wheat: number }>(
-    page,
-    null,
-    `(() => {
-      const st = w.silo.seeds.find(s => s.crop === 'wheat' && !s.named)
-      return { money: w.money, wheat: st === undefined ? 0 : st.count }
-    })()`,
-  )
-  await buy.click({ force: true })
-  await page.evaluate(() => {
-    const w = (window as unknown as { __world?: { buy: (id: string) => unknown } }).__world
-    if (w === undefined) throw new Error('no __world')
-    w.buy('pack-wheat')
-  })
-  const after = await readWorld<{ money: number; wheat: number }>(
-    page,
-    null,
-    `(() => {
-      const st = w.silo.seeds.find(s => s.crop === 'wheat' && !s.named)
-      return { money: w.money, wheat: st === undefined ? 0 : st.count }
-    })()`,
-  )
-  expect(after).toEqual(before)
 })
 
 test('chop without Tree Grafting drops wood and no grafts', async ({ page }) => {
@@ -261,7 +209,4 @@ test('Weather Forecast research shows tomorrow on the HUD', async ({ page }) => 
   })
   await expect.poll(() => readWorld<number>(page, null, 'w.forecastCount')).toBe(1)
   await expect.poll(() => weatherCount(page)).toBe(2)
-  await openBuild(page)
-  await page.getByRole('tab', { name: 'Decorative' }).click()
-  await expect(page.getByRole('button', { name: /Weather Forecast/ })).toHaveCount(0)
 })

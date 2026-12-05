@@ -10,10 +10,12 @@ import * as place from './feature-place/place.ts'
 import * as store from './store.ts'
 import * as vehicles from './feature-vehicles/vehicle.ts'
 import { buyAnimal } from './feature-animals/animals.ts'
+import { buyTokenBody } from './feature-tokens/tokens.ts'
 import {
   acceptContractBody,
   cancelContractBody,
   reorderContractBody,
+  swapContractsBody,
 } from './feature-contracts/market.ts'
 import type { BuyFail, World } from './world.ts'
 
@@ -84,6 +86,9 @@ export function applyCmd(w: World, cmd: Cmd): 'queued' | 'placed' | 'blocked' | 
       if (h.kind === 'chicken-coop' && buyAnimal(w, h)) w.ping()
       return
     }
+    case Act.buyToken:
+      buyTokenBody(w, cmd.g)
+      return
     case Act.swapChest:
       w.swapChestBody({ col: cmd.c[0], row: cmd.c[1] }, cmd.i)
       return
@@ -118,6 +123,10 @@ export function applyCmd(w: World, cmd: Cmd): 'queued' | 'placed' | 'blocked' | 
       if (cmd.k === 'all') w.unlockAllBody()
       else if (cmd.k === 'money') w.cheatMoneyBody()
       else if (cmd.k === 'points') w.cheatPointsBody()
+      else if (cmd.k === 'tokens') {
+        w.tokens += 50
+        w.ping()
+      }
       else if (cmd.k === 'research') w.toggleCheatResearchBody()
       else if (cmd.k === 'speed') w.setCheatSpeedBody(cmd.n)
       else if (cmd.k === 'day') w.endDayBody()
@@ -215,6 +224,9 @@ export function applyCmd(w: World, cmd: Cmd): 'queued' | 'placed' | 'blocked' | 
       return
     case Act.reorderContract:
       reorderContractBody(w, cmd.c, cmd.d)
+      return
+    case Act.swapContracts:
+      swapContractsBody(w)
       return
     case Act.route:
       vehicles.routeBody(w, cmd)

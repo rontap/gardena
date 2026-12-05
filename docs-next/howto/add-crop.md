@@ -8,7 +8,7 @@ Annual crops. A tree species also needs a `TREES` row and tree art: [[features/t
 - The rule the crop adds, if any. A rule that is an existing `CropDef` field at a new value needs no new code. A new rule: see **A new crop rule** below.
 - The numbers: class (`root`, `grain`, `fruit`), `growSeconds`, `waterUsePerSec`, `waterTolerance`, `fertTolerance`, `fertUseMul`, `sale`, `seed`, `rotSeconds`; the pack price; the research row that opens the pack and the one that shows it; the contract shares (`GOOD_SHARES`) and price recovery (`SAT_RECOVER`).
 - Named variety or none. None is the default for a new crop; a Named variety also needs a `NAMED` entry, art for it and the roll ([[features/plants]]).
-- Where seeds come from: a Seed silo pack, or a contract prize only (as for vanilla, which has no pack).
+- Where seeds come from: a Seed silo pack, or tokens only (as for vanilla, which has no pack; [[features/tokens]]).
 - The art and the player text. Text is final copy, per [[process/user-facing-text]] and [[process/lexicon]].
 
 ## Read
@@ -31,7 +31,7 @@ Annual crops. A tree species also needs a `TREES` row and tree art: [[features/t
 7. The view: the crop and fruit imports and the `CROPS`, `FRUIT` and `GRAFT_CUTTING` tables in `view/svgs.ts`; the imports and the `CROP` and `FRUIT` tables in `view/atlas.ts`; `CROP_LABEL` in `sim/prompt.ts`; `LINE` in `ui/debug-balance-chart.tsx`.
 8. A DLC crop only: add its id to `BNB_ROWS` in `ui/feature-almanac/nav.tsx`, so the Almanac row is hidden without the flag.
 9. Text: `names_crop_{id}` and `names_sku_pack_{id}` in `messages/en/names.json`; `catalog_crop_{id}` in `messages/en/catalog.json`. The pack description is the shared `catalog_sku_pack`.
-10. Run `npx tsc -p tsconfig.app.json --noEmit`. Every table keyed by the crop id types that lacks the new row is an error. Then update the tests that list every crop: `plants.annual` and the familiarity counts (`plants.test.ts`, `machine.test.ts`), and the store list in `world.test.ts`.
+10. Run `npx tsc -p tsconfig.app.json --noEmit`. Every table keyed by the crop id types that lacks the new row is an error. Then update the tests that list every crop: `plants.annual` (`crop-rules.test.ts`) and the familiarity counts (`machine.test.ts`), and the store list in `world.test.ts`.
 
 Everything else follows from the id lists: the Almanac Fruits list, the Market box, the Grinder rows, the Compost box's seed rows, the graft rows, the Seed silo, `statsOf` and the debug pages.
 

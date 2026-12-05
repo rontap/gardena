@@ -1,11 +1,11 @@
 # Necronomicon
 
 Code: `feature-necronomicon/necronomicon.ts`, `defs/necronomicon.ts` (`PAGES`, `PAGE_IDS`, `GRANDMA_DAY`, the amounts), the `Necronomicon` class in `building.ts`, `ui/necronomicon.tsx` (panel), `ui/story.tsx` (letters), `grandmaRows` and `necronomiconRows` in `ui/notices.ts`; see [[code-map]].
-Unlocked: the story reveals the research `unlock-necronomicon`; it unlocks `buy-necronomicon` ([[features/research]]).
+Unlocked: the story. From the day change that sets `World.grandma` to `told`, the Tokens tab sells the book ([[features/tokens]]). No research row.
 
 ## Purpose
 
-The Necronomicon is the farm's long goal. Grandma falls ill, dies, and leaves a note about a book that can bring a person back. The player researches it, builds it once, and fills its pages with what the farm produces: a lot of one crop, one of each early crop, tree fruit, jam, alcohol, Fly agaric, ash, money, a tool not for sale, a CEO won from a contract at the cost of all Reputation, and a supper that needs named Varieties. Nothing given to the book comes back, so each page costs the farm real output.
+The Necronomicon is the farm's long goal. Grandma falls ill, dies, and leaves a note about a book that can bring a person back. The player buys it with tokens and money, builds it once, and fills its pages with what the farm produces: a lot of one crop, one of each early crop, tree fruit, jam, alcohol, Fly agaric, ash, money, a tool not for sale, a CEO won from a contract at the cost of all Reputation, and a supper that needs named Varieties. Nothing given to the book comes back, so each page costs the farm real output.
 
 ## Rules
 
@@ -13,11 +13,11 @@ The Necronomicon is the farm's long goal. Grandma falls ill, dies, and leaves a 
 
 `World.grandma` is a `Grandma` beat: `well` → `ill` → `care` → `gone` → `told`. `grandmaAt(endedDay)` is the latest beat whose `GRANDMA_DAY` is at or below that day. At each day change `advanceGrandma` moves the beat forward, never back, and pushes every beat it passes onto `World.grandmaUnseen`, so a farm that skips past a beat still gets that letter. Each unseen beat is a Command Center row **A letter is waiting**; clicking it opens the letter (`story.tsx`), and **Close** removes it (`seeGrandma`). The beat word is developer register; the player reads a letter.
 
-The research `unlock-necronomicon` (parent `unlock-grinder`, `NECRO_COST`, `NECRO_SECONDS`) is known and open only once `World.grandma` is `told` and `unlock-grinder` is done. It is the only research row that reads the story.
+The Tokens tab offers the book (`tokenGoodShown` for `necronomicon`) while `World.grandma` is `told`, no book stands and none waits to be placed (`World.prizeBooks` is 0). It costs `TOKEN_PRICE.necronomicon` tokens and `TOKEN_MONEY.necronomicon` money, and needs no research ([[features/tokens]]). The Tokens tab itself shows only after `unlock-contracts`.
 
 ### The book
 
-`buy-necronomicon` costs `NECRO_PRICE`, is `NECRO_W` × `NECRO_H`, and cannot be demolished (**The Necronomicon stays where you put it.**). One book per farm: `World.necronomicon` holds it, and the SKU is not shown while it stands. It takes no signal and has no ports or vehicle loading spots. A chest or freezer to its west feeds it on the big tick ([[systems/building-io]]): `pullMachineStores` gives each stack to `feedBook`, which follows the same rule as a sacrifice by hand.
+A token buy adds 1 to `World.prizeBooks` and starts placing `buy-necronomicon`. That SKU costs 0 and has `need: 'prize'`: Build shows it and places it only while `prizeBooks` is above 0 (`prizeStock`, [[features/build]]), and placing takes the 1 back. The book is `NECRO_W` × `NECRO_H` and cannot be demolished (**The Necronomicon stays where you put it.**). One book per farm: `World.necronomicon` holds it, and the Tokens tab does not offer it while it stands or waits to be placed. It takes no signal and has no ports or vehicle loading spots. A chest or freezer to its west feeds it on the big tick ([[systems/building-io]]): `pullMachineStores` gives each stack to `feedBook`, which follows the same rule as a sacrifice by hand.
 
 ### Pages
 
@@ -69,7 +69,7 @@ A guest can sacrifice, pay the gold page, sacrifice the CEO and perform the ritu
 
 ## Save and sync
 
-`SaveCell` `necronomicon` carries the locked crop, `cropCount`, the early fruit given, `ash`, `gold`, `agaric`, `treeFruit`, `jam`, `alcohol`, `tool`, `ceo`, the supper given and the closed pages, saved once from the origin tile. `Save` carries `grandma`, `grandmaUnseen` and `ceo`. The digest carries the book's crop, counts, fruit, Fly agaric, tree fruit, jam, alcohol, tool, `ceo`, supper and closed pages, and `World.ceo` with the contracts ([[systems/net]]).
+`SaveCell` `necronomicon` carries the locked crop, `cropCount`, the early fruit given, `ash`, `gold`, `agaric`, `treeFruit`, `jam`, `alcohol`, `tool`, `ceo`, the supper given and the closed pages, saved once from the origin tile. `Save` carries `grandma`, `grandmaUnseen`, `ceo` and `prizeBooks`. The digest carries the book's crop, counts, fruit, Fly agaric, tree fruit, jam, alcohol, tool, `ceo`, supper and closed pages, and `World.ceo` with the contracts ([[systems/net]]).
 
 ## Art
 
@@ -79,9 +79,9 @@ A guest can sacrifice, pay the gold page, sacrifice the CEO and perform the ritu
 
 | id | rule | test |
 |---|---|---|
-| `necronomicon.research` | `unlock-necronomicon` is known and open only once `grandma` is `told` and `unlock-grinder` is done; `buy-necronomicon` is an Automation SKU behind it | `necronomicon.test.ts` |
+| `necronomicon.tokens` | the Tokens tab offers the book from the day change that sets `grandma` to `told`, with no research done; a buy takes `TOKEN_PRICE.necronomicon` tokens and `TOKEN_MONEY.necronomicon` money and adds 1 to `prizeBooks`; placing takes it back; `buy-necronomicon` is an Automation prize SKU | `necronomicon.test.ts` |
 | `necronomicon.grandma` | the beat only moves forward, and every beat passed becomes an unseen letter, one Command Center row that skips the two-pass delay | `necronomicon.test.ts` |
-| `necronomicon.one` | one book per farm: the shelf stops offering it and a second buy is refused while one stands; it cannot be demolished | `necronomicon.test.ts` |
+| `necronomicon.one` | one book per farm: the Tokens tab and the shelf stop offering it and a second buy is refused while one stands; it cannot be demolished | `necronomicon.test.ts` |
 | `necronomicon.pages` | pages open as the table says; an item goes to the first open, unclosed page in `PAGE_IDS` order that takes it, so `early-fruit` claims fruit before `crop`, one unit at a time, and a page that is not open takes nothing; cut fruit and items no page asks for are refused | `necronomicon.test.ts` |
 | `necronomicon.sacrifice` | a chest west of the book feeds the open pages only, by the same rule; the gold page is paid whole, only while open and only when the farm can pay | `necronomicon.test.ts` |
 | `necronomicon.ritual` | the ritual runs only at Twilight and closes every full open page at once; each closed page grants `NECRO_PAGE_POINT` skill points; a book with a full page raises one Command Center row | `necronomicon.test.ts` |

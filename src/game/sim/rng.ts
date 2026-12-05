@@ -24,6 +24,7 @@ export type SpatialId =
   | 'tree'
   | 'grind'
   | 'contract'
+  | 'contract-swap'
   | 'weather'
   | 'burrow'
   | 'mushroom'

@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | SKU | starting building at `WAREHOUSE_BASE`; also `buy-warehouse` (Build shelf Storage, Silos group) |
-| price | `WAREHOUSE_PRICE` (placed copies) |
+| price | placed copies: `TOKEN_PRICE.warehouse` tokens and `TOKEN_MONEY.warehouse` money in the Tokens tab; placed from `World.prizeWarehouses` (`need: 'prize'`) |
 | size | 2 × 2 |
-| unlocked by | `unlock-silos` (placed copies; `show` `unlock-vehicles`) |
-| demolish | starter no; placed copies yes |
+| unlocked by | `unlock-silos` (placed copies, `TOKEN_UNLOCK.warehouse`) |
+| demolish | starter no; placed copies yes, and adds 1 back to `prizeWarehouses` |
 | cell kind | `'warehouse'` |
 
 Where goods are sold. **Drop off** here fills accepted contracts first and sells the rest at once ([[features/market]], [[features/contracts]]). Every warehouse on the farm uses the same Market stock and the same contracts list.

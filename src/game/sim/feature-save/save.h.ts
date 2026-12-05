@@ -47,6 +47,7 @@ import type { Bearing } from '../animal.ts'
 export type SaveAnimal = {
   kind: AnimalKind
   name: number
+  life: number
   named: boolean
   age: number
   happy: number
@@ -240,6 +241,7 @@ export type SaveRecap = {
 export type SaveContracts = {
   active: { offer: ContractOffer; dueDay: number; bins: { demand: Demand; filled: number; infusedFilled: number }[] }[]
   takenToday: ContractId[]
+  swappedToday: boolean
   history: HistoryEntry[]
   book: CompanyBook
   ceoDay: boolean
@@ -261,7 +263,9 @@ export type Save = {
   prizeSlots: number
   prizeFreezers: number
   prizeHives: number
-  sinceRare: number
+  prizeBooks: number
+  prizeWarehouses: number
+  tokens: number
   points: number
   clearance: number
   loanDays: number

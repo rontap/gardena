@@ -13,6 +13,7 @@ import type {
   VehicleSlot,
 } from './ids.ts'
 import type { ContractId } from './feature-contracts/market.h.ts'
+import type { TokenGoodId } from '../defs/tokens.ts'
 import type { Edge, Sprinkler, Tune } from './pipe.ts'
 import type { WireEnd } from './sensor.ts'
 import type { RouteDeploy, RouteStop } from './feature-vehicles/vehicle.ts'
@@ -74,10 +75,12 @@ export const Act = {
   acceptContract: 'J',
   cancelContract: 'Y',
   reorderContract: 'Z',
+  swapContracts: 'sc',
   route: 'o',
   necronomicon: '0',
   setFuelBuy: 'fb',
   buyAnimal: 'ba',
+  buyToken: 'bt',
 } as const
 
 export type Act = (typeof Act)[keyof typeof Act]
@@ -110,6 +113,7 @@ export type Cmd =
   | { a: typeof Act.takeStore; t: number; p: SeatId; k: 'sugar'; s: XY; d: 'sugar' }
   | { a: typeof Act.setRestock; t: number; p: SeatId; c: XY; on: boolean }
   | { a: typeof Act.buyAnimal; t: number; p: SeatId; c: XY }
+  | { a: typeof Act.buyToken; t: number; p: SeatId; g: TokenGoodId }
   | { a: typeof Act.tuneSprinkler; t: number; p: SeatId; c: XY; u: Tune }
   | {
       a: typeof Act.openHud
@@ -128,6 +132,7 @@ export type Cmd =
   | { a: typeof Act.cheat; t: number; p: SeatId; k: 'all' }
   | { a: typeof Act.cheat; t: number; p: SeatId; k: 'money' }
   | { a: typeof Act.cheat; t: number; p: SeatId; k: 'points' }
+  | { a: typeof Act.cheat; t: number; p: SeatId; k: 'tokens' }
   | { a: typeof Act.cheat; t: number; p: SeatId; k: 'research' }
   | { a: typeof Act.cheat; t: number; p: SeatId; k: 'speed'; n: 1 | 3 }
   | { a: typeof Act.cheat; t: number; p: SeatId; k: 'day' }
@@ -176,6 +181,7 @@ export type Cmd =
   | { a: typeof Act.acceptContract; t: number; p: SeatId; c: ContractId }
   | { a: typeof Act.cancelContract; t: number; p: SeatId; c: ContractId }
   | { a: typeof Act.reorderContract; t: number; p: SeatId; c: ContractId; d: 1 | -1 }
+  | { a: typeof Act.swapContracts; t: number; p: SeatId }
   | { a: typeof Act.route; t: number; p: SeatId; k: 'create' }
   | { a: typeof Act.route; t: number; p: SeatId; k: 'delete'; r: RouteId }
   | { a: typeof Act.route; t: number; p: SeatId; k: 'add'; r: RouteId; s: RouteStop }

@@ -169,7 +169,9 @@ function worldFromSave(save: Save, sink: LogSink): World {
     prizeSlots: save.prizeSlots,
     prizeFreezers: save.prizeFreezers,
     prizeHives: save.prizeHives,
-    sinceRare: save.sinceRare,
+    prizeBooks: save.prizeBooks,
+    prizeWarehouses: save.prizeWarehouses,
+    tokens: save.tokens,
     points: save.points,
     clearance: save.clearance,
     loanDays: save.loanDays,
@@ -514,7 +516,7 @@ function makeLive(cell: Exclude<SaveCell, { kind: 'occ' }>): Cell {
       coop.feed = cell.feed
       coop.water = cell.water
       coop.animals = cell.animals.map(s => {
-        const a = new Animal(s.kind, s.name, { x: s.x, y: s.y })
+        const a = new Animal(s.kind, s.name, s.life, { x: s.x, y: s.y })
         a.named = s.named
         a.age = s.age
         a.happy = s.happy
@@ -739,6 +741,7 @@ function liveContracts(s: SaveContracts, rep: number, repDay: number): Contracts
       })) as unknown as Bins,
     })),
     takenToday: s.takenToday.slice(),
+    swappedToday: s.swappedToday,
     history: s.history.slice(),
     book: { ...s.book },
     rep,

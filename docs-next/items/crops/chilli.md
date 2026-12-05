@@ -35,7 +35,7 @@ Fruit at the Market for `CROPS.chilli.sale` × `freshMul(freshness)` × `quality
 | id | rule | test |
 |---|---|---|
 | `infusion.chilli` | chilli is an annual with one variety, Plain; `pack-chilli` is shown and bought after `unlock-infusion`, at quality 0; there is no chilli research row | `infusion.test.ts` |
-| `plants.chilli` | chilli grows slower than potato and faster than vanilla, keeps its freshness longer than potato, and the Mill makes flakes from it | `plants.test.ts` |
+| `plants.chilli` | chilli grows slower than potato and faster than vanilla, keeps its freshness longer than potato, and the Mill makes flakes from it | `crop-rules.test.ts` |
 
 ## Art
 

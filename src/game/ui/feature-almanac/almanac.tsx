@@ -24,9 +24,9 @@ function NavArrow({ back, disabled, onClick }: { back: boolean; disabled: boolea
       aria-label={back ? '←' : '→'}
       disabled={disabled}
       onClick={onClick}
-      className="cursor-pointer rounded-sm p-2.5 hover:bg-dirt disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent"
+      className="cursor-pointer rounded-sm px-1.5 py-0.5 hover:bg-dirt disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent"
     >
-      <span className={`relative block h-6 w-12 ${back ? 'rotate-180' : ''}`}>
+      <span className={`relative block h-4 w-8 ${back ? 'rotate-180' : ''}`}>
         <svg viewBox="0 0 24 24" className="absolute inset-0 h-full w-full" dangerouslySetInnerHTML={{ __html: UI_ARROW_INK }} />
         <svg viewBox="0 0 24 24" className="absolute inset-0 h-full w-full" dangerouslySetInnerHTML={{ __html: UI_ARROW_FILL }} />
       </span>
@@ -56,8 +56,8 @@ export function Almanac({ world, onClose }: { world: World; onClose: () => void 
   return (
     <Overlay
       title={
-        <span className="inline-flex items-center gap-4">
-          <span className="inline-flex items-center gap-1">
+        <span className="inline-flex items-center gap-3">
+          <span className="inline-flex items-center">
             <NavArrow back disabled={trail.at === 0} onClick={() => step(trailBack)} />
             <NavArrow back={false} disabled={trail.at === trail.stack.length - 1} onClick={() => step(trailForward)} />
           </span>

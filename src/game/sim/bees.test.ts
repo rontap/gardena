@@ -13,6 +13,8 @@ import {
   honeySeconds,
 } from '../defs/bees.ts'
 import { JAM_BUFFER } from '../defs/items.ts'
+import { TOKEN_MONEY, TOKEN_PRICE } from '../defs/tokens.ts'
+import { tokenGoodShown } from './feature-tokens/tokens.ts'
 import { HARDNESS, RULES_NORMAL } from '../defs/rules.ts'
 import { TREE_HAPPY_START } from '../defs/trees.ts'
 import { CROSSBREED_VAR_BONUS, varietyChance } from '../defs/varieties.ts'
@@ -219,14 +221,21 @@ describe('bees.contract', () => {
   })
 })
 
-describe('bees.prize', () => {
-  test('bees.prize - With Birds&Bees, Little Lid can pay a Beehive at its second and third reward steps; no other company pays one, and without Birds&Bees nobody does.', () => {
-    const prizes = (t: ContractTuning) =>
-      SEEDS.flatMap(s => [10, 15, 22, 27].flatMap(D => rollBoardAtD(new Rng(s), D, CONTRACT_OFFERS, 0.5, t)))
-    const hives = prizes(BNB_TUNING).filter(o => o.prize.kind === 'beehive')
-    expect(hives.length).toBeGreaterThan(0)
-    expect(new Set(hives.map(o => o.company))).toEqual(new Set(['little-lid']))
-    expect(prizes(CONTRACT_TUNING).some(o => o.prize.kind === 'beehive')).toBe(false)
+describe('bees.token', () => {
+  test('bees.token - With Birds&Bees, the Tokens section sells the Beehive for `TOKEN_PRICE.beehive` tokens and `TOKEN_MONEY.beehive` money and a buy adds one to place; without Birds&Bees it is not sold.', () => {
+    const w = bees()
+    w.tokens = TOKEN_PRICE.beehive
+    w.money = TOKEN_MONEY.beehive
+    w.buyToken('beehive')
+    expect(w.tokens).toBe(0)
+    expect(w.money).toBe(0)
+    expect(w.prizeHives).toBe(1)
+    const plain = new World(1)
+    plain.tokens = TOKEN_PRICE.beehive
+    expect(tokenGoodShown(plain, 'beehive')).toBe(false)
+    plain.buyToken('beehive')
+    expect(plain.prizeHives).toBe(0)
+    expect(plain.tokens).toBe(TOKEN_PRICE.beehive)
   })
 })
 

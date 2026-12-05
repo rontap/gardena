@@ -3,26 +3,18 @@ import { m } from '../../../paraglide/messages.js'
 import {
   BURROW_ENTRIES,
   BURROW_MUL,
-  BURROW_RARE_MAX,
-  BURROW_RARITIES,
   BURROW_SPECIAL_SHARE,
   BURROW_START_N,
   BURROW_START_R,
-  BURROW_TREASURE_MAX,
-  BURROW_TREASURE_MIN,
-  AGARIC_LOOT_COUNT,
-  BURROW_TREASURE_UNCOMMON_MAX,
-  BURROW_TREASURE_UNCOMMON_MIN,
-  SKILL_POINT_LOOT,
-  TRUFFLE_LOOT_COUNT,
+  BURROW_WEIGHT,
   burrowDayChance,
   type BurrowLand,
-  type BurrowRarity,
 } from '../../defs/burrow.ts'
 import { AXES, COMPOST_VALUE, FURNACE_VALUE, PICKAXES, SHOVELS } from '../../defs/items.ts'
 import { catalogEntries } from '../../defs/catalog.ts'
 import { chunkOf, chunkRect, frontOf, isReserved, type ChunkId, type Coord } from '../building.ts'
 import { onCell } from '../drop.ts'
+import { FRUIT_ANNUAL_POOL, NAMED_ANNUAL_POOL, NAMED_TREE_POOL, PLAIN_TREE_POOL } from '../feature-contracts/market.ts'
 import { dump, parse } from '../feature-save/save.ts'
 import { seedPair } from '../feature-field/field.helpers.ts'
 import { compostValue, furnaceValue, makePickaxe, makeShovel, type Item } from '../item.ts'
@@ -31,8 +23,8 @@ import { isFenceSite, isSolid, isPavingSite } from '../plot.ts'
 import { placeSolidOk, readPrompt } from '../prompt.ts'
 import { Rng } from '../rng.ts'
 import { DT_MAX, World } from '../world.ts'
-import { BURROW_DAY_SALT, burrowOdds, digBurrow, doorR, extractBurrow, rarityOf } from './burrow.ts'
-import type { BurrowDig } from './burrow.h.ts'
+import { BURROW_DAY_SALT, digBurrow, doorR, entryAt, extractBurrow } from './burrow.ts'
+import type { BurrowFind } from './burrow.h.ts'
 
 const AT = { col: 10, row: 12 }
 
@@ -51,10 +43,10 @@ function grid(from: number, n: number): Coord[] {
   return Array.from({ length: n * n }, (_, i) => ({ col: from + (i % n), row: from + Math.floor(i / n) }))
 }
 
-function findTile(w: World, sinceRare: number, want: (d: BurrowDig) => boolean): Coord {
+function findTile(w: World, want: (f: BurrowFind) => boolean): Coord {
   const at = grid(0, 32).find(p => {
     const c = w.cell(p)
-    return c.kind === 'untilled' && !isReserved(p) && want(digBurrow(w.rng, p, w.clock.day, sinceRare))
+    return c.kind === 'untilled' && !isReserved(p) && want(digBurrow(w.rng, p, w.clock.day))
   })
   if (at === undefined) throw new Error('tile')
   return at
@@ -85,32 +77,6 @@ function toolUses(item: Item): number {
   throw new Error(item.kind)
 }
 
-function fits(rarity: BurrowRarity, d: BurrowDig): boolean {
-  const f = d.find
-  if (f.kind === 'permit') return rarity === 'rare'
-  if (f.kind === 'skill-point') return rarity === 'uncommon'
-  const it = f.item
-  switch (rarity) {
-    case 'common':
-      if (it.kind === 'seeds' || it.kind === 'tree-seed') return !it.named
-      if (it.kind === 'shovel' || it.kind === 'pickaxe' || it.kind === 'axe') {
-        const uses = toolUses(it)
-        return ['better-shovel', 'better-pickaxe', 'axe'].includes(it.id) && (it.usesLeft === uses || it.usesLeft === Math.floor(uses / 2))
-      }
-      if (it.kind === 'treasure') return it.coins >= BURROW_TREASURE_MIN && it.coins <= BURROW_TREASURE_MAX
-      return it.kind === 'weed'
-    case 'uncommon':
-      if (it.kind === 'tree-seed') return it.named && it.tree === 'olive'
-      if (it.kind === 'treasure') return it.coins >= BURROW_TREASURE_UNCOMMON_MIN && it.coins <= BURROW_TREASURE_UNCOMMON_MAX
-      return it.kind === 'fly-agaric' && it.count === AGARIC_LOOT_COUNT
-    case 'rare':
-      if (it.kind === 'seeds' || it.kind === 'tree-seed') return it.named
-      if (it.kind === 'shovel' || it.kind === 'pickaxe' || it.kind === 'axe') {
-        return ['rotary-shovel', 'diamond-pickaxe', 'electric-chainsaw'].includes(it.id) && it.usesLeft === Math.round(toolUses(it) * BURROW_SPECIAL_SHARE)
-      }
-      return it.kind === 'truffle' && it.count === TRUFFLE_LOOT_COUNT
-  }
-}
 
 describe('burrow.start', () => {
   test('Generating chunk (0, 0) places `BURROW_START_N` burrows more than `BURROW_START_R` tiles from the door; none on reserved, rock, tree or very hard tiles; no other chunk gets burrows when generated.', () => {
@@ -284,20 +250,20 @@ describe('burrow.dig', () => {
       expect(prompt.intent).toEqual({ act: 'shovel', at: AT })
     }
     expect(lookText(w, { kind: 'cell', at: AT }, false)).toContain(m.names_ground_burrow())
-    const predicted = digBurrow(w.rng, AT, w.clock.day, w.sinceRare)
+    const predicted = digBurrow(w.rng, AT, w.clock.day)
     const slots = w.prizeSlots
+    const points = w.points
+    const tokens = w.tokens
     w.click(AT)
     w.tick(DT_MAX)
     expect(w.seats[0].workTotal).toBe(SHOVELS.shovel.workSeconds * BURROW_MUL)
     for (let i = 0; i < 50; i++) w.tick(DT_MAX)
     expect(w.cell(AT)).toEqual({ kind: 'untilled', ground: 'hard', hardness: 0.8, cover: { kind: 'bare' } })
     expect(onCell(w.drops, AT)).toHaveLength(0)
-    const found = predicted.find
-    if (found.kind === 'item') {
-      expect(frontOf(AT).some(p => onCell(w.drops, p).some(d => JSON.stringify(d.item) === JSON.stringify(found.item)))).toBe(true)
-    } else {
-      expect(w.prizeSlots).toBe(slots + 1)
-    }
+    if (predicted.kind === 'permit') expect(w.prizeSlots).toBe(slots + 1)
+    else if (predicted.kind === 'skill-point') expect(w.points).toBe(points + predicted.n)
+    else if (predicted.kind === 'token') expect(w.tokens).toBe(tokens + predicted.n)
+    else expect(frontOf(AT).some(p => onCell(w.drops, p).some(d => JSON.stringify(d.item) === JSON.stringify(predicted)))).toBe(true)
     expect(w.seats[0].hand.kind === 'hold' && w.seats[0].hand.item.kind === 'shovel' && w.seats[0].hand.item.usesLeft).toBe(
       SHOVELS.shovel.uses - 1,
     )
@@ -327,98 +293,79 @@ describe('burrow.dig', () => {
   })
 })
 
-describe('burrow.rarity', () => {
-  test('Uncommon = 10 + 20 × distance share + 20 × days share (32 tiles, 32 days); Rare = 1 + 5 × count + 10 × distance share + 10 × days share (32 tiles, 64 days), at most 50; Common is the rest.', () => {
-    expect(burrowOdds(0, 1, 0)).toEqual({ uncommon: 10, rare: 1 })
-    expect(burrowOdds(32, 33, 3)).toEqual({ uncommon: 50, rare: 31 })
-    expect(burrowOdds(32, 65, 0)).toEqual({ uncommon: 50, rare: 21 })
-    expect(burrowOdds(32, 65, 6)).toEqual({ uncommon: 50, rare: BURROW_RARE_MAX })
-    expect(burrowOdds(80, 200, 0)).toEqual(burrowOdds(32, 65, 0))
-    expect(burrowOdds(16, 17, 0)).toEqual({ uncommon: 30, rare: 8.5 })
-    const max = burrowOdds(1000, 1000, 1000)
-    expect(100 - max.uncommon - max.rare).toBeGreaterThanOrEqual(0)
-
-    const odds = { uncommon: 10, rare: 1 }
-    expect(rarityOf(0, odds)).toBe('rare')
-    expect(rarityOf(0.0099, odds)).toBe('rare')
-    expect(rarityOf(0.01, odds)).toBe('uncommon')
-    expect(rarityOf(0.1099, odds)).toBe('uncommon')
-    expect(rarityOf(0.11, odds)).toBe('common')
-    expect(rarityOf(0.9999, { uncommon: 50, rare: 50 })).toBe('uncommon')
-  })
-})
-
-describe('burrow.count', () => {
-  test('A Rare dig sets the farm count to 0; a Common or Uncommon dig adds 1; the count is saved.', () => {
-    const w = digger(3)
-    expect(w.sinceRare).toBe(0)
-    digAt(w, findTile(w, 0, d => d.rarity !== 'rare'))
-    expect(w.sinceRare).toBe(1)
-    digAt(w, findTile(w, 1, d => d.rarity !== 'rare'))
-    expect(w.sinceRare).toBe(2)
-    const loaded = parse(JSON.stringify(dump(w)))
-    expect(loaded.ok).toBe(true)
-    if (!loaded.ok) return
-    expect(loaded.world.sinceRare).toBe(2)
-    digAt(w, findTile(w, 2, d => d.rarity === 'rare'))
-    expect(w.sinceRare).toBe(0)
+describe('burrow.weights', () => {
+  test('A dig picks one entry of `BURROW_ENTRIES` with chance weight ÷ `BURROW_WEIGHT`; the weights are 4, 4, 4, 4, 3, 3, 3, 2, 2, 2, then 1 for the six others.', () => {
+    expect(BURROW_ENTRIES.map(e => e.weight)).toEqual([4, 4, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1])
+    expect(BURROW_WEIGHT).toBe(37)
+    const slots = new Map<unknown, number>()
+    for (let i = 0; i < BURROW_WEIGHT; i++) {
+      const e = entryAt((i + 0.5) / BURROW_WEIGHT)
+      slots.set(e, (slots.get(e) ?? 0) + 1)
+    }
+    BURROW_ENTRIES.forEach(e => expect(slots.get(e)).toBe(e.weight))
+    expect(entryAt(0)).toBe(BURROW_ENTRIES[0])
+    expect(entryAt(0.9999)).toBe(BURROW_ENTRIES[BURROW_ENTRIES.length - 1])
   })
 })
 
 describe('burrow.items', () => {
-  test("Each rarity gives only its own entries; each entry's items are the listed ones; seeds and tree seeds have quality 0; the special tool has 20% of its uses; Common Treasure is 10 to 150, Uncommon 70 to 140.", () => {
+  test('Every find is one of the table: Plain seeds are of every crop in `FRUIT_ANNUAL_POOL`, Named seeds of every crop in `NAMED_ANNUAL_POOL`, tree seeds of the tree pools; seeds and tree seeds have quality 0, Plain seeds come 2 at a time and Named seeds 1, Treasure is 20 to 100 coins, a tool has 20% of its uses; every kind in the table turns up.', () => {
     const rng = new Rng(4)
-    const seen: Record<BurrowRarity, Set<string>> = { common: new Set(), uncommon: new Set(), rare: new Set() }
+    const seen = new Set<string>()
+    const picked = new Set<string>()
     ;[1, 33, 65].forEach(day =>
-      [0, 10].forEach(since =>
-        grid(-16, 64).forEach(at => {
-          const d = digBurrow(rng, at, day, since)
-          expect([d.rarity, fits(d.rarity, d)]).toEqual([d.rarity, true])
-          const f = d.find
-          if (f.kind === 'item' && (f.item.kind === 'seeds' || f.item.kind === 'tree-seed')) expect(f.item.quality).toBe(0)
-          seen[d.rarity].add(f.kind === 'item' ? f.item.kind : f.kind)
-        }),
-      ),
+      grid(-16, 64).forEach(at => {
+        const f = digBurrow(rng, at, day)
+        seen.add(f.kind)
+        if (f.kind === 'seeds') {
+          expect([f.quality, f.count]).toEqual([0, f.named ? 1 : 2])
+          picked.add(`${f.named}:${f.crop}`)
+        }
+        if (f.kind === 'tree-seed') {
+          expect(f.quality).toBe(0)
+          picked.add(`${f.named}:${f.tree}`)
+        }
+        if (f.kind === 'treasure') expect(f.coins >= 20 && f.coins <= 100).toBe(true)
+        if (f.kind === 'shovel' || f.kind === 'pickaxe' || f.kind === 'axe') {
+          expect(['rotary-shovel', 'diamond-pickaxe', 'electric-chainsaw']).toContain(f.id)
+          expect(f.usesLeft).toBe(Math.round(toolUses(f) * BURROW_SPECIAL_SHARE))
+        }
+      }),
     )
-    expect([...seen.common].sort()).toEqual(['axe', 'pickaxe', 'seeds', 'shovel', 'treasure', 'tree-seed', 'weed'])
-    expect([...seen.uncommon].sort()).toEqual(['fly-agaric', 'skill-point', 'treasure', 'tree-seed'])
-    expect([...seen.rare].sort()).toEqual(['axe', 'permit', 'pickaxe', 'seeds', 'shovel', 'tree-seed', 'truffle'])
+    expect([...seen].sort()).toEqual(
+      ['axe', 'bones', 'fly-agaric', 'permit', 'pickaxe', 'seeds', 'shovel', 'skill-point', 'token', 'treasure', 'tree-seed', 'truffle', 'weed'],
+    )
+    const pools = [
+      ...FRUIT_ANNUAL_POOL.map(c => `false:${c}`),
+      ...NAMED_ANNUAL_POOL.map(c => `true:${c}`),
+      ...PLAIN_TREE_POOL.map(c => `false:${c}`),
+      ...NAMED_TREE_POOL.map(c => `true:${c}`),
+    ]
+    expect([...picked].sort()).toEqual([...new Set(pools)].sort())
   })
 })
 
-describe('burrow.permit', () => {
-  test('A Rare expansion permit adds one permit to the farm and drops nothing.', () => {
+describe('burrow.farm', () => {
+  test('An expansion permit, a skill point and a token are added to the farm and drop nothing.', () => {
     const w = digger(5)
-    w.clock.day = 65
-    const at = findTile(w, 10, d => d.find.kind === 'permit')
-    w.sinceRare = 10
+    const drops = w.drops.length
     const slots = w.prizeSlots
     const left = w.expandLeft()
-    const drops = w.drops.length
-    digAt(w, at)
+    digAt(w, findTile(w, f => f.kind === 'permit'))
     expect(w.prizeSlots).toBe(slots + 1)
     expect(w.expandLeft()).toBe(left + 1)
-    expect(w.drops).toHaveLength(drops)
-    expect(w.sinceRare).toBe(0)
-  })
-})
-
-describe('burrow.point', () => {
-  test('An Uncommon skill point adds `SKILL_POINT_LOOT` skill points to the farm and drops nothing.', () => {
-    const w = digger(5)
-    w.clock.day = 33
-    const at = findTile(w, 0, d => d.find.kind === 'skill-point')
     const points = w.points
-    const drops = w.drops.length
-    digAt(w, at)
-    expect(w.points).toBe(points + SKILL_POINT_LOOT)
+    digAt(w, findTile(w, f => f.kind === 'skill-point'))
+    expect(w.points).toBe(points + 1)
+    const tokens = w.tokens
+    digAt(w, findTile(w, f => f.kind === 'token'))
+    expect(w.tokens).toBe(tokens + 1)
     expect(w.drops).toHaveLength(drops)
-    expect(w.sinceRare).toBe(1)
   })
 })
 
 describe('burrow.truffle', () => {
-  test("`{ kind: 'truffle'; count }`. Countable, composts and burns like Fly agaric, no store takes it. Only Rare burrows give it; only Uncommon burrows give Fly agaric. Common and Rare have five entries, Uncommon four. Has a name and an Almanac entry.", () => {
+  test("`{ kind: 'truffle'; count }`. Countable, composts and burns like Fly agaric, no store takes it. Truffle and Fly agaric are burrow finds. Has a name and an Almanac entry.", () => {
     const w = new World(1)
     const item = { kind: 'truffle' as const, count: 1 }
     expect('count' in item).toBe(true)
@@ -428,9 +375,8 @@ describe('burrow.truffle', () => {
     expect(w.additives.accept(item)).toBe(0)
     expect(m.names_item_truffle().length).toBeGreaterThan(0)
     expect(catalogEntries(1).some(e => e.id === 'truffle')).toBe(true)
-    expect(BURROW_RARITIES.filter(r => BURROW_ENTRIES[r].some(e => e.kind === 'truffle'))).toEqual(['rare'])
-    expect(BURROW_RARITIES.filter(r => BURROW_ENTRIES[r].some(e => e.kind === 'fly-agaric'))).toEqual(['uncommon'])
-    expect(BURROW_RARITIES.map(r => BURROW_ENTRIES[r].length)).toEqual([5, 4, 5])
+    expect(BURROW_ENTRIES.some(e => e.kind === 'counted' && e.item === 'truffle')).toBe(true)
+    expect(BURROW_ENTRIES.some(e => e.kind === 'counted' && e.item === 'fly-agaric')).toBe(true)
   })
 })
 

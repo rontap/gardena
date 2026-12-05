@@ -166,28 +166,28 @@ Digging with a shovel plays a dig on every stretch of work and a turn of soil at
 
 | id             | rule                                                                                                                                | test             |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `plants.drink` | a growing plant uses its crop's water and fertilizer from the plot's soil                                                           | `plants.test.ts` |
+| `plants.drink` | a growing plant uses its crop's water and fertilizer from the plot's soil                                                           | `crop-rules.test.ts` |
 | `plants.extract` | Extract adds `EXTRACT_GROWTH` ÷ `EXTRACT_SECONDS` growth per second for the bag's seconds, × `STUNT` per red range, none without a needed neighbour; ripening ends it; once per plant, and a second pour shows no prompt and uses nothing | `extract.test.ts` |
 | `plants.extract-soil` | `EXTRACT_SOIL_LITERS` L of Extract or Infused Extract on Infertile soil makes untilled soft ground, hardness 0, bare; less than that, or any other item, is refused | `extract.test.ts` |
-| `quality.ripen` | quality is fixed at ripening from seed quality, happiness and the crop's Expert; bought seed at `HAPPY_START` stays at quality 0; tree fruit drops at quality 0 | `plants.test.ts` |
-| `quality.carry` | seed from the Grinder takes the fruit's quality; a graft gives its target the graft's quality | `plants.test.ts` |
+| `quality.ripen` | quality is fixed at ripening from seed quality, happiness and the crop's Expert; bought seed at `HAPPY_START` stays at quality 0; tree fruit drops at quality 0 | `variety.test.ts` |
+| `quality.carry` | seed from the Grinder takes the fruit's quality; a graft gives its target the graft's quality | `variety.test.ts` |
 | `quality.sale` | fruit sale is `sale` × `qualityMul(quality)` × `purposeMul(crop, named, 'produce')` × skill sale multipliers; `qualityMul(0)` is 1 | `varieties.test.ts` |
 | `variety.identity` | every plant, tree, seed, fruit and graft is Plain or Named; Plain is valid on every crop, Named only on a crop with a `NAMED` entry; it is set at planting and changes only by a graft or the ripening roll | `varieties.test.ts` |
 | `variety.purpose` | each Named variety has one purpose; `purposeMul` pays `NAMED_SALE` on it and 1 on the other two, and Plain pays 1 | `varieties.test.ts` |
 | `variety.named` | only a Plain plant of a crop with a Named variety rolls to turn Named; the roll's chance is the formula under **Variety** and nothing else | `varieties.test.ts` |
-| `plants.variety-roll` | the roll runs at ripening and reads the crop's familiarity from the farm; on success the ripe plot holds a Named plant at quality 0 | `plants.test.ts` |
-| `variety.neighbour` | a Named plant or tree whose `NAMED` entry needs a neighbour, with no Plain neighbour within `NEIGHBOUR_REACH`, does not advance toward fruit, while water, fertilizer, happiness and death go on; a Named plant, a ripe plant and a plant with a red range are not neighbours | `plants.test.ts` |
-| `graft.attach` | a graft of the same crop gives a growing Plain plant, a Plain sapling or a Plain stump its variety and quality; ripe and empty plots, other crops and Named targets are refused; the last graft leaves the hand empty | `plants.test.ts`, `machine.test.ts` |
-| `plants.annual` | the annual crops are `ANNUAL_IDS`; grass is among them but grows as sown grass, never as a plant; olive is a tree; a tree seed on a tilled plot does nothing | `plants.test.ts` |
-| `plants.packs` | crop numbers come from `CROPS`; a seed pack is `pack-{crop}` for every annual but vanilla, and gives Plain seeds; there is no pack for vanilla or any tree | `plants.test.ts` |
+| `plants.variety-roll` | the roll runs at ripening and reads the crop's familiarity from the farm; on success the ripe plot holds a Named plant at quality 0 | `variety.test.ts` |
+| `variety.neighbour` | a Named plant or tree whose `NAMED` entry needs a neighbour, with no Plain neighbour within `NEIGHBOUR_REACH`, does not advance toward fruit, while water, fertilizer, happiness and death go on; a Named plant, a ripe plant and a plant with a red range are not neighbours | `variety.test.ts` |
+| `graft.attach` | a graft of the same crop gives a growing Plain plant, a Plain sapling or a Plain stump its variety and quality; ripe and empty plots, other crops and Named targets are refused; the last graft leaves the hand empty | `graft.test.ts`, `machine.test.ts` |
+| `plants.annual` | the annual crops are `ANNUAL_IDS`; grass is among them but grows as sown grass, never as a plant; olive is a tree; a tree seed on a tilled plot does nothing | `crop-rules.test.ts` |
+| `plants.packs` | crop numbers come from `CROPS`; a seed pack is `pack-{crop}` for every annual but vanilla, and gives Plain seeds; there is no pack for vanilla or any tree | `crop-rules.test.ts` |
 | `plants.fert-give` | a growing crop with a negative `fertUseMul` adds fertilizer at that rate and stops at `fertMax`; other crops use it | `crop-rules.test.ts` |
 | `plants.water-mid` | a crop's water middle is `waterMid` × `waterMidMul`; the range, the drowning test and the bucket target all follow it, and each crop has its own `waterMidMul` | `crop-rules.test.ts` |
 | `plants.weed-drop` | a growing crop lowers its plot's `weedChance` by `weedDropPerDay` a day, not below `WEED_SPRAYED`; other crops leave it | `crop-rules.test.ts` |
 | `plants.bnb-crops` | Lavender's seed pack is sold in the base game after `unlock-lavender`; Soybean's and Coffee's packs are not shown or open, and their contract goods are off, without `DLC_BnB`, though the researches that would open them still run | `crop-rules.test.ts` |
 | `soil.hardness` | untilled ground carries a hardness from 0 to 1 that matches its ground band; generation writes 1 − `goodness`, clearing a rock or a tree writes 0; shovel time is work seconds × (1 + `DIG_HARD_SPAN` × hardness) | `soil.test.ts` |
-| —              | two plots ripening on the same day roll on different stream values                                                                  | `plants.test.ts` |
-| —              | a picked fruit keeps losing freshness in the hand, house, chest, ground, Quad and Harvester trailer; freezers slow it               | `plants.test.ts` |
-| —              | harvest merges only into the same crop and variety; a full hand keeps the fruit on the plant                                        | `plants.test.ts` |
+| —              | two plots ripening on the same day roll on different stream values                                                                  | `rng.test.ts` |
+| —              | a picked fruit keeps losing freshness in the hand, house, chest, ground, Quad and Harvester trailer; freezers slow it               | `crop-rules.test.ts` |
+| —              | harvest merges only into the same crop and variety; a full hand keeps the fruit on the plant                                        | `inventory.test.ts` |
 
 ## When you change this
 

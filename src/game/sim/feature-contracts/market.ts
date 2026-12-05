@@ -1,14 +1,12 @@
-import { BEEHIVE_PRIZE, COMPANY_IDS, COMPANY_PRIZES, PRIZE_BAND_MIN, prizeBandOf } from '../../defs/companies.ts'
+import { COMPANY_IDS, COMPANY_PRIZES, PRIZE_BAND_MIN, prizeBandOf } from '../../defs/companies.ts'
 import { HONEY_SALE, HONEY_SUGAR } from '../../defs/bees.ts'
 import { EGG_SALE } from '../../defs/animals.ts'
 import type { FeatureFlag } from '../../defs/rules.ts'
 import { CROPS } from '../../defs/crops.ts'
-import { SKUS } from '../../defs/research.ts'
 import { EXPERT_CROPS } from '../../defs/skills.ts'
 import {
   BARREL_SOY_IN,
   BREAD,
-  FERT_BAG_LITERS,
   FLOUR,
   FURNACE_BREAD_IN,
   GROUND_COFFEE,
@@ -138,12 +136,16 @@ export const SAT_IMPACT_FRUIT: ByNamed<number> = { plain: 0.5, named: 0.4 }
 
 export const SAT_IMPACT_CRAFT: ByNamed<number> = { plain: 0.35, named: 0.25 }
 
+function fruitDrop(good: StallGoodId): boolean {
+  return isCropStall(good) || good === 'honey' || good === 'egg'
+}
+
 export function stepOf(good: StallGoodId): number {
-  return isCropStall(good) ? SAT_STEP_FRUIT : SAT_STEP_CRAFT
+  return fruitDrop(good) ? SAT_STEP_FRUIT : SAT_STEP_CRAFT
 }
 
 export function impactOf(good: StallGoodId, named: boolean): number {
-  if (isCropStall(good)) return byNamed(SAT_IMPACT_FRUIT, named)
+  if (fruitDrop(good)) return byNamed(SAT_IMPACT_FRUIT, named)
   if (isBakedStall(good) || good === 'oil') return SAT_IMPACT_CRAFT.plain
   return byNamed(SAT_IMPACT_CRAFT, named)
 }
@@ -245,6 +247,12 @@ export const REP_MAX = 30
 export const REP_START = 2
 
 export const REP_DONE: { readonly [K in Stars]: number } = { 1: 0.75, 2: 1.25, 3: 1.75, 4: 2.25 }
+
+export const TOKEN_ABOVE: readonly number[] = [10, 30]
+
+export function contractTokens(difficulty: number): number {
+  return TOKEN_ABOVE.filter(d => difficulty > d).length
+}
 
 export const STARTER_CROPS: readonly PlantCrop[] = ['carrot', 'potato', 'wheat']
 
@@ -551,13 +559,11 @@ export const CONTRACT_TUNING: ContractTuning = {
   freshnessRange: FRESHNESS_RANGE,
   qualityRange: QUALITY_RANGE,
   largeMul: LARGE_MUL,
-  beehivePrize: false,
   goods: Object.fromEntries(STALL_IDS.map(g => [g, goodOf(g)])) as { readonly [K in StallGoodId]: GoodTuning },
 }
 
 export const BNB_TUNING: ContractTuning = {
   ...CONTRACT_TUNING,
-  beehivePrize: true,
   goods: {
     ...CONTRACT_TUNING.goods,
     ...Object.fromEntries(BNB_GOODS.map(g => [g, { ...CONTRACT_TUNING.goods[g], on: true }])),
@@ -802,8 +808,6 @@ export const NAMED_ANNUAL_POOL: readonly PlantCrop[] = PLANT_CROPS.filter(hasNam
 
 export const FRUIT_ANNUAL_POOL: readonly PlantCrop[] = PLANT_CROPS.filter(c => c !== 'vanilla' && CROPS[c].cls === 'fruit')
 
-export const STARTER_CROP_POOL: readonly PlantCrop[] = STARTER_CROPS
-
 const TREE_POOLS = {
   'plain-trees': { named: false, pool: PLAIN_TREE_POOL },
   'named-trees': { named: true, pool: NAMED_TREE_POOL },
@@ -812,7 +816,6 @@ const TREE_POOLS = {
 const ANNUAL_POOLS = {
   'named-annuals': { named: true, pool: NAMED_ANNUAL_POOL },
   'fruit-annuals': { named: false, pool: FRUIT_ANNUAL_POOL },
-  'starter-crops': { named: false, pool: STARTER_CROP_POOL },
 } as const
 
 function isTreePool(pool: PrizePool): pool is keyof typeof TREE_POOLS {
@@ -857,39 +860,18 @@ function poolSize(pool: PrizePool): number {
   return isTreePool(pool) ? TREE_POOLS[pool].pool.length : ANNUAL_POOLS[pool].pool.length
 }
 
-function choices(cell: PrizeTemplate): number {
-  if (cell.kind === 'tool') return PRIZE_TOOLS.length
-  if (cell.kind === 'pool' || cell.kind === 'from-cash') return poolSize(cell.pool)
-  if (cell.kind === 'pool-or-vanilla') return poolSize(cell.pool) + 1
-  if (cell.kind === 'trees') return cell.trees.length
-  return 1
-}
-
 function prizeFrom(cell: PrizeTemplate, u: number, reward: number): Prize {
-  if (cell.kind === 'tool') return { kind: 'tool', tool: PRIZE_TOOLS[Math.floor(u * PRIZE_TOOLS.length)] }
   if (cell.kind === 'pool') return takePool(cell.pool, u, cell.count, reward)
   if (cell.kind === 'from-cash') return takePool(cell.pool, u, 'cash', reward)
-  if (cell.kind === 'pool-or-vanilla') {
-    const n = poolSize(cell.pool)
-    const i = Math.floor(u * (n + 1))
-    if (i === n) return { kind: 'seeds', crop: 'vanilla', named: false, count: cell.vanilla }
-    return takeAt(cell.pool, i, cell.count, reward)
-  }
   if (cell.kind === 'trees') {
-    return { kind: 'tree-seed', tree: cell.trees[Math.floor(u * cell.trees.length)], named: false, count: 1 }
+    return { kind: 'tree-seed', tree: cell.trees[Math.floor(u * cell.trees.length)], named: cell.named, count: 1 }
   }
-  if (cell.kind === 'tree-seed') return { kind: 'tree-seed', tree: cell.tree, named: false, count: 1 }
   return cell
 }
 
 function prizeFor(t: ContractTuning, stream: Spatial, day: number, o: ContractOffer): Prize {
-  const band = prizeBandOf(t.prizeBandMin, o.difficulty)
-  const cell = COMPANY_PRIZES[o.company][band]
-  const u = stream.at(day, o.slot, 32)
-  const hive = t.beehivePrize && o.company === BEEHIVE_PRIZE.company && BEEHIVE_PRIZE.bands.includes(band)
-  if (!hive) return prizeFrom(cell, u, o.reward)
-  const n = choices(cell)
-  return u * (n + 1) >= n ? { kind: 'beehive' } : prizeFrom(cell, (u * (n + 1)) / n, o.reward)
+  const cell = COMPANY_PRIZES[o.company][prizeBandOf(t.prizeBandMin, o.difficulty)]
+  return prizeFrom(cell, stream.at(day, o.slot, 32), o.reward)
 }
 
 const CEO_K = 37
@@ -910,6 +892,22 @@ function withPrizes(
   return offers.map((o, i) => (picked.includes(i) ? { ...o, prize: prizeOf(t, stream, day, ceo, o) } : o))
 }
 
+function boardOf(
+  stream: Spatial,
+  day: number,
+  slots: number,
+  rep: number,
+  ceo: boolean,
+  penaltyRate: number,
+  t: ContractTuning,
+): readonly ContractOffer[] {
+  const firms = shuffled(stream, day, slots)
+  const base = Array.from({ length: slots }, (_, slot) =>
+    offerAt(t, stream, day, slot, slotD(t, stream, day, slot, rep), firms[slot], penaltyRate),
+  )
+  return withPrizes(t, stream, day, ceo, base)
+}
+
 export function rollBoard(
   rng: Rng,
   day: number,
@@ -919,12 +917,21 @@ export function rollBoard(
   penaltyRate: number,
   t: ContractTuning,
 ): readonly ContractOffer[] {
-  const stream = rng.stream('contract')
-  const firms = shuffled(stream, day, slots)
-  const base = Array.from({ length: slots }, (_, slot) =>
-    offerAt(t, stream, day, slot, slotD(t, stream, day, slot, rep), firms[slot], penaltyRate),
+  return boardOf(rng.stream('contract'), day, slots, rep, ceo, penaltyRate, t)
+}
+
+export function todayOffers(w: World): readonly ContractOffer[] {
+  const c = w.contracts
+  const stream = w.rng.stream(c.swappedToday ? 'contract-swap' : 'contract')
+  return boardOf(stream, w.clock.day, w.contractSlots(), c.repDay, c.ceoDay, w.hard.penaltyRate, tuningOf(w.flags, c.expertDay)).filter(
+    o => !c.takenToday.includes(o.id),
   )
-  return withPrizes(t, stream, day, ceo, base)
+}
+
+export function swapContractsBody(w: World): void {
+  if (!w.hasSkill('export-contracts') || w.contracts.swappedToday) return
+  w.contracts.swappedToday = true
+  w.ping()
 }
 
 export function rollBoardAtD(rng: Rng, D: number, slots: number, penaltyRate: number, t: ContractTuning): readonly ContractOffer[] {
@@ -988,7 +995,17 @@ export function emptyBook(): CompanyBook {
 }
 
 export function emptyContracts(): Contracts {
-  return { active: [], takenToday: [], history: [], book: emptyBook(), rep: 0, repDay: 0, ceoDay: false, expertDay: [] }
+  return {
+    active: [],
+    takenToday: [],
+    swappedToday: false,
+    history: [],
+    book: emptyBook(),
+    rep: 0,
+    repDay: 0,
+    ceoDay: false,
+    expertDay: [],
+  }
 }
 
 export function startContracts(w: World): void {
@@ -1052,7 +1069,7 @@ function dumpFilled(w: World, a: Active): number {
   return sold
 }
 
-function payPrize(w: World, prize: Exclude<Prize, { kind: 'cash' }>, cash: number): void {
+function payPrize(w: World, prize: Exclude<Prize, { kind: 'cash' }>): void {
   if (prize.kind === 'ceo') {
     w.ceo = 'received'
     return
@@ -1061,34 +1078,17 @@ function payPrize(w: World, prize: Exclude<Prize, { kind: 'cash' }>, cash: numbe
     w.grantPoints(prize.n)
     return
   }
-  if (prize.kind === 'expansion-slot') {
-    w.prizeSlots += 1
-    return
-  }
-  if (prize.kind === 'freezer') {
-    w.prizeFreezers += 1
-    return
-  }
-  if (prize.kind === 'beehive') {
-    w.prizeHives += 1
+  if (prize.kind === 'tokens') {
+    w.tokens += prize.n
     return
   }
   if (prize.kind === 'seeds') {
     w.putSilo(prize.crop, prize.named, boughtSeedQuality(w, prize.crop), prize.count)
     return
   }
-  if (prize.kind === 'fertilizer') {
-    const bags = Math.max(1, Math.round(cash / SKUS['buy-fertilizer'].price))
-    w.putAdditive('fertilizer', bags * FERT_BAG_LITERS)
-    return
-  }
-  if (prize.kind === 'tree-seed') {
-    Array.from({ length: prize.count }, (): Item => ({ kind: 'tree-seed', tree: prize.tree, named: prize.named, quality: 0 })).forEach(
-      item => post(w, item),
-    )
-    return
-  }
-  post(w, prizeTool(prize.tool))
+  Array.from({ length: prize.count }, (): Item => ({ kind: 'tree-seed', tree: prize.tree, named: prize.named, quality: 0 })).forEach(
+    item => post(w, item),
+  )
 }
 
 export function post(w: World, item: Item): void {
@@ -1104,7 +1104,9 @@ function resolveDone(w: World, a: Active): void {
   const prize = a.offer.prize
   const paidN = prize.kind === 'cash' ? a.offer.reward * (1 + 0.03 * w.skillTier('industrial')) : 0
   if (prize.kind === 'cash') w.money += paidN
-  else payPrize(w, prize, a.offer.reward)
+  else payPrize(w, prize)
+  const tokens = contractTokens(a.offer.difficulty)
+  w.tokens += tokens
   w.contracts.book[a.offer.company].done += 1
   const need = a.bins.reduce((n, b) => n + b.demand.amount, 0)
   const infused = a.bins.reduce((n, b) => n + b.infusedFilled, 0)
@@ -1117,7 +1119,7 @@ function resolveDone(w: World, a: Active): void {
     day: w.clock.day,
     rep,
     lines: a.offer.lines,
-    outcome: { kind: 'done', paid: paidN, prize },
+    outcome: { kind: 'done', paid: paidN, prize, tokens },
   })
   w.ping()
 }
@@ -1162,16 +1164,7 @@ export function tickContracts(w: World, after: number): void {
 export function acceptContractBody(w: World, c: ContractId): void {
   if (!w.done.has('unlock-contracts')) return
   if (w.contracts.active.length >= w.contractCap()) return
-  if (w.contracts.takenToday.includes(c)) return
-  const offer = rollBoard(
-    w.rng,
-    w.clock.day,
-    w.contractSlots(),
-    w.contracts.repDay,
-    w.contracts.ceoDay,
-    w.hard.penaltyRate,
-    tuningOf(w.flags, w.contracts.expertDay),
-  ).find(o => o.id === c)
+  const offer = todayOffers(w).find(o => o.id === c)
   if (offer === undefined) return
   const bins: Bins =
     offer.lines.length === 1

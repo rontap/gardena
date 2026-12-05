@@ -80,6 +80,7 @@ A chance of 0 or below never happens, so the first days are Clear, a Rain or Dry
 | weed and grass chance | × 1 | × `WEATHER_WEED_MUL` | none | × `WEATHER_WEED_MUL` | none |
 | mushroom chance per grown tree, at the end of the day ([[features/mushrooms]]) | `MUSHROOM_CHANCE.clear` | `MUSHROOM_CHANCE.rain` | `MUSHROOM_CHANCE.dry` | `MUSHROOM_CHANCE.flood` | `MUSHROOM_CHANCE.drought` |
 | Well refill | × 1 | × 1 | × 1 | × 1 | × `WELL_DROUGHT` |
+| Pond water to plants and trees beside it (`pondMul`, [[features/water]]) | × 1 | × 1 | × `POND_DRY` | × 1 | × `POND_DROUGHT` |
 | Pump water price | × 1 | × 1 | × `PUMP_COST_DRY` | × 1 | × `PUMP_COST_DROUGHT` |
 | fruit sale price | — | — | — | + `WEATHER_FRUIT_IMPACT` | + `WEATHER_FRUIT_IMPACT` |
 | Seed silo and Tools prices (`seeds`, `utility` tabs) | × 1 | × 1 | × 1 | × 1 | × 2 |

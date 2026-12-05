@@ -318,3 +318,18 @@ describe('family.specialty', () => {
     expect(cider.marketQuote().clean).toBe(205)
   })
 })
+
+describe('family.points', () => {
+  test('Skill points are one shared bank. `POINTS_PER_DAY` is 1.', () => {
+    const w = new World(1)
+    expect(w.points).toBe(0)
+    w.grantPoints(POINTS_PER_DAY)
+    expect(w.points).toBe(1)
+    w.pickSkill('boots')
+    expect(w.points).toBe(0)
+    expect(w.family.owned.get('boots')).toBe(1)
+    const before = w.family.owned.size
+    w.pickSkill('saleswoman')
+    expect(w.family.owned.size).toBe(before)
+  })
+})

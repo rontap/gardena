@@ -5,7 +5,7 @@
 | item kind | `'bones'` |
 | unit | count |
 | stack limit | `STACK_MAX` (+ `bulk-up`) |
-| obtained from | a dead animal ([[features/animals]]) |
+| obtained from | a dead animal ([[features/animals]]); a burrow, 1 a find, also without `DLC_BnB` ([[features/burrow]]) |
 | sold at | not sold |
 
 What an animal leaves on the ground when it dies. No freshness.

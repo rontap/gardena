@@ -205,10 +205,8 @@ export type ResearchId =
   | 'unlock-contracts'
   | 'unlock-landscaping'
   | 'unlock-expand'
-  | 'expand-land'
   | 'eminent-domain'
   | 'unlock-weather-station'
-  | 'unlock-necronomicon'
 
 export type SkuId =
   | 'pack-carrot'

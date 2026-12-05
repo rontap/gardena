@@ -94,9 +94,10 @@ test('start farm has burrows; shovel extract drops beside the hole; treasure pay
     })()`,
   )
   const slots0 = await readWorld<number>(page, null, 'w.prizeSlots')
+  const farm0 = await readWorld<number>(page, null, 'w.points + w.tokens')
   await standAndEnqueue(page, startAt, 'shovel')
 
-  const dug = await readWorld<{ cover: string; onCell: string; dropKind: string; dropAt: At; slots: number }>(
+  const dug = await readWorld<{ cover: string; onCell: string; dropKind: string; dropAt: At; slots: number; farm: number }>(
     page,
     startAt,
     `(() => {
@@ -115,12 +116,13 @@ test('start farm has burrows; shovel extract drops beside the hole; treasure pay
         dropKind: drop === undefined ? '' : drop.item.kind,
         dropAt: drop === undefined ? at : drop.at,
         slots: w.prizeSlots,
+        farm: w.points + w.tokens,
       }
     })()`,
   )
   expect(dug.cover).toBe('bare')
   expect(dug.onCell).toBe('')
-  expect(dug.dropKind.length > 0 || dug.slots === slots0 + 1).toBe(true)
+  expect(dug.dropKind.length > 0 || dug.slots === slots0 + 1 || dug.farm === farm0 + 1).toBe(true)
 
   if (dug.dropKind !== 'treasure') {
     await readWorld<null>(

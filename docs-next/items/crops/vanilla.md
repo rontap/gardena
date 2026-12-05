@@ -4,11 +4,11 @@
 |---|---|
 | kind | annual |
 | class | fruit |
-| seeds from | contract prize only (`whole-cart` and `intercrop`, top difficulty band); Grinder |
-| unlocked by | no pack; no research |
+| seeds from | bought with tokens, `TOKEN_VANILLA_SEEDS` a buy ([[features/tokens]]); Grinder |
+| unlocked by | no pack; the token buy after `unlock-infusion` |
 | code id | `'vanilla'` |
 
-A rare crop with no Seed silo pack. Its seeds come from contracts.
+A rare crop with no Seed silo pack. Its first seeds are bought with tokens; after that the Grinder makes more from its fruit.
 
 ## Varieties
 

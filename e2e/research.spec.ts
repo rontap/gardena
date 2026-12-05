@@ -39,10 +39,10 @@ test('Hardened tools sells Hardened pickaxe and Chainsaw', async ({ page }) => {
   expect(place).toEqual({ kind: 'sku', id: 'buy-chainsaw' })
 })
 
-test('Decorative sells paving, Sensors sells Wooden fence', async ({ page }) => {
+test('Flooring sells paving, Sensors sells Wooden fence', async ({ page }) => {
   await gotoPlay(page, { unlock: true })
   await openBuild(page)
-  await page.getByRole('tab', { name: 'Decorative' }).click()
+  await page.getByRole('tab', { name: 'Flooring' }).click()
   await expect(page.getByRole('button', { name: /^Cobblestone(?: placing)? 4$/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Paving slab(?: placing)? 5$/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Brickwork(?: placing)? 6$/ })).toBeVisible()

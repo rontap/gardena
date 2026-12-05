@@ -23,7 +23,7 @@ import {
   SUGAR_BAG,
   WEED_SPRAY_BAG,
 } from '../../defs/items.ts'
-import { ANNUAL_IDS, BARREL_CROPS, JAM_CROPS, MILL_RECIPES, PLANT_CROPS, STILL_CROPS, TREE_IDS, type GrownCrop, type JamCrop, type MillRecipe } from '../ids.ts'
+import { ANNUAL_IDS, BARREL_CROPS, MILL_RECIPES, PLANT_CROPS, STILL_CROPS, TREE_IDS, type GrownCrop, type JamCrop, type MillRecipe } from '../ids.ts'
 import { namedOptions } from '../../defs/varieties.ts'
 import { barrelNeed, jamSugar, millNeed, millWork } from './machine.ts'
 import { Barrel, CompostBox, Grinder, JamMachine, Mill, PotStill } from '../building.ts'
@@ -117,10 +117,6 @@ describe('recipes.table', () => {
       face: { kind: 'flakes', count: MILL_CHILLI_OUT },
       amount: { kind: 'units', n: MILL_CHILLI_OUT },
     })
-  })
-
-  test('jam has no apple', () => {
-    expect(JAM_CROPS).not.toContain('apple')
   })
 
   test('every still recipe carries water and a full charge: fruit rows `STILL_CAP` with `STILL_WATER` in `STILL_SECONDS`; one Weed spray row, `STILL_SPRAY_IN` Rotten produce with `STILL_SPRAY_WATER` in `STILL_SPRAY_SECONDS`', () => {

@@ -42,9 +42,10 @@ Every random outcome in the simulation comes from the game's seed, so the same s
 | `fruit` | sequence | the tile a tree's dropped fruit lands on | one `next()` per fruit actually dropped |
 | `variety` | spatial | the variety roll when a plant ripens | col, row, day, quality × 10000 |
 | `grind` | spatial | the unit count of a grinder batch | col, row, day, batch number |
-| `burrow` | spatial | which chunks get a burrow today and where; at a dig, the rarity, the entry, the item, and the treasure coins or tool uses | chunk cx, cy, day, index or `BURROW_DAY_SALT`; col, row, dig day, `BURROW_DIG_SALT` + 0 to 3 |
+| `burrow` | spatial | which chunks get a burrow today and where; at a dig, the entry, then the coins or the crop or tree inside it | chunk cx, cy, day, index or `BURROW_DAY_SALT`; col, row, dig day, `BURROW_DIG_SALT` + 0 or 1 |
 | `mushroom` | spatial | whether a grown tree gets a mushroom at the end of the day; which tile of its area; Fly agaric or Truffle | tree `base` col, row, ended day, and 0, 1 or 2 |
 | `contract` | spatial | the daily contract board | day, position, value index |
+| `contract-swap` | spatial | the contract board after **Swap offers** that day ([[features/contracts]]) | day, position, value index |
 | `market-demand` | spatial | the two goods whose demand moves today | day, 0 or 1 |
 | `weather` | spatial | the weather table, from a new `Rng(seed)` | day, 0 or 1 |
 | `meadow` | spatial | one seed per layer of the meadow picture; the layer hashes art-unit positions with it in `meadow.ts` ([[art/variants]]) | the layer number |
@@ -67,7 +68,7 @@ Saved: `seed` and the `fruit` count. Streams are made on first use. The digest d
 | id | rule | test |
 |---|---|---|
 | `rng.spatial` | `at` with the same integers gives the same value in any call order | `rng.test.ts` |
-| `rng.fail` | a failed tree drop consumes no `fruit` draw; a successful one consumes one | `plants.test.ts` |
+| `rng.fail` | a failed tree drop consumes no `fruit` draw; a successful one consumes one | `rng.test.ts` |
 | `rng.burrow` | burrow sites and what a dug burrow gives are spatial draws, not the sequence | `rng.test.ts` |
 | `weather.spatial` | weather reads its stream by day only | `weather.test.ts` |
 

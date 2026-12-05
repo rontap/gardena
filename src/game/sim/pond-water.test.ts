@@ -7,7 +7,9 @@ import { DAY_SECONDS } from './clock.ts'
 import { makeContainer } from './item.ts'
 import { Plant } from './plant.ts'
 import { bare } from './plot.ts'
-import { pondReach, pondWaterOf, tickPond } from './pond.ts'
+import { pondLine, pondReach, pondWaterOf, tickPond } from './pond.ts'
+import type { WeatherKind } from './weather.ts'
+import { POND_DROUGHT, POND_DRY } from '../defs/weather.ts'
 import { readPrompt } from './prompt.ts'
 import { tickFill } from './queue.ts'
 import type { GrownCrop } from './ids.ts'
@@ -56,8 +58,8 @@ describe('pond.water', () => {
 
   test('pond.water - The Pond stops at the fill level of the tile: 1.4 L beside it, 1.2 L two tiles away.', () => {
     const w = pondWorld([POND])
-    const near = sow(w, at(1, 0), 1.39)
-    const far = sow(w, at(2, 0), 1.19)
+    const near = sow(w, at(1, 0), 1.399)
+    const far = sow(w, at(2, 0), 1.199)
     tickPond(w)
     expect(near.water).toBeCloseTo(1.4, 10)
     expect(far.water).toBeCloseTo(1.2, 10)
@@ -66,10 +68,10 @@ describe('pond.water', () => {
 })
 
 describe('pond.size', () => {
-  test('pond.size - A Pond gives 1/3 of the rate at one tile, 4/9 at two, and the whole rate from seven.', () => {
-    expect(pondSizeMul(1)).toBeCloseTo(1 / 3, 10)
-    expect(pondSizeMul(2)).toBeCloseTo(4 / 9, 10)
-    expect(pondSizeMul(7)).toBe(1)
+  test('pond.size - A Pond gives 2/9 of the rate at one tile, 1/3 at two, and the whole rate from eight.', () => {
+    expect(pondSizeMul(1)).toBeCloseTo(2 / 9, 10)
+    expect(pondSizeMul(2)).toBeCloseTo(3 / 9, 10)
+    expect(pondSizeMul(8)).toBe(1)
     expect(pondSizeMul(30)).toBe(1)
   })
 })
@@ -128,6 +130,39 @@ describe('pond.fit', () => {
     expect([bandAt('coffee', false, POND_NEAR.fillMul), bandAt('coffee', false, POND_FAR.fillMul)]).toEqual(['orange', 'green'])
     expect([bandAt('apricot', true, POND_NEAR.fillMul), bandAt('apricot', true, POND_FAR.fillMul)]).toEqual(['red', 'green'])
     expect([bandAt('lavender', false, POND_NEAR.fillMul), bandAt('lavender', false, POND_FAR.fillMul)]).toEqual(['red', 'red'])
+  })
+})
+
+function dayOf(kind: WeatherKind): World {
+  const w = pondWorld([POND])
+  w.pinTomorrow(kind)
+  w.clock.t = DAY_SECONDS - 0.001
+  w.tick(1)
+  return w
+}
+
+describe('pond.weather', () => {
+  test('pond.weather - A Pond gives 90% of its litres per day on a Dry day and 10% on a Drought day, and its line says so only on those days.', () => {
+    const rate = POND_NEAR.perDay * pondSizeMul(1)
+    const gain = (kind: WeatherKind): number => {
+      const w = dayOf(kind)
+      const soil = sow(w, at(1, 0), 1)
+      tickPond(w)
+      return soil.water - 1
+    }
+    expect(gain('clear')).toBeCloseTo(rate * SHARE, 10)
+    expect(gain('dry')).toBeCloseTo(rate * POND_DRY * SHARE, 10)
+    expect(gain('drought')).toBeCloseTo(rate * POND_DROUGHT * SHARE, 10)
+    const line = (kind: WeatherKind): string | undefined => {
+      const w = dayOf(kind)
+      sow(w, at(1, 0), 1)
+      const water = pondWaterOf(w, at(1, 0))
+      return water && pondLine(w, water)
+    }
+    const n = (mul: number): number => Math.round(rate * mul * 100) / 100
+    expect(line('clear')).toBe(m.hud_pond_water({ n: n(1) }))
+    expect(line('dry')).toBe(m.hud_pond_water_reduced({ n: n(POND_DRY), weather: 'dry' }))
+    expect(line('drought')).toBe(m.hud_pond_water_reduced({ n: n(POND_DROUGHT), weather: 'drought' }))
   })
 })
 

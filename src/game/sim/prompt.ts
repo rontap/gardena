@@ -1120,7 +1120,8 @@ function canConsign(w: World): boolean {
     it.kind === 'bread' ||
     it.kind === 'honey' ||
     it.kind === 'ground-coffee' ||
-    it.kind === 'soy-sauce'
+    it.kind === 'soy-sauce' ||
+    it.kind === 'egg'
   ) {
     return it.count >= 1
   }

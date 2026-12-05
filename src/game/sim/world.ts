@@ -9,8 +9,8 @@ import {
   SPEECH_S,
   snapFlow
 } from '../defs/items.ts'
-import { NECRO_RESEARCH } from '../defs/necronomicon.ts'
 import { RESEARCH, SKUS } from '../defs/research.ts'
+import type { TokenGoodId } from '../defs/tokens.ts'
 import { expertGain } from '../defs/skills.ts'
 import { WEATHER_THROUGH_DAY } from '../defs/weather.ts'
 import { HAPPY_MAX, HAPPY_START } from '../defs/crops.ts'
@@ -230,7 +230,9 @@ export class World {
   prizeSlots = 0
   prizeFreezers = 0
   prizeHives = 0
-  sinceRare = 0
+  prizeBooks = 0
+  prizeWarehouses = 0
+  tokens = 0
   readonly owned: ChunkId[] = [{ cx: 0, cy: 0 }]
   readonly pumps: Pump[]
   readonly taps: Tap[] = []
@@ -401,6 +403,7 @@ export class World {
       this.contracts.repDay = h.repDay
       this.contracts.active = h.contracts.active
       this.contracts.takenToday = h.contracts.takenToday
+      this.contracts.swappedToday = h.contracts.swappedToday
       this.contracts.history = h.contracts.history
       this.contracts.book = h.contracts.book
       this.contracts.ceoDay = h.contracts.ceoDay
@@ -409,7 +412,9 @@ export class World {
       this.prizeSlots = h.prizeSlots
       this.prizeFreezers = h.prizeFreezers
       this.prizeHives = h.prizeHives
-      this.sinceRare = h.sinceRare
+      this.prizeBooks = h.prizeBooks
+      this.prizeWarehouses = h.prizeWarehouses
+      this.tokens = h.tokens
       this.bigTicks = h.bigTicks
       this.done.clear()
       h.done.forEach(id => this.done.add(id))
@@ -834,7 +839,6 @@ export class World {
   expandSlots(): number {
     return (
       (this.done.has('unlock-expand') ? 1 : 0) +
-      (this.done.has('expand-land') ? 1 : 0) +
       (this.done.has('eminent-domain') ? 1 : 0) +
       this.skillTier('inherit-land') +
       this.prizeSlots
@@ -946,7 +950,6 @@ export class World {
   }
 
   skuOpen(id: SkuId): boolean {
-    if (id === 'buy-necronomicon' && this.necronomicon !== 'none') return false
     const s = SKUS[id]
     if (s.flag !== undefined && !this.flags.has(s.flag)) return false
     if (s.need === 'prize') return this.prizeStock(id) > 0
@@ -957,7 +960,6 @@ export class World {
 
   skuShown(id: SkuId): boolean {
     if (id === 'buy-water-system' || id === 'buy-or' || id === 'buy-and') return false
-    if (id === 'buy-necronomicon' && this.necronomicon !== 'none') return false
     const flag = SKUS[id].flag
     if (flag !== undefined && !this.flags.has(flag)) return false
     if (SKUS[id].need === 'prize') return this.prizeStock(id) > 0
@@ -969,11 +971,12 @@ export class World {
   prizeStock(id: SkuId): number {
     if (id === 'buy-freezer-large') return this.prizeFreezers
     if (id === 'buy-beehive') return this.prizeHives
+    if (id === 'buy-necronomicon') return this.prizeBooks
+    if (id === 'buy-warehouse') return this.prizeWarehouses
     return 0
   }
 
   researchKnown(id: ResearchId): boolean {
-    if (id === NECRO_RESEARCH) return this.grandma === 'told' && this.done.has('unlock-grinder')
     const p = RESEARCH[id].parent
     return p === null || this.researchOpen(p)
   }
@@ -1468,6 +1471,10 @@ export class World {
     this.commit({ a: Act.buyAnimal, t: this.now, p: this.local, c: [at.col, at.row] })
   }
 
+  buyToken(id: TokenGoodId): void {
+    this.commit({ a: Act.buyToken, t: this.now, p: this.local, g: id })
+  }
+
   setRestockBody(at: Coord, on: boolean): void {
     const c = this.cell(at)
     if (c.kind === 'silo-seed' || c.kind === 'silo-spray') {
@@ -1763,6 +1770,8 @@ export class World {
     this.ping()
   }
 
+  cheatTokens(): void { this.commit({ a: Act.cheat, t: this.now, p: this.local, k: 'tokens' }) }
+
   cheatStudy(): void {
     this.commit({ a: Act.cheat, t: this.now, p: this.local, k: 'study' })
   }
@@ -1886,6 +1895,10 @@ export class World {
     this.commit({ a: Act.reorderContract, t: this.now, p: this.local, c, d })
   }
 
+  swapContracts(): void {
+    this.commit({ a: Act.swapContracts, t: this.now, p: this.local })
+  }
+
   sellAll(): void {
     this.commit({ a: Act.sellAll, t: this.now, p: this.local })
   }
@@ -1910,7 +1923,6 @@ export class World {
   }
 
   researchOpen(id: ResearchId): boolean {
-    if (id === NECRO_RESEARCH) return this.grandma === 'told' && this.done.has('unlock-grinder')
     const p = RESEARCH[id].parent
     return p === null || this.done.has(p)
   }

@@ -1,6 +1,7 @@
 import { m } from '../../paraglide/messages.js'
 import { SUGAR_BAG } from '../defs/items.ts'
 import { HONEY_SALE } from '../defs/bees.ts'
+import { EGG_SALE } from '../defs/animals.ts'
 import { freshMul } from '../defs/crops.ts'
 import { ADDITIVE_BAG } from './building.ts'
 import { FAMILIARITY_SEED_QUALITY, NAMED_KEYS, namedKey, namedOptions, purposeMul, qualityMul } from '../defs/varieties.ts'
@@ -214,7 +215,8 @@ export function consignUnits(world: World, item: Item): number {
     item.kind === 'bread' ||
     item.kind === 'honey' ||
     item.kind === 'ground-coffee' ||
-    item.kind === 'soy-sauce'
+    item.kind === 'soy-sauce' ||
+    item.kind === 'egg'
   ) {
     return item.count
   }
@@ -284,6 +286,13 @@ function toStall(world: World, item: Item): Sale {
       world.stall.honey.takeBaked(n, HONEY_SALE)
     }, false, item)
     return { name: stallGoodName('honey', false), n: rest }
+  }
+  if (item.kind === 'egg') {
+    const unit = EGG_SALE * freshMul(item.freshness, world.hard.freshFull)
+    const rest = splitConsign(world, 'egg', item.count, false, n => {
+      world.stall.egg.takeBaked(n, unit)
+    }, false, item)
+    return { name: stallGoodName('egg', false), n: rest }
   }
   if (item.kind === 'rotten') {
     world.clearance += item.count

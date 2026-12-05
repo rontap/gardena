@@ -13,7 +13,7 @@ The Experts give the player slight control over what Contracts offer. A farm tha
 
 ### Points
 
-`World.points` is one bank for the whole farm. It grows by `pointsForEndedDay`: `POINTS_PER_DAY` at the end of an odd day (ended days 1, 3, 5, …) and 0 at the end of an even day ([[features/weather-day]]). It also grows by `FAMILIARITY_POINT` when a crop's familiarity reaches `familiarityMax` ([[features/machines]]), by skill-point prizes from contracts ([[features/contracts]]), by `SKILL_POINT_LOOT` from an Uncommon burrow ([[features/burrow]]), and by `NECRO_PAGE_POINT` for each Necronomicon page a ritual closes ([[features/necronomicon]]). Rank *n* of any skill costs *n* points.
+`World.points` is one bank for the whole farm. It grows by `pointsForEndedDay`: `POINTS_PER_DAY` at the end of an odd day (ended days 1, 3, 5, …) and 0 at the end of an even day ([[features/weather-day]]). It also grows by `FAMILIARITY_POINT` when a crop's familiarity reaches `familiarityMax` ([[features/machines]]), by skill-point prizes from contracts ([[features/contracts]]), by the skill-point entry of a burrow, 1 a find ([[features/burrow]]), and by `NECRO_PAGE_POINT` for each Necronomicon page a ritual closes ([[features/necronomicon]]). Rank *n* of any skill costs *n* points.
 
 ### The tree
 
@@ -28,7 +28,8 @@ husband    bulk-up ─┬─ machinery ── driving-classes
                     └─ inherit-land
 daughter   saleswoman ─┬─ jam
                        ├─ specialty
-                       └─ broker ── industrial
+                       └─ broker ─┬─ industrial
+                                  └─ export-contracts
 ```
 
 - **Open**: no parent, or the parent has at least one rank (`skillOpen`).
@@ -62,6 +63,7 @@ Percentages add per rank; they do not compound.
 | `specialty` | **Specialty Maker** | 3 | `unlock-preservatives` | Named jam, spirits, wine and cider sell + `SPECIALTY_PCT` % per rank |
 | `broker` | **Broker** | 3 | `unlock-contracts` | one more contract offer and one more running contract per rank ([[features/contracts]]) |
 | `industrial` | **Industrial farmer** | 3 | `unlock-contracts` | money contracts pay + `INDUSTRIAL_PCT` % per rank |
+| `export-contracts` | **Export contracts** | 1 | `unlock-contracts` | **Swap offers** in the Contracts window, once a day: every offer not taken today is replaced by a new one (`swappedToday`, [[features/contracts]] Swapping offers) |
 
 ### Experts
 
@@ -120,7 +122,7 @@ Skill icons `src/assets/skills/skill-{id}.svg`, one per skill for every rank; `s
 | `family.grafting` | chopping drops `CHOP_GRAFTS` grafts only with `grafting`; wood always | `family.test.ts` |
 | `family.specialty` | `specialty` raises Named jam, spirit, wine and cider | `family.test.ts` |
 | `family.mycologist` | `mycologist` is one skill with three ranks under `boots`, no research; its description names the Rain mushroom chance at half happiness and both daily burrow chances for that rank | `skills.test.ts` |
-| `family.expert-set` | the five Experts cover fifteen crops, each once, and Carrot none; each is one rank under `seed-bank`, gated on `unlock-advanced-plants`; no `better-*` skill exists | `skills.test.ts`, `research.test.ts` |
+| `family.expert-set` | every grown crop but Carrot is in exactly one Expert's `EXPERT_CROPS`; each Expert is one rank under `seed-bank`, gated on `unlock-advanced-plants`; no `better-*` skill exists | `skills.test.ts`, `research.test.ts` |
 | `family.expert-gain` | `expertGain` is `EXPERT_QUALITY` × owned rank × (happiness ÷ `HAPPY_MAX`) for a crop of an owned Expert, 0 for any other crop; no skill changes the chance of a Named variety | `skills.test.ts`, `varieties.test.ts` |
 
 ## When you change this

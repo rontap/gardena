@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | SKU | `buy-necronomicon` (Build tab `automation`) |
-| price | `NECRO_PRICE` |
+| price | `TOKEN_PRICE.necronomicon` tokens and `TOKEN_MONEY.necronomicon` money in the Tokens tab; placed from `World.prizeBooks` (`need: 'prize'`) |
 | size | `NECRO_W` × `NECRO_H` |
-| unlocked by | `unlock-necronomicon` |
+| unlocked by | `World.grandma` reaching `told` ([[features/necronomicon]]) |
 | demolish | no (**The Necronomicon stays where you put it.**) |
 | cell kind | `'necronomicon'` |
 

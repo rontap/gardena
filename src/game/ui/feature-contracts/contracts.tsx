@@ -2,27 +2,26 @@ import { m } from '../../../paraglide/messages.js'
 import { useState, type ReactNode } from 'react'
 import { COMPANIES } from '../../defs/companies.ts'
 import { cropVariety } from '../../defs/crops.ts'
-import { FERT_BAG_LITERS } from '../../defs/items.ts'
 import { JAM_CROPS } from '../../sim/ids.ts'
 import type { Item } from '../../sim/item.ts'
 import { DAY_SECONDS } from '../../sim/clock.ts'
 import {
   cancelFee,
+  contractTokens,
   DIFFICULTY_CEILING,
   filledOf,
   lineItem,
   needOf,
-  prizeTool,
   REP_MAX,
-  rollBoard,
-  tuningOf,
+  todayOffers,
 } from '../../sim/feature-contracts/market.ts'
+import { SKILLS } from '../../defs/skills.ts'
 import type { Active, ContractOffer, Demand, HistoryEntry, Need, Outcome, Prize, Stars } from '../../sim/feature-contracts/market.h.ts'
 import { stallGoodName } from '../../sim/stall.ts'
 import type { World } from '../../sim/world.ts'
-import { COMPANY, EXPAND_LAND, SKILL_POINT, skuInner, STAT_REPUTATION, symHref, UI_COIN } from '../../view/svgs.ts'
+import { COMPANY, SKILL_POINT, skuInner, STAT_REPUTATION, symHref, UI_COIN, UI_TOKEN } from '../../view/svgs.ts'
 import { CalloutHover } from '../callout-hover.tsx'
-import { Bar, Coin, Label, Overlay } from '../frame.tsx'
+import { Bar, Coin, Label, Overlay, Token } from '../frame.tsx'
 import { DashFace, ItemFace } from '../held.tsx'
 import { useCycle } from '../cycle.ts'
 
@@ -30,11 +29,8 @@ type Tip = { title: string; description: ReactNode } | undefined
 
 export function Contracts({ world, onClose }: { world: World; onClose: () => void }) {
   const [tip, setTip] = useState<Tip>(undefined)
-  const slots = world.contractSlots()
   const cap = world.contractCap()
-  const board = rollBoard(world.rng, world.clock.day, slots, world.contracts.repDay, world.contracts.ceoDay, world.hard.penaltyRate, tuningOf(world.flags, world.contracts.expertDay)).filter(
-    o => !world.contracts.takenToday.includes(o.id),
-  )
+  const board = todayOffers(world)
   const nowDay = world.clock.day - 1 + world.clock.t / DAY_SECONDS
   const atCap = world.contracts.active.length >= cap
   return (
@@ -59,8 +55,9 @@ export function Contracts({ world, onClose }: { world: World; onClose: () => voi
           </span>
         </div>
         <div className="grid shrink-0 grid-cols-2">
-          <div className="pr-4">
+          <div className="flex items-center justify-between gap-2 pr-4">
             <Label>{m.market_available({ n: board.length })}</Label>
+            {world.hasSkill('export-contracts') && <SwapButton world={world} onTip={setTip} />}
           </div>
           <div className="pl-4">
             <Label>{m.market_taken({ n: world.contracts.active.length, max: cap })}</Label>
@@ -93,6 +90,37 @@ export function Contracts({ world, onClose }: { world: World; onClose: () => voi
   )
 }
 
+function SwapButton({ world, onTip }: { world: World; onTip: (tip: Tip) => void }) {
+  const used = world.contracts.swappedToday
+  return (
+    <button
+      type="button"
+      aria-disabled={used || undefined}
+      className={`px-2 py-0.5 text-sm font-semibold ${
+        used ? 'bg-ink/6 text-ink/35' : 'cursor-pointer bg-dirt text-house hover:bg-dirt-dark'
+      }`}
+      onPointerEnter={() =>
+        onTip({
+          title: SKILLS['export-contracts'].name,
+          description: (
+            <>
+              {SKILLS['export-contracts'].blurb}
+              {used ? <span className="mt-2 block font-bold text-roof">{m.market_swap_used()}</span> : null}
+            </>
+          ),
+        })
+      }
+      onPointerLeave={() => onTip(undefined)}
+      onClick={() => {
+        if (used) return
+        world.swapContracts()
+      }}
+    >
+      {m.market_swap_offers()}
+    </button>
+  )
+}
+
 export function capFull(cap: number): string {
   if (cap === 6) return m.market_cap_six()
   if (cap === 5) return m.market_cap_five()
@@ -108,6 +136,7 @@ export function offerHover(offer: ContractOffer, atCap: boolean, cap: number, ca
     .join('\n')
   const cash = offer.prize.kind === 'cash'
   const why = atCap ? capFull(cap) : undefined
+  const tokens = contractTokens(offer.difficulty)
   return {
     title: company,
     description: (
@@ -115,6 +144,13 @@ export function offerHover(offer: ContractOffer, atCap: boolean, cap: number, ca
         {`${m.market_offer_head({ difficulty: offer.difficulty, max: DIFFICULTY_CEILING, company })}\n${deliver}\n${m.market_duration_earn({ days })}`}
         {cash ? <Coin n={offer.reward} /> : prizeName(offer.prize)}
         {cash ? m.market_when_markup({ markup: Math.round(offer.markup * 100) }) : m.market_when_completed()}
+        {tokens > 0 ? (
+          <>
+            {`\n${m.market_also_pays()}`}
+            <Token n={tokens} />
+            {m.almanac_period()}
+          </>
+        ) : null}
         {`\n${m.market_cancel_cost()}`}
         <Coin n={Math.round(cancelMin * offer.clean)} />
         {m.almanac_period()}
@@ -168,7 +204,7 @@ export function OfferCard({
           {offer.days === 1 ? m.market_deadline_one() : m.market_deadline({ n: offer.days })}
         </div>
         <Rule />
-        <Reward prize={offer.prize} reward={offer.reward} />
+        <Reward prize={offer.prize} reward={offer.reward} tokens={contractTokens(offer.difficulty)} />
       </CardFoot>
     </button>
   )
@@ -182,6 +218,10 @@ function Rule() {
   return <div className="border-t border-ink/15" />
 }
 
+export function tokensName(n: number): string {
+  return n === 1 ? m.market_token_one() : m.market_tokens({ n })
+}
+
 export function prizeName(prize: Prize): string {
   if (prize.kind === 'cash') return m.market_cash()
   if (prize.kind === 'tree-seed') {
@@ -189,56 +229,22 @@ export function prizeName(prize: Prize): string {
     return prize.count === 1 ? m.market_tree_seed({ tree }) : m.market_tree_seeds({ n: prize.count, tree })
   }
   if (prize.kind === 'seeds') return m.market_crop_seeds({ crop: cropVariety(prize.crop, prize.named) })
-  if (prize.kind === 'fertilizer') return m.market_prize_fertilizer()
-  if (prize.kind === 'freezer') return m.names_sku_buy_freezer_large()
-  if (prize.kind === 'beehive') return m.names_sku_buy_beehive()
-  if (prize.kind === 'expansion-slot') return m.market_expansion_permit()
   if (prize.kind === 'skill-points') return prize.n === 1 ? m.market_skill_point() : m.market_skill_points({ n: prize.n })
-  if (prize.kind === 'ceo') return m.market_prize_ceo()
-  if (prize.tool === 'rotary-shovel') return m.names_shovel_rotary_shovel()
-  if (prize.tool === 'diamond-pickaxe') return m.names_pickaxe_diamond_pickaxe()
-  return m.names_item_electric_chainsaw()
+  if (prize.kind === 'tokens') return tokensName(prize.n)
+  return m.market_prize_ceo()
 }
 
-function prizeItem(prize: Prize): Item | undefined {
-  if (prize.kind === 'tree-seed') return { kind: 'tree-seed', tree: prize.tree, named: prize.named, quality: 0 }
-  if (prize.kind === 'seeds') return { kind: 'seeds', crop: prize.crop, named: prize.named, quality: 0, count: prize.count }
-  if (prize.kind === 'fertilizer') {
-    return { kind: 'fertilizer', liters: FERT_BAG_LITERS, capacityLiters: FERT_BAG_LITERS }
+function PrizeFace({ prize }: { prize: Exclude<Prize, { kind: 'cash' }> }) {
+  if (prize.kind === 'tree-seed') return <DashFace item={{ kind: 'tree-seed', tree: prize.tree, named: prize.named, quality: 0 }} />
+  if (prize.kind === 'seeds') {
+    return <DashFace item={{ kind: 'seeds', crop: prize.crop, named: prize.named, quality: 0, count: prize.count }} />
   }
-  if (prize.kind === 'tool') return prizeTool(prize.tool)
-  return undefined
-}
-
-type FlatPrize = 'expansion-slot' | 'skill-points' | 'freezer' | 'beehive' | 'ceo'
-
-const PRIZE_ART: { readonly [K in FlatPrize]: string } = {
-  'expansion-slot': EXPAND_LAND,
-  'skill-points': SKILL_POINT,
-  freezer: skuInner('buy-freezer-large'),
-  beehive: skuInner('buy-beehive'),
-  ceo: skuInner('buy-necronomicon'),
-}
-
-function flat(prize: Prize): prize is Prize & { kind: FlatPrize } {
+  if (prize.kind === 'tokens') return <Glyph12 html={UI_TOKEN} />
   return (
-    prize.kind === 'expansion-slot' ||
-    prize.kind === 'skill-points' ||
-    prize.kind === 'freezer' ||
-    prize.kind === 'beehive' ||
-    prize.kind === 'ceo'
-  )
-}
-
-function PrizeFace({ prize }: { prize: Prize }) {
-  const item = prizeItem(prize)
-  return item !== undefined ? (
-    <DashFace item={item} />
-  ) : (
     <svg
       viewBox="0 0 24 24"
       className="h-6 w-6 shrink-0"
-      dangerouslySetInnerHTML={{ __html: flat(prize) ? PRIZE_ART[prize.kind] : '' }}
+      dangerouslySetInnerHTML={{ __html: prize.kind === 'skill-points' ? SKILL_POINT : skuInner('buy-necronomicon') }}
     />
   )
 }
@@ -253,20 +259,31 @@ export function PrizeChip({ prize }: { prize: Prize }) {
   )
 }
 
-function CoinFace() {
+function Glyph12({ html }: { html: string }) {
   return (
     <svg viewBox="0 0 12 12" className="h-6 w-6 shrink-0">
-      <use href={symHref(UI_COIN)} />
+      <use href={symHref(html)} />
     </svg>
   )
 }
 
-function Reward({ prize, reward }: { prize: Prize; reward: number }) {
-  if (prize.kind !== 'cash') return <PrizeChip prize={prize} />
+function Reward({ prize, reward, tokens }: { prize: Prize; reward: number; tokens: number }) {
   return (
-    <span className="flex items-center gap-2 tabular-nums">
-      <CoinFace />
-      <span>{Math.round(reward)}</span>
+    <span className="flex min-w-0 items-center gap-3 tabular-nums">
+      {prize.kind === 'cash' ? (
+        <span className="flex items-center gap-2">
+          <Glyph12 html={UI_COIN} />
+          <span>{Math.round(reward)}</span>
+        </span>
+      ) : (
+        <PrizeChip prize={prize} />
+      )}
+      {tokens > 0 && (
+        <span className="flex shrink-0 items-center gap-2">
+          <Glyph12 html={UI_TOKEN} />
+          <span>{tokens}</span>
+        </span>
+      )}
     </span>
   )
 }
@@ -469,23 +486,22 @@ function ActiveCard({
         <div className="text-sm tabular-nums text-ink/60">{m.market_deadline({ n: left.toFixed(1) })}</div>
         <Bar value={filled / need} color="bg-leaf" track="bg-ink/25" />
         <Rule />
-        <Reward prize={active.offer.prize} reward={active.offer.reward} />
+        <Reward prize={active.offer.prize} reward={active.offer.reward} tokens={contractTokens(active.offer.difficulty)} />
       </CardFoot>
     </div>
   )
 }
 
 export function OutcomePay({ entry }: { entry: HistoryEntry }) {
-  if (entry.outcome.kind === 'done' && entry.outcome.prize.kind !== 'cash') {
-    return <PrizeChip prize={entry.outcome.prize} />
-  }
-  const n =
-    entry.outcome.kind === 'done'
-      ? entry.outcome.paid
-      : entry.outcome.kind === 'missed'
-        ? entry.outcome.penalty
-        : entry.outcome.fee
-  return <Coin n={n} />
+  const o = entry.outcome
+  if (o.kind === 'missed') return <Coin n={o.penalty} />
+  if (o.kind === 'cancelled') return <Coin n={o.fee} />
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      {o.prize.kind === 'cash' ? <Coin n={o.paid} /> : <PrizeChip prize={o.prize} />}
+      {o.tokens > 0 && <Token n={o.tokens} />}
+    </span>
+  )
 }
 
 export function RepChange({ rep }: { rep: number }) {

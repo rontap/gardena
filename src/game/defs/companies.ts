@@ -35,43 +35,34 @@ export function prizeBandOf(min: PrizeBandMin, difficulty: number): PrizeBand {
   return 0
 }
 
-export const COMPANY_PRIZES: { readonly [K in CompanyId]: readonly [PrizeTemplate, PrizeTemplate, PrizeTemplate, PrizeTemplate] } = {
-  'whole-cart': [
-    { kind: 'tree-seed', tree: 'cherry' },
-    { kind: 'tree-seed', tree: 'apricot' },
-    { kind: 'pool', pool: 'named-trees', count: 1 },
-    { kind: 'pool', pool: 'named-trees', count: 2 },
-  ],
-  'little-lid': [
-    { kind: 'tree-seed', tree: 'apple' },
-    { kind: 'trees', trees: ['olive', 'cherry'] },
-    { kind: 'pool', pool: 'plain-trees', count: 1 },
-    { kind: 'pool', pool: 'named-trees', count: 1 },
-  ],
-  'trade-jo': [
-    { kind: 'tree-seed', tree: 'apple' },
-    { kind: 'skill-points', n: 1 },
-    { kind: 'skill-points', n: 1 },
-    { kind: 'tool' },
-  ],
-  mercanova: [
-    { kind: 'fertilizer' },
-    { kind: 'freezer' },
-    { kind: 'skill-points', n: 1 },
-    { kind: 'expansion-slot' },
-  ],
-  'halbert-eijn': [
-    { kind: 'from-cash', pool: 'fruit-annuals' },
-    { kind: 'pool', pool: 'named-annuals', count: 1 },
-    { kind: 'pool', pool: 'named-annuals', count: 2 },
-    { kind: 'tool' },
-  ],
-  intercrop: [
-    { kind: 'from-cash', pool: 'starter-crops' },
-    { kind: 'from-cash', pool: 'fruit-annuals' },
-    { kind: 'pool', pool: 'named-annuals', count: 2 },
-    { kind: 'pool-or-vanilla', pool: 'named-annuals', count: 3, vanilla: 3 },
-  ],
-}
+type PrizeRow = readonly [PrizeTemplate, PrizeTemplate, PrizeTemplate, PrizeTemplate]
 
-export const BEEHIVE_PRIZE: { company: CompanyId; bands: readonly PrizeBand[] } = { company: 'little-lid', bands: [1, 2] }
+const TREE_ROW: PrizeRow = [
+  { kind: 'trees', trees: ['cherry', 'apple'], named: false },
+  { kind: 'trees', trees: ['apricot', 'cherry', 'apple'], named: false },
+  { kind: 'trees', trees: ['apricot', 'cherry', 'apple'], named: true },
+  { kind: 'pool', pool: 'named-trees', count: 1 },
+]
+
+const SKILL_ROW: PrizeRow = [
+  { kind: 'trees', trees: ['apple'], named: false },
+  { kind: 'pool', pool: 'plain-trees', count: 1 },
+  { kind: 'skill-points', n: 1 },
+  { kind: 'skill-points', n: 1 },
+]
+
+const SEED_ROW: PrizeRow = [
+  { kind: 'from-cash', pool: 'fruit-annuals' },
+  { kind: 'pool', pool: 'named-annuals', count: 1 },
+  { kind: 'tokens', n: 1 },
+  { kind: 'tokens', n: 2 },
+]
+
+export const COMPANY_PRIZES: { readonly [K in CompanyId]: PrizeRow } = {
+  'whole-cart': TREE_ROW,
+  'little-lid': TREE_ROW,
+  'trade-jo': SKILL_ROW,
+  mercanova: SKILL_ROW,
+  'halbert-eijn': SEED_ROW,
+  intercrop: SEED_ROW,
+}

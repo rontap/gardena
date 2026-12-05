@@ -23,7 +23,7 @@ Build is where the player buys every building, tool, sensor and paving tile and 
 | **Sensors** | Signal, Readers, Fencing |
 | **Flooring** | Paving, Ponds |
 
-A card is shown when its SKU is shown (`skuShown`); a shelf with no shown card is not drawn. Within a group, cards whose research is not done sort to the end. With no shelf to draw, the panel reads **Nothing here yet. Research opens this shelf.** Seed packs, fertilizer, Weed spray and sugar are not on Build; they are bought at the Seed silo and the Additive store ([[features/inventory]]). Vehicles and trailers are bought at the hangar ([[features/vehicles]]).
+A card is shown when its SKU is shown (`skuShown`); a shelf with no shown card is not drawn. Within a group, cards whose research is not done sort to the end. With no shelf to draw, the panel reads **Nothing here yet. Research opens this shelf.** Seed packs, fertilizer, Weed spray and sugar are not on Build; they are bought at the Seed silo and the Additive store ([[features/inventory]]). Vehicles and trailers are bought at the hangar ([[features/vehicles]]). After `unlock-contracts` a **Tokens** tab follows the shelves: it is not a shelf, has no lens and no search, and its cards are bought with tokens ([[features/tokens]]).
 
 Each card shows the SKU's picture, name and price (`skuPrice`: the SKU price, plus `STATION_PRICE_STEP` per research station on the farm for `buy-research-station`, doubled on a Drought day for SKUs of the `seeds` and `utility` kinds). A card that cannot be bought is drawn muted and its hover gives the reason (`rowState`, `gateLine`): the research it needs (**Needs the {name} research**), not enough money, or a full store. The selected card shows **placing**. Hovering a card opens the callout beside the panel with the shelf name, the name, the description, every recipe of a machine ([[features/machines]]) and the reason it is blocked.
 
@@ -65,7 +65,7 @@ While a building is selected, the map draws the chest connections and vehicle lo
 
 A building that loses its tiles drops what it was holding where the building's own rule says (for example the Variety sorter's held item, [[items/buildings/sorter]]).
 
-The SKUs with `need: 'prize'` are placed from a count on `World` instead of money: `prizeFreezers` for the Large freezer and `prizeHives` for the Beehive (`prizeStock`). Placing one takes 1 from its count; demolishing one adds 1 back. A Freezer bought with money adds nothing; the Large freezer is told apart by its slot count (`Freezer.large`).
+The SKUs with `need: 'prize'` are placed from a count on `World` instead of money: `prizeFreezers` for the Large freezer, `prizeWarehouses` for the Produce Warehouse, `prizeHives` for the Beehive and `prizeBooks` for the Necronomicon (`prizeStock`). Placing one takes 1 from its count; demolishing one adds 1 back, except the Necronomicon, which cannot be demolished and the starting Produce Warehouse, which gives nothing back. A Freezer bought with money adds nothing; the Large freezer is told apart by its slot count (`Freezer.large`).
 
 ### Setting an item down
 

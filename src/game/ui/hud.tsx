@@ -30,7 +30,8 @@ import {
   type BtnState,
 } from '../view/svgs.ts'
 import { CalloutHover } from './callout-hover.tsx'
-import { Chrome, Coin } from './frame.tsx'
+import { Chrome, Coin, Token } from './frame.tsx'
+import { TOKEN_ABOVE } from '../sim/feature-contracts/market.ts'
 import { LENS_ROWS } from './lens.tsx'
 import type { PanelKind } from './panel.ts'
 
@@ -100,6 +101,7 @@ export function Hud({
           <span data-hud-money className="inline-flex shrink-0 items-center text-lg leading-none font-semibold">
             <Coin n={world.money} />
           </span>
+          {world.done.has('unlock-contracts') && <TokenCount n={world.tokens} />}
           <div className="flex shrink-0 items-center gap-2">
             <svg
               ref={el => bindHud('phase', el)}
@@ -289,6 +291,23 @@ const IconButton = memo(function IconButton({
     </button>
   )
 })
+
+function TokenCount({ n }: { n: number }) {
+  const [hot, setHot] = useState(false)
+  return (
+    <span
+      data-hud-tokens
+      className="pointer-events-auto relative inline-flex shrink-0 items-center text-lg leading-none font-semibold"
+      onPointerEnter={() => setHot(true)}
+      onPointerLeave={() => setHot(false)}
+    >
+      <Token n={n} />
+      {hot && (
+        <CalloutHover placement="below" title={m.hud_tokens()} description={m.hud_tokens_body({ low: TOKEN_ABOVE[0] })} />
+      )}
+    </span>
+  )
+}
 
 const WEATHER_CALLOUT: { readonly [K in WeatherKind]: () => { title: string; body: string } } = {
   clear: () => ({ title: WEATHER_NAME.clear(), body: m.hud_weather_clear_body() }),

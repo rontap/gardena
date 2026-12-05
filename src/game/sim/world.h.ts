@@ -264,7 +264,9 @@ export type Hydrate = {
   prizeSlots: number
   prizeFreezers: number
   prizeHives: number
-  sinceRare: number
+  prizeBooks: number
+  prizeWarehouses: number
+  tokens: number
   bigTicks: number
   done: ResearchId[]
   job: Job

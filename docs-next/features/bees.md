@@ -1,7 +1,7 @@
 # Bees
 
 Code: `defs/bees.ts` (numbers, `honeySeconds`, `hiveSeconds`), `Beehive` in `building.ts`, `feature-bees/bees.ts` (`hiveKinds`, `nearHive`, `hiveRoom`), the Beehive arms of `confirmPlace` and `deleteBuildingBody` in `feature-place/place.helpers.ts`, the hive bonus in `upgradeVariety` (`feature-field/field.helpers.ts`), honey in `store.ts`, `stall.ts` and `feature-contracts/market.ts`; see [[code-map]].
-Unlocked: only in a game with the `DLC_BnB` feature flag (Birds&Bees, [[systems/world]]); Beehives come from contract prizes and from other hives.
+Unlocked: only in a game with the `DLC_BnB` feature flag (Birds&Bees, [[systems/world]]); Beehives are bought with tokens ([[features/tokens]]) and come from other hives.
 
 ## Purpose
 
@@ -11,7 +11,7 @@ A Beehive turns a mixed garden into honey and into better varieties. It makes ho
 
 ### The flag
 
-Everything on this page exists only while `World.flags` holds `DLC_BnB`. Without it no Beehive can be won or placed, honey is never a contract good, and the next-variety roll keeps `CROSSBREED_VAR_BONUS` ([[features/plants]]).
+Everything on this page exists only while `World.flags` holds `DLC_BnB`. Without it no Beehive can be bought or placed, honey is never a contract good, and the next-variety roll keeps `CROSSBREED_VAR_BONUS` ([[features/plants]]).
 
 ### The square
 
@@ -53,7 +53,7 @@ The square holds at most 24 kinds, so this has no lower limit of its own. At 1 t
 
 The Beehive SKU (`buy-beehive`) costs 0 and has `need: 'prize'`: it is shown and can be placed only while `prizeHives` is above 0 (`prizeStock`). Placing takes 1 from `prizeHives`; **Demolish** adds 1 back ([[features/build]]). It stands where any 1 × 1 building can, plus `hiveRoom`.
 
-`prizeHives` rises from a contract prize: at `BNB_TUNING`, Little Lid's entries at `PRIZE_BAND_MIN[1]` and `PRIZE_BAND_MIN[2]` (`BEEHIVE_PRIZE`) have the Beehive as one more choice ([[features/contracts]]).
+`prizeHives` also rises by 1 for each Beehive bought in the Tokens tab, `TOKEN_PRICE.beehive` tokens and `TOKEN_MONEY.beehive` money each ([[features/tokens]]). No contract pays a Beehive.
 
 ### Next variety
 
@@ -65,7 +65,7 @@ The Jam machine takes a jar of honey as `HONEY_SUGAR` L into its sugar store, on
 
 ### Honey at the Market and in contracts
 
-Honey is the Market good `honey`, sold at `HONEY_SALE` a jar with the baked goods' price-drop rules ([[features/market]]). It is in `BNB_GOODS`, so only `BNB_TUNING` lets contracts ask for it; its `GOOD_SHARES` reach 0 at difficulty 30 and grow slowly after. A honey line never carries the quality condition ([[features/contracts]]).
+Honey is the Market good `honey`, sold at `HONEY_SALE` a jar with the price drop of a Plain fruit ([[features/market]]). It is in `BNB_GOODS`, so only `BNB_TUNING` lets contracts ask for it; its `GOOD_SHARES` reach 0 at difficulty 30 and grow slowly after. A honey line never carries the quality condition ([[features/contracts]]).
 
 ## Screen
 
@@ -106,6 +106,7 @@ A jar going out plays the Jam machine's working cue (`machine` `jam`, [[systems/
 | `bees.variety` | with the flag a plant ripening in a hive's square adds `HIVE_VAR_BONUS` and a different variety nearby adds nothing; without it `CROSSBREED_VAR_BONUS` holds | `bees.test.ts` |
 | `bees.jam` | the Jam machine takes a jar of honey as `HONEY_SUGAR` L only while that much fits under `JAM_BUFFER` | `bees.test.ts` |
 | `bees.save` | a hive's bars, `prizeHives` and the flag load back as saved | `bees.test.ts` |
+| `bees.token` | the Tokens tab sells the Beehive only with the flag, for `TOKEN_PRICE.beehive` tokens and `TOKEN_MONEY.beehive` money, and a buy adds 1 to `prizeHives` | `bees.test.ts` |
 | `cheat.contract-items` | the cheat adds five to `prizeFreezers` and `prizeHives` and one of each `PRIZE_TOOLS` | `bees.test.ts` |
 
 ## When you change this

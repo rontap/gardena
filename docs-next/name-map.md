@@ -59,8 +59,6 @@ The words the game shows the player, and the words `docs-next` prose uses. Code 
 
 Happiness stays: it is the name of the plant's meter, not a verb.
 
-Common, Uncommon and Rare name a burrow's rarity, and only that ([[features/burrow]]).
-
 ### Water
 
 | avoid | use | example |

@@ -4,10 +4,6 @@ import type { Grandma, GrownCrop, PageId, ResearchId, SupperId } from '../sim/id
 export const NECRO_W = 2
 export const NECRO_H = 2
 
-export const NECRO_COST = 13
-export const NECRO_SECONDS = 66
-export const NECRO_PRICE = 66
-
 export const NECRO_CROP = 20
 export const NECRO_ASH = 66
 export const NECRO_GOLD = 666
@@ -16,8 +12,6 @@ export const NECRO_TREE_FRUIT = 33
 export const NECRO_JAM = 15
 export const NECRO_ALCOHOL = 10
 export const NECRO_PAGE_POINT = 1
-
-export const NECRO_RESEARCH: ResearchId = 'unlock-necronomicon'
 
 export const EARLY_FRUIT: readonly GrownCrop[] = ['carrot', 'potato', 'wheat', 'tomato', 'raspberry', 'grape']
 

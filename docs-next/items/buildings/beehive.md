@@ -5,7 +5,7 @@
 | SKU | `buy-beehive` (Build shelf Automation, group Beekeeping) |
 | price | `SKUS['buy-beehive'].price`, placed from `World.prizeHives` (`need: 'prize'`) |
 | size | 1 × 1 tiles (`SKU_FOOT`) |
-| unlocked by | the `DLC_BnB` flag; a contract prize or another hive |
+| unlocked by | the `DLC_BnB` flag; bought with `TOKEN_PRICE.beehive` tokens and `TOKEN_MONEY.beehive` money ([[features/tokens]]) or from another hive |
 | demolish | yes; adds 1 back to `prizeHives` |
 | cell kind | `'beehive'` |
 

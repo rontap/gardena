@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { m } from '../../../paraglide/messages.js'
 import { ANIMALS } from '../../defs/animals.ts'
 import type { Coord } from '../../sim/building.ts'
@@ -6,7 +6,7 @@ import { recommended } from '../../sim/feature-animals/animals.ts'
 import { ANIMAL_NAME, animalName, houseCount } from '../../sim/feature-animals/names.ts'
 import type { World } from '../../sim/world.ts'
 import { Bar, Btn, Coin } from '../frame.tsx'
-import { AnimalRows } from '../status.tsx'
+import { animalStats, SegmentBar } from '../status.tsx'
 import { Shell } from '../store.tsx'
 
 function useFrame(): void {
@@ -50,17 +50,25 @@ export function HouseUi({ world, at, onClose }: { world: World; at: Coord; onClo
           <span className="font-semibold">{houseCount(cell)}</span>
           <span className="text-ink/70">{m.hud_animals_recommended({ n: recommended(world, cell) })}</span>
         </div>
-        <div className="flex flex-col gap-2 overflow-y-auto">
-          {cell.animals.map(a => (
-            <div key={a.name} className="space-y-2.5 bg-dirt/25 px-3 py-2.5">
-              <div className="flex items-center justify-between text-sm">
+        {cell.animals.length > 0 && (
+          <div className="grid grid-cols-[auto_auto_1fr_1fr_1fr] items-center gap-x-3 gap-y-3 overflow-y-auto bg-dirt/25 px-3 py-2.5 text-sm">
+            <span className="col-span-2" />
+            {animalStats(cell.animals[0]).map(s => (
+              <span key={s.label} className="text-xs font-semibold text-ink/60">
+                {s.label}
+              </span>
+            ))}
+            {cell.animals.map(a => (
+              <Fragment key={a.name}>
                 <span className="font-semibold text-ink">{animalName(a)}</span>
-                <span className="tabular-nums text-ink/60">{m.hud_animal_days({ d: a.age, life: row.lifeDays })}</span>
-              </div>
-              <AnimalRows animal={a} />
-            </div>
-          ))}
-        </div>
+                <span className="tabular-nums text-ink/60">{m.hud_animal_days({ d: a.age, life: a.life })}</span>
+                {animalStats(a).map(s => (
+                  <SegmentBar key={s.label} value={s.value} segments={s.segments} slim />
+                ))}
+              </Fragment>
+            ))}
+          </div>
+        )}
         <Btn disabled={why !== undefined} onClick={() => world.buyAnimal(at)} className="flex items-center justify-center gap-2">
           {why === undefined ? (
             <>

@@ -17,4 +17,4 @@ A bucket filling point on a water network, so the gardener does not walk back to
 
 ## Art
 
-`prop-tap.svg`.
+`prop-tap.svg`, made by `tap_body`, `tap_lever` and `tap_flow` in `scripts/art/designs.py` at 48 px per tile: a cast-iron standpipe with a domed top, a spout, a side lever, and a drain in a stone slab. Group `body` is static. Group `lever` turns on `TAP_PIVOT`: while a seat is filling at the tap (`Seat.filling`) the props layer turns it down by `TAP_PRESS` radians and draws the water, `flow-a` and `flow-b` in turn every `TAP_FLOW` seconds; `flow-a` alone with reduced motion. The Build face is `item-tap.svg`.

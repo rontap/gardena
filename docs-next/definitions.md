@@ -16,8 +16,7 @@ Every major concept, one row. The **term** is the word `docs-next/`, commits and
 | paving | Asphalt, Paving slab, Brickwork, Cobblestone, Rustic | a decorative layer on untilled ground that is not Very hard soil | `World.paving`, `TileId` | [[items/buildings/paving]] |
 | grass | Grass, Cut grass | cover on untilled ground; the item picked from it | `cover.kind === 'grass'`, `turf` | [[features/weeds]] |
 | weed | Weed, Pulled weed | a plant that sprouts on empty plots | `weed` cell, `Weed` | [[features/weeds]] |
-| burrow | Burrow | a hole in untilled ground that gives one find when dug: an item, a skill point or an expansion permit | `cover.kind === 'burrow'` | [[features/burrow]] |
-| burrow rarity | Common, Uncommon, Rare | the group a dug burrow's find comes from, drawn at the dig | — | [[features/burrow]] |
+| burrow | Burrow | a hole in untilled ground that gives one find when dug: an item, a token, a skill point or an expansion permit, drawn at random with a weight per entry | `cover.kind === 'burrow'`, `BURROW_ENTRIES` | [[features/burrow]] |
 | mushroom | Fly agaric, Truffle | cover that comes up on an untilled tile around a grown tree at the end of a day, and is picked for its item | `cover.kind === 'mushroom'`, `MushroomId` | [[features/mushrooms]] |
 | beehive | Beehive | a 1 × 1 building, with `DLC_BnB` only, that makes honey and new hives faster the more kinds of plants are in its square, and raises the next-variety chance of plants there | `Beehive`, `prizeHives` | [[features/bees]] |
 | kinds | kinds of plants | the different crop and variety pairs of growing and ripe plants and grown trees in a hive's square | `hiveKinds` | [[features/bees]] |
@@ -99,6 +98,7 @@ Every major concept, one row. The **term** is the word `docs-next/`, commits and
 | company | company names | the business that posts a contract; decides the prize | `CompanyId` | [[features/contracts]] |
 | reputation | Reputation | rises on completed contracts; raises offer difficulty | `contracts.rep` | [[features/contracts]] |
 | prize | — | an item a contract pays instead of money | `prizeFor` | [[features/contracts]] |
+| token | Tokens | a second currency that completed contracts pay and a burrow can give; buys the items money cannot buy, in the Tokens tab of Build | `World.tokens`, `TokenGoodId` | [[features/tokens]] |
 | tax | Tax | money paid at the end of each day, by owned chunks | `World.tax()` | [[features/weather-day]] |
 
 ## Progression

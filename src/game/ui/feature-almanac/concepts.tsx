@@ -1,16 +1,6 @@
 import { Fragment } from 'react'
 import { m } from '../../../paraglide/messages.js'
-import {
-  AGARIC_LOOT_COUNT,
-  BURROW_ENTRIES,
-  BURROW_RARE_STEP,
-  BURROW_RARITIES,
-  BURROW_START_N,
-  TRUFFLE_LOOT_COUNT,
-  WEED_LOOT_COUNT,
-  type BurrowEntry,
-  type BurrowRarity,
-} from '../../defs/burrow.ts'
+import { BURROW_ENTRIES, BURROW_START_N, type BurrowEntry } from '../../defs/burrow.ts'
 import {
   MUSHROOM_CHANCE,
   MUSHROOM_DAYS,
@@ -24,11 +14,11 @@ import { JAM_ROT, SKILLS } from '../../defs/skills.ts'
 import { INFUSE_REAGENTS, MILL_TRUFFLE_OUT } from '../../defs/items.ts'
 import { NAMED_KEYS } from '../../defs/varieties.ts'
 import { INFUSABLE_KINDS } from '../../sim/ids.ts'
-import { toolItem } from '../../sim/feature-burrow/burrow.ts'
+import { seedPool, toolItem, treePool } from '../../sim/feature-burrow/burrow.ts'
 import { faceName, infuseGoodsText, namedLabel, REAGENT_NAME, type Face } from '../../sim/item.ts'
 import { HARDNESS, type Rules } from '../../defs/rules.ts'
-import { EXPAND_LAND, itemInner, SKILL_POINT } from '../../view/svgs.ts'
-import { Coin, Label } from '../frame.tsx'
+import { EXPAND_LAND, itemInner, SKILL_POINT, UI_TOKEN } from '../../view/svgs.ts'
+import { Coin } from '../frame.tsx'
 import { useCycle } from '../cycle.ts'
 import { BLUE, BROWN, Portrait } from './almanac-cards.tsx'
 import { AlmanacLink, CONCEPT_LABEL, type ConceptId } from './nav.tsx'
@@ -395,31 +385,27 @@ function BurrowConcept() {
     <>
       <div>{m.almanac_burrow_p1()}</div>
       <div>{m.almanac_burrow_p2({ start: BURROW_START_N })}</div>
-      <div>{m.almanac_burrow_p3({ step: BURROW_RARE_STEP })}</div>
-      <BurrowCard />
+      <div>{m.almanac_burrow_p3()}</div>
+      <div className="flex flex-wrap gap-2">
+        {BURROW_ENTRIES.map((entry, i) => (
+          <EntryPortrait key={i} card={entryCard(entry)} />
+        ))}
+      </div>
     </>
   )
 }
 
-const RARITY_NAME: { readonly [K in BurrowRarity]: () => string } = {
-  common: () => m.names_rarity_common(),
-  uncommon: () => m.names_rarity_uncommon(),
-  rare: () => m.names_rarity_rare(),
-}
-
 type EntryCard = { caption: string; arts: readonly string[]; fill: string }
 
-const ENTRY_SLOT: { readonly [K in BurrowEntry['kind']]: { order: number; fill: string } } = {
-  seeds: { order: 0, fill: BROWN },
-  'tree-seed': { order: 1, fill: BROWN },
-  weed: { order: 2, fill: BROWN },
-  'fly-agaric': { order: 2, fill: BROWN },
-  truffle: { order: 2, fill: BROWN },
-  treasure: { order: 3, fill: BLUE },
-  permit: { order: 3, fill: BLUE },
-  tool: { order: 4, fill: BLUE },
-  'special-tool': { order: 4, fill: BLUE },
-  'skill-point': { order: 4, fill: BLUE },
+const ENTRY_FILL: { readonly [K in BurrowEntry['kind']]: string } = {
+  seeds: BROWN,
+  'tree-seed': BROWN,
+  counted: BROWN,
+  treasure: BLUE,
+  tool: BLUE,
+  token: BLUE,
+  permit: BLUE,
+  'skill-point': BLUE,
 }
 
 function oneCard(face: Face, fill: string): EntryCard {
@@ -427,7 +413,7 @@ function oneCard(face: Face, fill: string): EntryCard {
 }
 
 function entryCard(entry: BurrowEntry): EntryCard {
-  const fill = ENTRY_SLOT[entry.kind].fill
+  const fill = ENTRY_FILL[entry.kind]
   switch (entry.kind) {
     case 'treasure':
       return {
@@ -438,48 +424,30 @@ function entryCard(entry: BurrowEntry): EntryCard {
     case 'seeds':
       return {
         caption: m.almanac_caption_seeds({ tier: namedLabel(entry.named) }),
-        arts: entry.pool.map(crop => itemInner({ kind: 'seeds', crop, named: entry.named, quality: 0, count: entry.count })),
+        arts: seedPool(entry.named).map(crop => itemInner({ kind: 'seeds', crop, named: entry.named, quality: 0, count: entry.count })),
         fill,
       }
     case 'tree-seed':
       return {
         caption: m.almanac_caption_tree_seed({ tier: namedLabel(entry.named) }),
-        arts: entry.pool.map(tree => itemInner({ kind: 'tree-seed', tree, named: entry.named, quality: 0 })),
+        arts: treePool(entry.named).map(tree => itemInner({ kind: 'tree-seed', tree, named: entry.named, quality: 0 })),
         fill,
       }
-    case 'weed':
-      return oneCard({ kind: 'weed', count: WEED_LOOT_COUNT }, fill)
-    case 'fly-agaric':
-      return oneCard({ kind: 'fly-agaric', count: AGARIC_LOOT_COUNT }, fill)
-    case 'truffle':
-      return oneCard({ kind: 'truffle', count: TRUFFLE_LOOT_COUNT }, fill)
+    case 'counted':
+      return oneCard({ kind: entry.item, count: entry.count }, fill)
+    case 'tool':
+      return oneCard(toolItem(entry.tool, 1), fill)
+    case 'token':
+      return {
+        caption: entry.n === 1 ? m.market_token_one() : m.market_tokens({ n: entry.n }),
+        arts: [`<g transform="scale(2)">${UI_TOKEN}</g>`],
+        fill,
+      }
     case 'skill-point':
       return { caption: m.almanac_caption_skill_point(), arts: [SKILL_POINT], fill }
-    case 'tool':
-    case 'special-tool':
-      return { caption: m.almanac_caption_tool(), arts: entry.pool.map(tool => itemInner(toolItem(tool, uses => uses))), fill }
     case 'permit':
       return { caption: m.market_expansion_permit(), arts: [EXPAND_LAND], fill }
   }
-}
-
-function BurrowCard() {
-  return (
-    <div className="flex flex-col gap-3">
-      {BURROW_RARITIES.map(rarity => (
-        <div key={rarity} className="w-fit rounded-lg border-2 border-ink/25 px-2 pb-2">
-          <Label>{RARITY_NAME[rarity]()}</Label>
-          <div className="flex gap-2">
-            {BURROW_ENTRIES[rarity]
-              .toSorted((a, b) => ENTRY_SLOT[a.kind].order - ENTRY_SLOT[b.kind].order)
-              .map((entry, i) => (
-                <EntryPortrait key={i} card={entryCard(entry)} />
-              ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  )
 }
 
 function EntryPortrait({ card }: { card: EntryCard }) {

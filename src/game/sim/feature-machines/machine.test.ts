@@ -36,6 +36,10 @@ import {
   SUGAR_BAG,
   SUGAR_MILL,
   SUGAR_SHOP,
+  GRIND_MAX,
+  GRIND_MIN,
+  grindMinAt,
+  STILL_WATER,
 } from '../../defs/items.ts'
 import { SKUS } from '../../defs/research.ts'
 import { FAMILIARITY_PER_VARIETY, FAMILIARITY_POINT, FAMILIARITY_SEED_QUALITY, familiarityMax, NAMED_SALE, purposeMul, QUALITY_TOP, qualityMul } from '../../defs/varieties.ts'
@@ -49,6 +53,8 @@ import {
   caskAgeMul,
   caskAgeTop,
   grindAccept,
+  grindApply,
+  grindProduct,
   jamFruitAccept,
   jamSale,
   millAccept,
@@ -1365,3 +1371,137 @@ describe('still.spray', () => {
   })
 })
 
+describe('machines.sugar', () => {
+  test('Mill 5 cane → 2 L', () => {
+    const w = new World()
+    const mill = new Mill({ shape: 'rect', col: AT.col, row: AT.row, w: 1, h: 1 })
+    w.setCell(AT, mill)
+    w.seats[0].actor.x = AT.col + 0.5
+    w.seats[0].actor.y = AT.row + 0.5
+    w.seats[0].hand = {
+      kind: 'hold',
+      item: { kind: 'fruit', crop: 'sugar-cane', named: false, quality: 0, count: 5, unitSale: 5, freshness: 1, cut: false },
+    }
+    w.enqueue({ act: 'mill', at: AT })
+    for (let i = 0; i < 200; i++) w.tick(DT_MAX)
+    const drop = w.drops.find(d => d.item.kind === 'sugar')
+    expect(drop?.item).toEqual({ kind: 'sugar', liters: SUGAR_BAG, capacityLiters: SUGAR_BAG, unitSale: SUGAR_MILL, quality: 0 })
+    expect(mill.units).toBe(0)
+  })
+})
+
+describe('machines.still', () => {
+  test('`PotStill` `RectBase` `w = 2` `h = 1`, origin NW, no rotate, same instance both cells, tick origin, water join any corner.', () => {
+    const w = new World(1)
+    w.unlockAll()
+    w.money = 999
+    const at = { col: 10, row: 16 }
+    w.buy('buy-still')
+    w.confirmPlace(at)
+    const a = w.cell(at)
+    const b = w.cell({ col: 11, row: 16 })
+    expect(a.kind).toBe('still')
+    expect(b.kind).toBe('still')
+    expect(a).toBe(b)
+    if (a.kind !== 'still') return
+    expect(a.base.w).toBe(2)
+    expect(a.base.h).toBe(1)
+    expect(a.base.col).toBe(10)
+    expect(a.base.row).toBe(16)
+    expect(w.stills).toContain(a)
+    a.load = { kind: 'spirit', feed: [{ crop: 'potato', named: false, quality: 0, count: 10 }] }
+    a.progress = 0.5
+    w.tick(DT_MAX)
+    expect(a.progress).toBeGreaterThan(0.5)
+  })
+
+  test('`STILL_WATER` 5. Start still requires full pull.', () => {
+    expect(STILL_WATER).toBe(5)
+  })
+})
+
+describe('machines.inn', () => {
+  test('`inn === 1` freezes mill/jam/still ticks (progress + still water pull). Dump and Unload still fill.', () => {
+    const w = new World(1)
+    w.unlockAll()
+    w.money = 999
+    const millAt = { col: 10, row: 16 }
+    w.buy('buy-mill')
+    w.confirmPlace(millAt)
+    const mill = w.cell(millAt)
+    expect(mill.kind).toBe('mill')
+    if (mill.kind !== 'mill') return
+    mill.recipe = 'wheat'
+    mill.units = 5
+    mill.progress = 0.2
+    const leverAt = { col: 10, row: 15 }
+    w.buy('buy-lever')
+    w.confirmPlace(leverAt)
+    const lever = w.cell(leverAt)
+    expect(lever.kind).toBe('lever')
+    if (lever.kind !== 'lever') return
+    lever.on = true
+    lever.out = 1
+    w.armWire({ kind: 'cell', at: leverAt, port: 'out' })
+    w.placeWire({ kind: 'cell', at: leverAt, port: 'out' }, { kind: 'cell', at: millAt, port: 'in' })
+    w.tick(DT_MAX)
+    expect(mill.inn).toBe(1)
+    expect(mill.progress).toBe(0.2)
+    w.seats[0].hand = {
+      kind: 'hold',
+      item: { kind: 'fruit', crop: 'wheat', named: false, quality: 0, count: 3, unitSale: 4, freshness: 1, cut: false },
+    }
+    w.seats[0].actor.x = millAt.col + 0.5
+    w.seats[0].actor.y = millAt.row + 0.5
+    w.enqueue({ act: 'mill', at: millAt })
+    for (let i = 0; i < 10; i++) w.tick(DT_MAX)
+    expect(mill.units).toBe(8)
+    expect(mill.progress).toBe(0.2)
+  })
+})
+
+describe('machines.grind-tree', () => {
+  const NAME =
+    "Tree fruit accepted. Yield `{ kind: 'tree-seed' }` of that species, Plain. Annual fruit yields seeds that keep `named`. Seed quality equals fruit quality. Sugar refused. Hopper locks crop + `named`. `GRIND_MIN_AT(q)` raises the yield floor with quality."
+
+  function hopper(): Grinder {
+    return new Grinder({ shape: 'rect', col: 0, row: 0, w: 1, h: 1 })
+  }
+
+  function fruitItem(crop: 'apple' | 'grape', named: boolean): Item {
+    return { kind: 'fruit', crop, named, quality: 0, count: 1, unitSale: 1, freshness: 1, cut: false }
+  }
+
+  test(NAME, () => {
+    const tree = hopper()
+    grindApply(tree, { crop: 'apple', named: true, quality: 0.4, n: 1 })
+    expect(grindProduct(tree, 2)).toEqual({ kind: 'tree-seed', tree: 'apple', named: false, quality: 0.4 })
+
+    const heir = hopper()
+    grindApply(heir, { crop: 'tomato', named: true, quality: 0.25, n: 1 })
+    expect(grindProduct(heir, 2)).toEqual({
+      kind: 'seeds',
+      crop: 'tomato',
+      named: true,
+      quality: 0.25,
+      count: 2,
+    })
+
+    const plain = hopper()
+    grindApply(plain, { crop: 'grape', named: false, quality: 0.5, n: 1 })
+    expect(grindProduct(plain, 2)).toEqual({ kind: 'seeds', crop: 'grape', named: false, quality: 0.5, count: 2 })
+
+    const g = hopper()
+    expect(grindAccept(g, { kind: 'sugar', liters: 5, capacityLiters: 5, unitSale: 1, quality: 0 })).toBeUndefined()
+    expect(grindAccept(g, fruitItem('apple', false))).toMatchObject({ crop: 'apple', named: false })
+    grindApply(g, { crop: 'apple', named: false, quality: 0, n: 1 })
+    expect(grindAccept(g, fruitItem('apple', true))).toBeUndefined()
+    expect(grindAccept(g, fruitItem('grape', false))).toBeUndefined()
+  })
+
+  test('`GRIND_MIN_AT(q)` raises the floor and full quality removes the roll.', () => {
+    expect(grindMinAt(0)).toBe(GRIND_MIN)
+    expect(grindMinAt(1)).toBe(GRIND_MAX)
+    expect(grindMinAt(0.5)).toBe(GRIND_MIN + Math.round((GRIND_MAX - GRIND_MIN) * 0.5))
+  })
+})

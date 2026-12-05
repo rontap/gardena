@@ -1,8 +1,13 @@
 import { describe, expect, test } from 'vitest'
+import { m } from '../../../paraglide/messages.js'
+import { POND_FAR, POND_NEAR, pondSizeMul } from '../../defs/pond.ts'
+import { Plant } from '../../sim/plant.ts'
+import { pondLine, pondReachTiles, pondWaterOf } from '../../sim/pond.ts'
 import { makeSensor } from '../../sim/sensor.ts'
+import { Soil } from '../../sim/soil.ts'
 import { World } from '../../sim/world.ts'
 import { bare } from '../../sim/plot.ts'
-import { sensorWashCells } from './overlay.ts'
+import { dropUnit, sensorWashCells } from './overlay.ts'
 
 const O = { col: 4, row: 18 }
 
@@ -69,5 +74,36 @@ describe('view.overlay', () => {
     expect(sensorWashCells(w, at, false)).toHaveLength(8)
     w.setCell(at, makeSensor('vehicle-detector', { shape: 'rect', col: at.col, row: at.row, w: 1, h: 1 }))
     expect(sensorWashCells(w, at, true)).toHaveLength(9)
+  })
+
+  test('The Water need lens marks every tile of a Pond reach where a plot is or could be, tilled or untilled, but not infertile or paved ground, with a drop that grows with the litres per day, and the tooltip line carries that rate.', () => {
+    const pond = { col: 16, row: 22 }
+    const growing = { col: pond.col + 1, row: pond.row }
+    const bareFar = { col: pond.col + 2, row: pond.row }
+    const empty = { col: pond.col, row: pond.row + 1 }
+    const infertile = { col: pond.col - 1, row: pond.row }
+    const paved = { col: pond.col, row: pond.row - 1 }
+    const w = new World(1)
+    w.setCell(pond, { kind: 'pond' })
+    w.setCell(growing, { kind: 'growing', soil: new Soil(1, 1, 0), plant: new Plant('carrot', false, 0) })
+    w.setCell(bareFar, bare('soft', 0))
+    w.setCell(empty, { kind: 'empty', soil: new Soil(1, 1, 0) })
+    w.setCell(infertile, { kind: 'infertile' })
+    w.setCell(paved, bare('soft', 0))
+    w.paving.set(k(paved), 'cobble')
+    const keys = pondReachTiles(w).map(t => k(t.at))
+    expect(keys).toEqual(expect.arrayContaining([k(growing), k(bareFar), k(empty)]))
+    expect(keys).not.toContain(k(infertile))
+    expect(keys).not.toContain(k(paved))
+    expect(keys).not.toContain(k(pond))
+    const nearRate = POND_NEAR.perDay * pondSizeMul(1)
+    const farRate = POND_FAR.perDay * pondSizeMul(1)
+    const nearWater = pondWaterOf(w, growing)
+    expect(nearWater?.perDay).toBe(nearRate)
+    expect(pondWaterOf(w, bareFar)?.perDay).toBe(farRate)
+    expect(dropUnit(POND_NEAR.perDay)).toBeGreaterThan(dropUnit(POND_FAR.perDay))
+    expect(dropUnit(POND_FAR.perDay)).toBeGreaterThan(dropUnit(farRate))
+    expect(dropUnit(farRate)).toBeGreaterThanOrEqual(1)
+    expect(nearWater && pondLine(w, nearWater)).toBe(m.hud_pond_water({ n: Math.round(nearRate * 100) / 100 }))
   })
 })

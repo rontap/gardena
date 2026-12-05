@@ -280,7 +280,10 @@ export type AtlasKey =
   | 'link-in'
   | 'link-out'
   | 'well'
-  | 'tap'
+  | 'tap-body'
+  | 'tap-lever'
+  | 'tap-flow-a'
+  | 'tap-flow-b'
   | 'sprinkler'
   | 'sprinkler-vert'
   | 'sprinkler-large'
@@ -625,7 +628,10 @@ async function load(): Promise<void> {
   put('link-in', propLinkIn)
   put('link-out', propLinkOut)
   put('well', propWell)
-  put('tap', propTap)
+  put('tap-body', propTap, 'body')
+  put('tap-lever', propTap, 'lever')
+  put('tap-flow-a', propTap, 'flow-a')
+  put('tap-flow-b', propTap, 'flow-b')
   put('sprinkler', propSprinkler)
   put('sprinkler-vert', propSprinklerVert)
   put('sprinkler-large', propSprinklerLarge)

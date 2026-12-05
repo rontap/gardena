@@ -23,7 +23,7 @@ Map art is rasterized into the atlas (`atlas.ts`): each `(file, group id)` becom
 
 ## File rules
 
-- `viewBox` set, integer coordinates, no `width` or `height`, no editor metadata.
+- `viewBox` set, integer coordinates (half units in a file drawn at 48 pixels per tile), no `width` or `height`, no editor metadata.
 - `shape-rendering="crispEdges"`.
 - Every colour is a token from [[art/palette]]. No `currentColor`, no text, no raster images.
 - `fill-opacity` only in `vfx-` files.
@@ -42,6 +42,8 @@ One tile is 24 viewBox units and is drawn 48 px on screen, so one unit is 2 px.
 | 2 × 3: field silos | `0 0 48 72` |
 | 3 × 2: hangar | `0 0 72 48` |
 | 4 × 3: house | `0 0 96 72` |
+
+A file drawn at 48 pixels per tile keeps the footprint viewBox and puts its rects on a half-unit grid, so each of its pixels is 1 px on screen; the atlas rasterizes it like any other file. It is made in `designs.py` with `'px': 2`. The house, pump, tap, grinder and postbox are drawn this way; their yard props have grass at the foot (`tuft`).
 
 The drawn shape may be smaller than the footprint (the still is drawn 1.5 tiles wide, centred; the furnace 1.5 tiles tall, standing on the south edge), but the viewBox is the footprint. Panel art (`ui-menu`, `ui-recap-night`, `ui-market-stall`, rails, corners, dashboards) is not on the tile grid and has its own viewBox.
 
@@ -67,7 +69,7 @@ The variety groups follow [[art/variants]]. A file carries exactly the groups th
 
 ## Drawing rules
 
-- **Drawn for the map scale.** Nothing narrower than 4 units: at 2 px per unit, thinner parts blur into each other. A prop is drawn for the map, not copied from its item face with thinner parts.
+- **Drawn for the map scale.** Nothing narrower than 4 units: at 2 px per unit, thinner parts blur into each other. A prop is drawn for the map, not copied from its item face with thinner parts. A file drawn at 48 pixels per tile carries 1-pixel lines inside its parts and a 2-pixel outline round its silhouette, the width of a 1-unit outline beside it.
 - **Outline the silhouette, not every part.** One ink mass per part, large enough to read against grass; detail inside it is carried by fill changes. Outlining each small rect separately makes a tangle of black frames.
 - **Two objects in one system differ in silhouette, not only colour.** The chest is brown with a domed lid and a centre latch; the freezer is a low steel cabinet whose lid overhangs. The bucket is a tall tapered pail with a handle; the large bucket a wide straight tub with side lugs. The Mill is a solid tapered tower with a cap and sails; the Grinder a low iron drum with a crank.
 - **One perspective per file.** Ground, vehicles and trailers are top-down; freestanding props are a flat front view. Never both in one file.
@@ -77,7 +79,7 @@ The variety groups follow [[art/variants]]. A file carries exactly the groups th
 
 | kind | look |
 |---|---|
-| cottage buildings: house, stores, chest, tap, well, mill, jam machine, barrel, research station | `house` walls, `roof` tiles or copper, `dirt` wood. Water fixtures (tap, well) are cottage, not industrial |
+| cottage buildings: house, stores, chest, tap, well, mill, jam machine, barrel, research station | `house` walls, `roof` tiles or copper, `dirt` wood. Water fixtures (tap, well) are cottage, not industrial. The house adds the House steps of these tokens ([[art/palette]]) |
 | machines | cottage body; copper reads as `roof`, cold parts, condensers and glass read as `water`. The still, furnace and infuser carry industrial metal for their structure |
 | vehicles, hangar, field silos, Pumpjack | industrial: `steel`, `iron`, `oil`. Quad steel, Tractor `fruit-red`; vehicles face +x, trailers hitch at the front |
 | sensors and logic | industrial and sunk into the ground: dark body, bright identifier, steel port nubs; an output nub is `fruit-red` when off and `water` when on |

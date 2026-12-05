@@ -238,6 +238,14 @@ export function Pane({
   if (SILO_IDS.includes(entry.id)) return <CardPane title={entry.title} text={text} fill={GREEN} art={itemInner(entry.icon)} />
   if (tab === 'misc') return <CardPane title={entry.title} text={text} fill={skuFill(entry.id)} art={entry.id === 'soil' ? DIRT[0] : itemInner(entry.icon)} />
   if (tab === 'water') return <CardPane title={entry.title} text={text} fill={GREEN} art={itemInner(entry.icon)} />
+  if (tab === 'vehicles') {
+    return (
+      <>
+        <CardPane title={entry.title} text={text} fill={GREEN} art={itemInner(entry.icon)} />
+        <MachineRecipes recipes={pageRecipes(entry.id, world)} world={world} />
+      </>
+    )
+  }
   const bag = BAG_IDS.find(id => id === entry.id)
   if (bag !== undefined) return <BagPane entry={entry} faces={BAG_FACES[bag]} />
   const sensor = SENSOR_IDS.find(id => id === entry.id)

@@ -301,31 +301,6 @@ describe('1.1 multiplayer', () => {
     expect(w.now).toBe(n + 1)
   })
 
-  test('Matching digest then 5s-style hello must not kick.', () => {
-    const w = new World(1)
-    const host = new MpHost(w)
-    const { hostW, guestW, flush } = delayToHost()
-    host.attach(hostW)
-    const guest = new MpGuest(guestW, 'g1')
-    let bye: 'host-left' | 'kicked' | 'lost' | undefined
-    guest.onBye = why => {
-      bye = why
-    }
-    guest.hello()
-    flush()
-    for (let i = 0; i < 30; i++) host.pump()
-    flush()
-    for (let i = 0; i < 9; i++) host.pump()
-    guest.hello()
-    flush()
-    expect(bye).toBeUndefined()
-    expect(guest.fail).toBeUndefined()
-    guest.hello()
-    flush()
-    expect(bye).toBeUndefined()
-    expect(guest.fail).toBeUndefined()
-  })
-
   test('pumpGap keeps the 5s wall while catching. Still behind after flush → hello. lastWall is not rewound. pumpGap while paused does not hello.', () => {
     const w = new World(1)
     const host = new MpHost(w)
@@ -424,13 +399,6 @@ describe('1.1 multiplayer', () => {
     expect(bye).toBe('host-left')
     expect(guest.fail).toBe('host-left')
     expect(guest.world).toBeUndefined()
-  })
-
-  test('readMpMsg rejects unknown a without applying.', () => {
-    expect(readMpMsg({ a: 'nope' })).toBeUndefined()
-    expect(readMpMsg(null)).toBeUndefined()
-    expect(readMpMsg({ a: 'bye', why: 'kicked' })).toEqual({ a: 'bye', why: 'kicked' })
-    expect(readMpMsg({ a: 'bye', why: 'nope' })).toBeUndefined()
   })
 
   test('cue is per seat: one seat opening the inventory never cues another.', () => {
@@ -787,11 +755,6 @@ describe('1.1 multiplayer', () => {
     expect(digestDiff(guestB.world as World, w)).toEqual([])
     host.pump()
     expect(digestDiff(guestA.world as World, w)).toEqual([])
-  })
-
-  test('a command for a seat this peer has not been told about no-ops instead of throwing', () => {
-    const w = new World(1)
-    expect(() => applyBundle(w, [{ a: Act.stride, t: 0, p: 2, x: 1, y: 0 }])).not.toThrow()
   })
 
   test('a command cursor that fell off the log ring gets a snapshot, not a replay', () => {

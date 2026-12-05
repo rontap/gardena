@@ -20,7 +20,7 @@ import { Barrel, Chest, Furnace, Mill, occupiedCells, type Coord } from '../buil
 import { BNB_TUNING, CONTRACT_OFF } from '../feature-contracts/market.ts'
 import { allSlots, pickShown } from '../feature-vehicles/pick.ts'
 import { GROWN_IDS } from '../ids.ts'
-import { compostValue, furnaceValue, type Item } from '../item.ts'
+import { furnaceValue, type Item } from '../item.ts'
 import { barrelLook, furnaceLook } from '../prompt.ts'
 import { consignUnits } from '../store.ts'
 import { DT_MAX, World } from '../world.ts'
@@ -72,13 +72,6 @@ describe('machines.furnace-roast', () => {
     const burning = putFurnace(w, { col: AT.col + 4, row: AT.row })
     burning.apply({ kind: 'wood', count: 1 }, 1)
     expect(furnaceAccept(burning, fruit('coffee', 1))).toBe(0)
-  })
-
-  test('Roasted coffee beans do not burn, do not compost and do not sell.', () => {
-    const beans: Item = { kind: 'roasted-coffee', quality: 0.5, count: 4 }
-    expect(furnaceValue(beans)).toBe(0)
-    expect(compostValue(beans)).toBe(0)
-    expect(consignUnits(dlc(), beans)).toBe(0)
   })
 })
 

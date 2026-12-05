@@ -351,6 +351,7 @@ export function digestParts(world: World): Record<string, unknown> {
       ceoDay: world.contracts.ceoDay,
       expertDay: world.contracts.expertDay,
       takenToday: world.contracts.takenToday,
+      swappedToday: world.contracts.swappedToday,
       active: world.contracts.active.map(a => ({
         id: a.offer.id,
         dueDay: a.dueDay,
@@ -370,7 +371,7 @@ export function digestParts(world: World): Record<string, unknown> {
     pumpLiters: q(world.pumpLiters),
     job: world.job,
     points: world.points,
-    sinceRare: world.sinceRare,
+    tokens: world.tokens,
     nextVehicleId: world.nextVehicleId,
     nextTrailerId: world.nextTrailerId,
   }

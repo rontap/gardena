@@ -41,7 +41,8 @@ Every page opens with the name and the description, then a row of cards (`Portra
 - **Field silos** (`CardPane`): one card.
 - **Water** (`CardPane`, `PipePane`, `FormCards`): one card per building; the Pipe card cycles its joins; the three sprinklers share one page and one description, one card each. The descriptions are the `almanac_desc_*` strings, not the Build panel's `catalog_*` strings.
 - **Bags** (`BagPane`, `BAG_IDS`): Fertilizer bag, Compost, Weed spray, Extract and Sugar; one card per form in `BAG_FACES`, so Extract shows Extract and Infused Extract. Hovering a card shows every recipe that makes it (`recipesMaking`) in the right-hand callout; a bag no machine makes, the Fertilizer bag, shows none.
-- **Storage and vehicle buildings** (`Pane`): the square plate (`Plate`) and the description; the Refueling station adds its recipes.
+- **Vehicles** (`CardPane`): one card per building on the Vehicles tab, on the `GREEN` ground, as on the Water tab; the Refueling station adds its recipes (`MachineRecipes`).
+- **Storage buildings** (`Pane`): the square plate (`Plate`) and the description.
 - `forms` rows on any tab use `FormCards`.
 - **Overview and concept**: the title and short paragraphs.
 
@@ -53,13 +54,13 @@ The ground of a card says what kind of thing it shows. Constants `BROWN`, `GREEN
 |---|---|---|
 | brown | `dirt-dark` | seeds and anything planted, grown or gathered: fruit, a growing plant, seeds and tree seeds, weeds, grass, Tilled soil, Rotten produce, dead plants, Wood, mushrooms |
 | green | `grass` | trees and everything built: a growing tree, machines, sensors, water and vehicle buildings, storage, Wooden fence, paving, the Necronomicon; and bags: fertilizer, compost, Weed spray |
-| blue | `water` | tools and abstract things: tools, machine goods (products, Sugar, Extract, Ash), Treasure, Expansion permit, skill points |
+| blue | `water` | tools and abstract things: tools, machine goods (products, Sugar, Extract, Ash), Treasure, Expansion permit, skill points, tokens |
 
-`skuFill` colours a `CatalogEntry`: `MADE_IDS` blue, `GROWN_IDS` brown, every other entry green. `ENTRY_SLOT` colours a burrow entry. The rule is the Almanac's only; other panels keep their own grounds.
+`skuFill` colours a `CatalogEntry`: `MADE_IDS` blue, `GROWN_IDS` brown, every other entry green. `ENTRY_FILL` colours a burrow entry. The rule is the Almanac's only; other panels keep their own grounds.
 
 ### Burrow page
 
-The Burrow concept page draws one box per rarity (`BURROW_RARITIES`) with a card per entry of `BURROW_ENTRIES`. The page sorts each box by `ENTRY_SLOT.order`: seeds, tree seed, Weed or mushroom, Treasure or Expansion permit, tool or skill point. A card whose entry draws from a pool cycles through the pool's pictures.
+The Burrow concept page draws one wrapping row with a card per entry of `BURROW_ENTRIES`, in the table's order, which runs from the largest weight to the smallest. A card whose entry draws from a pool cycles through the pool's pictures. The token card shows `UI_TOKEN`, scaled from its 12 × 12 grid to the card's 24 × 24.
 
 ## Screen
 
@@ -82,7 +83,7 @@ No asset of its own except `ui-arrow-right`. Cards reuse item icons (`itemInner`
 | id | rule | test |
 |---|---|---|
 | `almanac.fill` | a card's ground follows the colour table above | none |
-| `almanac.burrow-order` | the page sorts burrow entries for display; `BURROW_ENTRIES` keeps its order, which is the draw order | none |
+| `almanac.burrow-order` | the page shows burrow entries in the order of `BURROW_ENTRIES`, largest weight first | none |
 | `almanac.machine-look` | every id in `MACHINE_TAB_IDS` has a `MACHINE_LOOK`; its working effects are the ones the map draws for that machine | none |
 | `almanac.links` | every `[label](tab:id)` in a catalog description or the Water overview opens an existing row (`linksResolve`) | `ui/feature-almanac/almanac.test.ts` |
 | `almanac.trail` | the back arrow returns to the previous page and the forward arrow walks the same list again; opening a new page drops the pages ahead (`Trail`) | `ui/feature-almanac/almanac.test.ts` |
@@ -93,11 +94,11 @@ No asset of its own except `ui-arrow-right`. Cards reuse item icons (`itemInner`
 - A row id that a `[label](tab:id)` link points at: renaming or removing it fails `almanac.links`.
 - A new card page goes in `ui/feature-almanac/almanac-cards.tsx`. A Game concepts page goes in `concepts.tsx`. A crop or tree stat goes in `stats.tsx`. Tab rows are `LISTS` in `nav.tsx`.
 - A new machine: its id in `MACHINE_TAB_IDS` and a `MACHINE_LOOK` with its art and working effects ([[art/vfx]]).
-- A new burrow entry kind: its order and colour in `ENTRY_SLOT` ([[features/burrow]]).
+- A new burrow entry kind: its colour in `ENTRY_FILL` and its card in `entryCard` ([[features/burrow]]).
 - Description text: `messages/en/catalog.json`, numbers through `fill` from `src/game/defs/` ([[name-map]]).
 
 ## Decisions
 
-- The burrow page orders entries on the page only: reordering `BURROW_ENTRIES` would change which entry a given draw gives.
+- The burrow page shows `BURROW_ENTRIES` in its own order, so the order must stay largest weight first for the page text to be true. Reordering the table also changes which entry a given draw gives.
 - A machine description leaves out inputs, outputs and times; the recipes under it show them.
 - The card colours are an Almanac rule; the developer chose not to apply them to other panels.

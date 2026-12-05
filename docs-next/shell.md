@@ -6,7 +6,7 @@ The UI around the farm map: the rails, the panels, pausing, the Command Center, 
 
 ## Layout
 
-- **Top rail** (`Hud`, full width at the top): **Gardena**, money, the day and phase (**Day {n} · {phase}**) with a bar for the time of day, today's weather, tomorrow's weather once the forecast is unlocked (`forecastCount`), frame rate and memory readouts, the multiplayer status chip, and the buttons **Multiplayer**, **Almanac**, **Cheat** (not shown to a guest), **Pause** / **Resume** and **Gear**.
+- **Top rail** (`Hud`, full width at the top): **Gardena**, money, tokens once `unlock-contracts` is done ([[features/tokens]]), the day and phase (**Day {n} · {phase}**) with a bar for the time of day, today's weather, tomorrow's weather once the forecast is unlocked (`forecastCount`), frame rate and memory readouts, the multiplayer status chip, and the buttons **Multiplayer**, **Almanac**, **Cheat** (not shown to a guest), **Pause** / **Resume** and **Gear**.
 - **Left rail** (`Hud`, below the top rail): **Build**, **Research**, **Market**, **Contracts** (after `unlock-contracts`), **Automation** (after `unlock-dispatch`), **Lens**, **Family**. While Build is open or a Build tool is selected: **Demolish**, **Rotate** (only for rotatable SKUs, `ROTATABLE`) and **Cancel** (only while a tool is selected). A click on a rail or panel button, including the SVG inside it, runs that button (`button svg { pointer-events: none }` in `src/index.css`).
 - **Command Center** (`Notices`): the column at the top right. See below.
 - **Job list and inspect** (`Queue`, `Status`): a column at the bottom right. `Queue` shows the local seat's job list; `Status` shows the hovered tile's name lines and bars.
@@ -55,7 +55,7 @@ Two bar shapes, both 16 px tall (`BAR`). A fill bar (`FillBar`: Growth, Quality,
 
 ## Lens
 
-A lens colours the map by one property: `water` (**Water need**), `land` (**Land quality**), `expand` (**Expansion**, [[features/expansion]]), `ripe` (**Ripeness**), `kind` (**Object type**), `variety`, `pipes` (**Pipes**), `sensors`, `vehicles` (**Vehicle interactions**), or `off`. **Expansion** and **Land quality** need `unlock-expand`. **Lock view** keeps the lens after its panel closes; the × on the rail button clears it.
+A lens colours the map by one property: `water` (**Water need**), `land` (**Land quality**), `expand` (**Expansion**, [[features/expansion]]), `ripe` (**Ripeness**), `kind` (**Object type**), `variety`, `pipes` (**Pipes**), `sensors`, `vehicles` (**Vehicle interactions**), or `off`. **Expansion** and **Land quality** need `unlock-expand`. **Lock view** keeps the lens after its panel closes; the × on the rail button clears it. The `water` lens adds a drop on each plot and tree a Pond feeds, and a pointer line on hover ([[features/water]]).
 
 ## Input
 

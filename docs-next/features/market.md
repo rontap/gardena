@@ -35,7 +35,7 @@ consignItem(item)
 | oil | `oil` | infused or not |
 | flour, bread | `flour`, `bread` | — |
 | honey ([[features/bees]]) | `honey` | — |
-| Ground coffee, Soy sauce (`DLC_BnB`) | `ground-coffee`, `soy-sauce` | — |
+| Ground coffee, Soy sauce, Egg (`DLC_BnB`) | `ground-coffee`, `soy-sauce`, `egg` | — |
 | rotten produce | none; counted in `World.clearance` | — |
 
 `consignUnits` takes only the items in this table; rotten produce only after `unlock-fermentation`. The hand prompt offers **Drop off** for the same items (`canConsign`). A driver unloading a vehicle at the Produce Warehouse sells every item of the table in the cargo (`unloadBody`).
@@ -52,10 +52,11 @@ Each unit's value before the price drop (`unitClean`):
 | jam, vodka, beer, brandy, mixed, wine, cider | `unitSale` × `specialty` skill for a Named variety × `saleswoman` skill |
 | oil, sugar, flour, bread, Ground coffee, Soy sauce | `unitSale` × `saleswoman` skill |
 | honey | `HONEY_SALE` × `saleswoman` skill |
+| Egg ([[items/produce/egg]]) | `EGG_SALE` × `freshMul(freshness)` × `saleswoman` skill |
 | rotten produce | 1 coin; nothing else applies |
 
 - `saleswoman`: + `SALE_PCT` % per rank. `specialty`: + `SPECIALTY_PCT` % per rank ([[features/family]]).
-- Fruit value is fixed at drop-off from the item's freshness, quality and variety (`StallGood.worth`); the crop price and skills are applied at the sale. `stallX` is `CROPS[crop].sale` × the `saleMul` of every `Modifier` for that crop.
+- Fruit value is fixed at drop-off from the item's freshness, quality and variety; Egg value from its freshness (`StallGood.worth`); the crop price and skills are applied at the sale. `stallX` is `CROPS[crop].sale` × the `saleMul` of every `Modifier` for that crop.
 - Crafted goods carry their own `unitSale`, set by the machine that made them ([[features/machines]]).
 - A unit that goes into a contract is paid by the contract ([[features/contracts]]).
 
@@ -74,15 +75,15 @@ Below 0 the cut is negative and the price is above the unit value; the cap limit
 
 | good | cap |
 |---|---|
-| fruit | `SAT_IMPACT_FRUIT` of the variety: Plain or Named |
+| fruit, honey, Egg | `SAT_IMPACT_FRUIT` of the variety: Plain or Named; honey and Egg are Plain |
 | jam, spirits, wine, cider | `SAT_IMPACT_CRAFT` of the variety |
-| oil, sugar, flour, bread, honey, Ground coffee, Soy sauce | `SAT_IMPACT_CRAFT.plain` |
+| oil, sugar, flour, bread, Ground coffee, Soy sauce | `SAT_IMPACT_CRAFT.plain` |
 
 ### Sale
 
 `marketQuote` prices the whole stock; `sellAllBody` pays its total, writes each good's new `sat`, and empties the stock and `clearance`. For each good, in `STALL_IDS` order, and within a good for Plain, then Named (`NAMED_KEYS`):
 
-1. **Units that are not infused** sell one after another (`saleUnits`). Unit *i*, counting from 0, takes the cut `min(cap, sat × SAT_MAX_CUT + i × step)`, where `step` is `SAT_STEP_FRUIT` for fruit and `SAT_STEP_CRAFT` for every other good (`stepOf`). After the units, `sat` rises by `n × step ÷ SAT_MAX_CUT`, up to `SAT_MAX`. It rises even when the units already sold at the cap, so selling a Named variety past its cap still lowers the price of that good's Plain units.
+1. **Units that are not infused** sell one after another (`saleUnits`). Unit *i*, counting from 0, takes the cut `min(cap, sat × SAT_MAX_CUT + i × step)`, where `step` is `SAT_STEP_FRUIT` for fruit, honey and Egg and `SAT_STEP_CRAFT` for every other good (`stepOf`). After the units, `sat` rises by `n × step ÷ SAT_MAX_CUT`, up to `SAT_MAX`. It rises even when the units already sold at the cap, so selling a Named variety past its cap still lowers the price of that good's Plain units.
 2. **Infused units** all sell at the `sat` the good had before this sale started, and do not raise it ([[features/machines]] infusion).
 
 Selling *n* units in one drop-off pays the same as *n* drop-offs of one unit each, when no time passes between them. Rotten produce adds `clearance` coins to the total, with no price drop.
@@ -134,7 +135,7 @@ A drop-off whose sale pays money (`sellAllBody`) plays the sale chime, `sold` ([
 | `sat.trapezoid` | *n* units that are not infused, at `sat`, pay unit *i* at cut `min(cap, sat × SAT_MAX_CUT + i × step)`, then `sat` rises by `n × step ÷ SAT_MAX_CUT`; *n* single sales pay the same as one sale of *n* | `market.test.ts` |
 | `sat.infused` | infused units pay `mul` at the good's `sat` from before the sale and do not raise it | `market.test.ts` |
 | `infusion.stall` | infused units of a good all sell at that good's price drop from the start of the drop-off and leave it unchanged; plain units raise it | `infusion.test.ts` |
-| `market.quality` | fruit bins are per crop and variety; a drop-off folds freshness, `qualityMul` and `purposeMul(variety, 'produce')` into each unit's worth; selling adds no second purpose multiplier | `plants.test.ts` |
+| `market.quality` | fruit bins are per crop and variety; a drop-off folds freshness, `qualityMul` and `purposeMul(variety, 'produce')` into each unit's worth; selling adds no second purpose multiplier | `market.test.ts` |
 | `sat.recover` | `sat` starts at 0 and moves toward 0 by `recoverPerDay(good)` each day, every step | `market.test.ts` |
 | `familiarity.market` | familiarity adds to recovery for fruit goods only | `market.test.ts` |
 | — | the daily demand change moves two different fruit goods by `DEMAND_NUDGE` points, one up and one down | `market.test.ts` |

@@ -1,4 +1,4 @@
-import type { AxeId, PickaxeId, ShovelId, TreeId } from '../sim/ids.ts'
+import type { AxeId, PickaxeId, ShovelId } from '../sim/ids.ts'
 
 export const BURROW_MUL = 3
 export const BURROW_START_N = 3
@@ -13,81 +13,39 @@ export function burrowDayChance(land: BurrowLand, rank: number): number {
   return BURROW_DAY_CHANCE[land] + BURROW_DAY_MYCOLOGIST[land] * rank
 }
 
-export const BURROW_DIST_FULL = 32
-export const BURROW_UNCOMMON_BASE = 10
-export const BURROW_UNCOMMON_DIST = 20
-export const BURROW_UNCOMMON_DAYS = 20
-export const BURROW_UNCOMMON_DAYS_FULL = 32
-export const BURROW_RARE_BASE = 1
-export const BURROW_RARE_STEP = 5
-export const BURROW_RARE_DIST = 10
-export const BURROW_RARE_DAYS = 10
-export const BURROW_RARE_DAYS_FULL = 64
-export const BURROW_RARE_MAX = 50
-
-export const BURROW_TREASURE_MIN = 20
-export const BURROW_TREASURE_MAX = 60
-export const BURROW_TREASURE_UNCOMMON_MIN = 50
-export const BURROW_TREASURE_UNCOMMON_MAX = 100
 export const BURROW_SPECIAL_SHARE = 0.2
-export const SEED_BASE_COUNT = 2
-export const SEED_NAMED_COUNT = 1
-export const WEED_LOOT_COUNT = 1
-export const AGARIC_LOOT_COUNT = 1
-export const TRUFFLE_LOOT_COUNT = 1
-export const SKILL_POINT_LOOT = 1
 
-export type BurrowRarity = 'common' | 'uncommon' | 'rare'
-export const BURROW_RARITIES: readonly BurrowRarity[] = ['common', 'uncommon', 'rare']
-
-type BurrowCrop = 'tomato' | 'raspberry' | 'grape'
+type BurrowGood = 'weed' | 'bones' | 'fly-agaric' | 'truffle'
 export type BurrowTool = { kind: 'shovel'; id: ShovelId } | { kind: 'pickaxe'; id: PickaxeId } | { kind: 'axe'; id: AxeId }
 
-export type BurrowEntry =
+export type BurrowEntry = { weight: number } & (
   | { kind: 'treasure'; min: number; max: number }
-  | { kind: 'seeds'; count: number; named: boolean; pool: readonly BurrowCrop[] }
-  | { kind: 'tree-seed'; named: boolean; pool: readonly TreeId[] }
-  | { kind: 'weed' }
-  | { kind: 'fly-agaric' }
-  | { kind: 'truffle' }
-  | { kind: 'tool'; pool: readonly BurrowTool[] }
-  | { kind: 'special-tool'; pool: readonly BurrowTool[] }
-  | { kind: 'skill-point' }
+  | { kind: 'seeds'; count: number; named: boolean }
+  | { kind: 'tree-seed'; named: boolean }
+  | { kind: 'counted'; item: BurrowGood; count: number }
+  | { kind: 'tool'; tool: BurrowTool }
+  | { kind: 'skill-point'; n: number }
+  | { kind: 'token'; n: number }
   | { kind: 'permit' }
+)
 
-export const BURROW_ENTRIES: { readonly [K in BurrowRarity]: readonly BurrowEntry[] } = {
-  common: [
-    { kind: 'seeds', count: SEED_BASE_COUNT, named: false, pool: ['tomato', 'raspberry', 'grape'] },
-    { kind: 'tree-seed', named: false, pool: ['apple', 'apricot', 'cherry', 'olive'] },
-    { kind: 'weed' },
-    { kind: 'treasure', min: BURROW_TREASURE_MIN, max: BURROW_TREASURE_MAX },
-    {
-      kind: 'tool',
-      pool: [
-        { kind: 'shovel', id: 'better-shovel' },
-        { kind: 'pickaxe', id: 'better-pickaxe' },
-        { kind: 'axe', id: 'axe' },
-      ],
-    },
-  ],
-  uncommon: [
-    { kind: 'tree-seed', named: true, pool: ['olive'] },
-    { kind: 'treasure', min: BURROW_TREASURE_UNCOMMON_MIN, max: BURROW_TREASURE_UNCOMMON_MAX },
-    { kind: 'fly-agaric' },
-    { kind: 'skill-point' },
-  ],
-  rare: [
-    { kind: 'seeds', count: SEED_NAMED_COUNT, named: true, pool: ['tomato', 'raspberry', 'grape'] },
-    { kind: 'tree-seed', named: true, pool: ['apple', 'apricot', 'cherry'] },
-    { kind: 'permit' },
-    {
-      kind: 'special-tool',
-      pool: [
-        { kind: 'shovel', id: 'rotary-shovel' },
-        { kind: 'pickaxe', id: 'diamond-pickaxe' },
-        { kind: 'axe', id: 'electric-chainsaw' },
-      ],
-    },
-    { kind: 'truffle' },
-  ],
-}
+export const BURROW_ENTRIES: readonly BurrowEntry[] = [
+  { weight: 4, kind: 'counted', item: 'weed', count: 1 },
+  { weight: 4, kind: 'counted', item: 'bones', count: 1 },
+  { weight: 4, kind: 'treasure', min: 20, max: 60 },
+  { weight: 4, kind: 'seeds', count: 2, named: false },
+  { weight: 3, kind: 'tree-seed', named: false },
+  { weight: 3, kind: 'counted', item: 'fly-agaric', count: 1 },
+  { weight: 3, kind: 'token', n: 1 },
+  { weight: 2, kind: 'treasure', min: 50, max: 100 },
+  { weight: 2, kind: 'counted', item: 'truffle', count: 1 },
+  { weight: 2, kind: 'seeds', count: 1, named: true },
+  { weight: 1, kind: 'tree-seed', named: true },
+  { weight: 1, kind: 'tool', tool: { kind: 'shovel', id: 'rotary-shovel' } },
+  { weight: 1, kind: 'tool', tool: { kind: 'pickaxe', id: 'diamond-pickaxe' } },
+  { weight: 1, kind: 'tool', tool: { kind: 'axe', id: 'electric-chainsaw' } },
+  { weight: 1, kind: 'permit' },
+  { weight: 1, kind: 'skill-point', n: 1 },
+]
+
+export const BURROW_WEIGHT = BURROW_ENTRIES.reduce((sum, e) => sum + e.weight, 0)

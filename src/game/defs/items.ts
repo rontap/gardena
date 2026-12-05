@@ -252,7 +252,6 @@ export const BOOM_WORK_MUL = 0.5
 export const SILO_SEED_PRICE = 40
 export const SILO_SPRAY_PRICE = 40
 export const SILO_PRODUCE_PRICE = 40
-export const WAREHOUSE_PRICE = 65
 export const WAREHOUSE_W = 2
 export const WAREHOUSE_H = 2
 

@@ -20,7 +20,7 @@ Values from `SHOVELS` in `defs/items.ts`.
 | uses | 60 | 120 | 480 |
 | work seconds | 1 | 0.7 | 0.3 |
 | shop | `buy-shovel`, from the start | `buy-better-shovel`, after `unlock-hardened-tools` | not sold |
-| other sources | — | a Common burrow | contract prize (`tool` cell); a Rare burrow, with 20% of its uses |
+| other sources | — | — | bought with tokens after `unlock-hardened-tools` ([[features/tokens]]); a burrow, with 20% of its uses |
 
 All three grades do the same actions; they differ only in uses and work seconds.
 

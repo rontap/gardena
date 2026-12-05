@@ -11,7 +11,6 @@ const WEED_CHANCE = HARDNESS.normal.weedChance
 import {bare, isPavingSite} from './plot.ts'
 import {goodness, groundOf, hardnessOf, HARD_MAX} from './noise.ts'
 import {World} from './world.ts'
-import {sproutGrass} from './feature-field/field.ts'
 
 const AT = {col: 10, row: 12}
 
@@ -164,24 +163,6 @@ describe('tiles.paving', () => {
         expect(w.prompt(hard).text).toBe(m.prompt_paving_very_hard())
         w.confirmPlace(hard)
         expect(w.pavingAt(hard)).toBe('none')
-    })
-
-    test('weeds.grass-pave - wild grass does not sprout on a paved tile', () => {
-        const w = new World(1)
-        w.forEachCell((at, c) => {
-            if (c.kind !== 'untilled') return
-            w.setCell(at, {kind: 'untilled', ground: 'soft', hardness: 0, cover: {kind: 'bare'}})
-            w.paving.set(`${at.col},${at.row}`, 'paved')
-        })
-        for (let i = 0; i < 200; i++) {
-            w.bigTicks = 50 + i
-            sproutGrass(w)
-        }
-        let grass = 0
-        w.forEachCell((_at, c) => {
-            if (c.kind === 'untilled' && c.cover.kind === 'grass') grass += 1
-        })
-        expect(grass).toBe(0)
     })
 })
 

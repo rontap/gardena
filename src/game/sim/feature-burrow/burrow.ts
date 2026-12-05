@@ -1,26 +1,11 @@
 import {
-  AGARIC_LOOT_COUNT,
-  BURROW_DIST_FULL,
   BURROW_ENTRIES,
-  BURROW_RARE_BASE,
-  BURROW_RARE_DAYS,
-  BURROW_RARE_DAYS_FULL,
-  BURROW_RARE_DIST,
-  BURROW_RARE_MAX,
-  BURROW_RARE_STEP,
   BURROW_SPECIAL_SHARE,
   BURROW_START_N,
   BURROW_START_R,
-  BURROW_UNCOMMON_BASE,
-  BURROW_UNCOMMON_DAYS,
-  BURROW_UNCOMMON_DAYS_FULL,
-  BURROW_UNCOMMON_DIST,
-  SKILL_POINT_LOOT,
-  TRUFFLE_LOOT_COUNT,
-  WEED_LOOT_COUNT,
+  BURROW_WEIGHT,
   burrowDayChance,
   type BurrowEntry,
-  type BurrowRarity,
   type BurrowTool,
 } from '../../defs/burrow.ts'
 import { AXES, PICKAXES, SHOVELS } from '../../defs/items.ts'
@@ -33,12 +18,19 @@ import {
   type Coord,
 } from '../building.ts'
 import { onCell } from '../drop.ts'
+import {
+  FRUIT_ANNUAL_POOL,
+  NAMED_ANNUAL_POOL,
+  NAMED_TREE_POOL,
+  PLAIN_TREE_POOL,
+} from '../feature-contracts/market.ts'
+import type { PlantCrop, TreeId } from '../ids.ts'
 import type { Item } from '../item.ts'
 import type { Cell } from '../plot.ts'
 import type { Rng } from '../rng.ts'
 import { nearSite } from '../store.ts'
 import type { World } from '../world.ts'
-import type { BurrowDig, BurrowFind, BurrowOdds } from './burrow.h.ts'
+import type { BurrowFind } from './burrow.h.ts'
 
 export const BURROW_DAY_SALT = 9
 export const BURROW_DIG_SALT = 16
@@ -47,82 +39,67 @@ export function doorR(col: number, row: number): number {
   return Math.hypot(col + 0.5 - (DOOR.col + 0.5), row + 0.5 - (DOOR.row + 0.5))
 }
 
-export function burrowOdds(distance: number, day: number, sinceRare: number): BurrowOdds {
-  const far = Math.min(1, distance / BURROW_DIST_FULL)
-  const days = day - 1
-  return {
-    uncommon:
-      BURROW_UNCOMMON_BASE +
-      BURROW_UNCOMMON_DIST * far +
-      BURROW_UNCOMMON_DAYS * Math.min(1, days / BURROW_UNCOMMON_DAYS_FULL),
-    rare: Math.min(
-      BURROW_RARE_MAX,
-      BURROW_RARE_BASE +
-        BURROW_RARE_STEP * sinceRare +
-        BURROW_RARE_DIST * far +
-        BURROW_RARE_DAYS * Math.min(1, days / BURROW_RARE_DAYS_FULL),
-    ),
-  }
-}
-
-export function rarityOf(u: number, odds: BurrowOdds): BurrowRarity {
-  const pct = u * 100
-  if (pct < odds.rare) return 'rare'
-  if (pct < odds.rare + odds.uncommon) return 'uncommon'
-  return 'common'
-}
-
-export function toolItem(tool: BurrowTool, left: (uses: number) => number): Item {
+export function toolItem(tool: BurrowTool, share: number): Item {
   switch (tool.kind) {
     case 'shovel': {
       const d = SHOVELS[tool.id]
-      return { kind: 'shovel', id: tool.id, usesLeft: left(d.uses), workSeconds: d.workSeconds }
+      return { kind: 'shovel', id: tool.id, usesLeft: Math.round(d.uses * share), workSeconds: d.workSeconds }
     }
     case 'pickaxe': {
       const d = PICKAXES[tool.id]
-      return { kind: 'pickaxe', id: tool.id, usesLeft: left(d.uses), workSeconds: d.workSeconds }
+      return { kind: 'pickaxe', id: tool.id, usesLeft: Math.round(d.uses * share), workSeconds: d.workSeconds }
     }
     case 'axe': {
       const d = AXES[tool.id]
-      return { kind: 'axe', id: tool.id, usesLeft: left(d.uses), workSeconds: d.workSeconds }
+      return { kind: 'axe', id: tool.id, usesLeft: Math.round(d.uses * share), workSeconds: d.workSeconds }
     }
   }
+}
+
+export function entryAt(u: number): BurrowEntry {
+  let left = u * BURROW_WEIGHT
+  for (const entry of BURROW_ENTRIES) {
+    left -= entry.weight
+    if (left < 0) return entry
+  }
+  throw new Error('weight')
+}
+
+export function seedPool(named: boolean): readonly PlantCrop[] {
+  return named ? NAMED_ANNUAL_POOL : FRUIT_ANNUAL_POOL
+}
+
+export function treePool(named: boolean): readonly TreeId[] {
+  return named ? NAMED_TREE_POOL : PLAIN_TREE_POOL
 }
 
 function pickOf<T>(pool: readonly T[], u: number): T {
   return pool[Math.floor(u * pool.length)]
 }
 
-function findOf(entry: BurrowEntry, pick: number, u: number): BurrowFind {
+function findOf(entry: BurrowEntry, u: number): BurrowFind {
   switch (entry.kind) {
     case 'treasure':
-      return { kind: 'item', item: { kind: 'treasure', coins: entry.min + Math.floor(u * (entry.max - entry.min + 1)) } }
+      return { kind: 'treasure', coins: entry.min + Math.floor(u * (entry.max - entry.min + 1)) }
     case 'seeds':
-      return { kind: 'item', item: { kind: 'seeds', crop: pickOf(entry.pool, pick), named: entry.named, quality: 0, count: entry.count } }
+      return { kind: 'seeds', crop: pickOf(seedPool(entry.named), u), named: entry.named, quality: 0, count: entry.count }
     case 'tree-seed':
-      return { kind: 'item', item: { kind: 'tree-seed', tree: pickOf(entry.pool, pick), named: entry.named, quality: 0 } }
-    case 'weed':
-      return { kind: 'item', item: { kind: 'weed', count: WEED_LOOT_COUNT } }
-    case 'fly-agaric':
-      return { kind: 'item', item: { kind: 'fly-agaric', count: AGARIC_LOOT_COUNT } }
-    case 'truffle':
-      return { kind: 'item', item: { kind: 'truffle', count: TRUFFLE_LOOT_COUNT } }
-    case 'skill-point':
-      return { kind: 'skill-point' }
+      return { kind: 'tree-seed', tree: pickOf(treePool(entry.named), u), named: entry.named, quality: 0 }
+    case 'counted':
+      return { kind: entry.item, count: entry.count }
     case 'tool':
-      return { kind: 'item', item: toolItem(pickOf(entry.pool, pick), uses => (u < 0.5 ? Math.floor(uses / 2) : uses)) }
-    case 'special-tool':
-      return { kind: 'item', item: toolItem(pickOf(entry.pool, pick), uses => Math.round(uses * BURROW_SPECIAL_SHARE)) }
+      return toolItem(entry.tool, BURROW_SPECIAL_SHARE)
+    case 'skill-point':
+    case 'token':
+      return { kind: entry.kind, n: entry.n }
     case 'permit':
       return { kind: 'permit' }
   }
 }
 
-export function digBurrow(rng: Rng, at: Coord, day: number, sinceRare: number): BurrowDig {
-  const stream = rng.stream('burrow')
-  const draw = (i: number) => stream.at(at.col, at.row, day, BURROW_DIG_SALT + i)
-  const rarity = rarityOf(draw(0), burrowOdds(doorR(at.col, at.row), day, sinceRare))
-  return { rarity, find: findOf(pickOf(BURROW_ENTRIES[rarity], draw(1)), draw(2), draw(3)) }
+export function digBurrow(rng: Rng, at: Coord, day: number): BurrowFind {
+  const draw = (i: number) => rng.stream('burrow').at(at.col, at.row, day, BURROW_DIG_SALT + i)
+  return findOf(entryAt(draw(0)), draw(1))
 }
 
 function atCell(cells: Cell[][], at: Coord): Cell {
@@ -138,8 +115,7 @@ function put(cells: Cell[][], at: Coord, cell: Cell): void {
 function pickSites(rng: Rng, cx: number, cy: number, day: number, n: number, list: Coord[]): Coord[] {
   const left = list.slice()
   const out: Coord[] = []
-  const kMax = n < left.length ? n : left.length
-  for (let k = 0; k < kMax; k++) {
+  for (let k = 0; k < Math.min(n, left.length); k++) {
     const ix = Math.floor(rng.stream('burrow').at(cx, cy, day, k) * left.length)
     out.push(left.splice(ix, 1)[0])
   }
@@ -207,12 +183,12 @@ export function extractBurrow(w: World, at: Coord): void {
   if (c.kind !== 'untilled' || c.cover.kind !== 'burrow') throw new Error('burrow')
   const s = w.act.hand
   if (s.kind !== 'hold' || s.item.kind !== 'shovel') throw new Error('shovel')
-  const { rarity, find } = digBurrow(w.rng, at, w.clock.day, w.sinceRare)
-  w.sinceRare = rarity === 'rare' ? 0 : w.sinceRare + 1
+  const find = digBurrow(w.rng, at, w.clock.day)
   s.item.usesLeft -= 1
   if (s.item.usesLeft <= 0) w.act.hand = { kind: 'empty' }
   w.setCell(at, { kind: 'untilled', ground: c.ground, hardness: c.hardness, cover: { kind: 'bare' } })
   if (find.kind === 'permit') w.prizeSlots += 1
-  else if (find.kind === 'skill-point') w.grantPoints(SKILL_POINT_LOOT)
-  else w.drops.push({ at: nearSite(w, at), item: find.item })
+  else if (find.kind === 'skill-point') w.grantPoints(find.n)
+  else if (find.kind === 'token') w.tokens += find.n
+  else w.drops.push({ at: nearSite(w, at), item: find })
 }

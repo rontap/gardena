@@ -39,14 +39,29 @@ SVG only, for the tiles and props named.
 
 | token | hex | used for |
 |---|---|---|
-| `stone-lit`, `stone`, `stone-mid`, `stone-dark` | `#a79681`, `#897861`, `#685b4b`, `#463e34` | rocks (`prop-rock*`): lit face, body, face turned away, cleave |
-| `cobble-lit`, `cobble`, `cobble-mid`, `cobble-dark` | `#d4d0c4`, `#c4c0b4`, `#a8a394`, `#8a867c` | cobble paving; `cobble-dark` also a Necronomicon page |
+| `stone-lit`, `stone`, `stone-mid`, `stone-dark` | `#a79681`, `#897861`, `#685b4b`, `#463e34` | rocks (`prop-rock*`): lit face, body, face turned away, cleave; the house plinth and door step |
+| `cobble-lit`, `cobble`, `cobble-mid`, `cobble-dark` | `#d4d0c4`, `#c4c0b4`, `#a8a394`, `#8a867c` | cobble paving; `cobble-dark` also a Necronomicon page; `cobble` and `cobble-lit` also the token's face and glint |
 
 A rock never takes a soil colour: it has to read apart from the ground around it at a glance.
 
+## House
+
+SVG only, for `prop-house` ([[items/buildings/house]]). Each is a lighter or darker step of a cottage token, so a surface drawn at 48 pixels per tile has a lit side, a body and a shade.
+
+| token | hex | used for |
+|---|---|---|
+| `roof-lit` | `#b0553b` | the lit side and lower edge of a roof tile, a newer tile, the top of a brick; step above `roof` |
+| `roof-shade` | `#6f2d21` | the shaded side of a tile, the shadow of the course above, an older tile; step below `roof` |
+| `roof-gap` | `#4a1f18` | the gap under a course and between tiles, the joints of the ridge and hip caps |
+| `wall-lit` | `#e0d8c4` | the limewashed wall, the top edge of a stone; step above `house` |
+| `mortar` | `#9c937e` | joints between stones; `slab` in shadow |
+| `wood-lit` | `#a8703f` | the lit edge of a plank or board; step above `dirt` |
+| `wood-dark` | `#4f321a` | the gap between the door leaves, the shadow under a ledger; step below `dirt-dark` |
+| `glass-dark` | `#2b5d7e` | the top of a pane, shaded by its frame; step below `water` |
+
 ## Industrial
 
-SVG only, for vehicles, the hangar, field silos, the Pumpjack, sensors, and the metal parts of the still, furnace and infuser. Outlines stay `ink`.
+SVG only, for vehicles, the hangar, field silos, the Pumpjack, sensors, the metal parts of the still, furnace and infuser, and the token's rim and centre (`ui-token.svg`). Outlines stay `ink`.
 
 | token | hex | used for |
 |---|---|---|
@@ -78,3 +93,4 @@ Panel text uses two faces from `@theme`: `font-display` (Press Start 2P) for tit
 
 - `slab` exists because a paving stone needs two faces to read as laid stone, and the second has to stay close to `house` to read as the same material.
 - Variety fruit on trees reuses `fruit-red`, `roof`, `ripe`, `blush` and `grape`; no colour was added per variety.
+- The House tokens exist because the house is drawn at 48 pixels per tile, where a surface in one colour shows no shape: a roof tile needs a lit side, a body, a shade and a gap. They are steps of existing tokens, not new hues.

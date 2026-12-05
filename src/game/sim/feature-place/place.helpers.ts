@@ -242,6 +242,7 @@ export function deleteBuildingBody(w: World, at: Coord): void {
       w.setCell(p, bare('soft', 0))
     })
     w.warehouses.splice(w.warehouses.indexOf(c), 1)
+    w.prizeWarehouses += 1
     w.ping()
     return
   }
@@ -418,7 +419,7 @@ export function confirmPlace(w: World, at: Coord): void {
     if (w.act.place.id === 'buy-necronomicon') {
       if (w.necronomicon !== 'none') return
       if (!squareSiteOk(w, at)) return
-      w.money -= price
+      w.prizeBooks -= 1
       const made = new Necronomicon({ shape: 'rect', col: at.col, row: at.row, w: NECRO_W, h: NECRO_H })
       occupiedCells(made.base, w.owned).forEach(p => w.setCell(p, made))
       w.necronomicon = made
@@ -451,6 +452,7 @@ export function confirmPlace(w: World, at: Coord): void {
     if (w.act.place.id === 'buy-warehouse') {
       if (!warehouseSiteOk(w, at)) return
       w.money -= price
+      w.prizeWarehouses -= 1
       const made = new Warehouse({ shape: 'rect', col: at.col, row: at.row, w: WAREHOUSE_W, h: WAREHOUSE_H })
       w.warehouses.push(made)
       occupiedCells(made.base, w.owned).forEach(p => w.setCell(p, made))

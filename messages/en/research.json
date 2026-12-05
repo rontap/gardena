@@ -16,10 +16,8 @@
   "research_unlock_crop_variants_blurb": "Place a Crop Variety Station and feed it fruit. A crop it has studied ripens as its Named Variety more often than an unstudied one, and the station shows that Variety's name, the use it sells best for, and whether it needs a Plain neighbour.",
   "research_unlock_expand_name": "Expansion",
   "research_unlock_expand_blurb": "You can Expand onto ground that touches land you already own. Each Expand spends one expansion permit and still costs money.",
-  "research_expand_land_name": "Expand land",
-  "research_expand_land_blurb": "One more expansion permit. You can Expand one more time. The land still costs money on top of the expansion permit.",
   "research_eminent_domain_name": "Eminent domain",
-  "research_eminent_domain_blurb": "A third expansion permit. You can Expand one more time. The land still costs money on top of the expansion permit.",
+  "research_eminent_domain_blurb": "One more expansion permit. You can Expand one more time. The land still costs money on top of the expansion permit.",
   "research_unlock_landscaping_name": "Landscape architecture",
   "research_unlock_landscaping_blurb": "Sow Grass seeds on tilled soil to turn a plot back into Grass. Wooden fence marks a boundary you still walk through. Paving slab, Brickwork, and Cobblestone lay on untilled ground and keep the garden walkable.",
   "research_unlock_irrigation_name": "Irrigation",
@@ -74,8 +72,5 @@
   "research_grant_land_lens": "Land quality lens",
   "research_grant_water_lens": "Water need lens",
   "research_grant_rotten": "Drop off Rotten produce at the Market",
-  "research_grant_forecast": "Tomorrow's weather next to today",
-  "research_grant_necronomicon": "The Necronomicon on the Build Automation shelf",
-  "research_unlock_necronomicon_name": "Necronomicon",
-  "research_unlock_necronomicon_blurb": "Lets the husband order the book your grandmother never found, so you can build it and read what it asks for. It asks for produce, for ash, and for money, and it gives nothing back."
+  "research_grant_forecast": "Tomorrow's weather next to today"
 }

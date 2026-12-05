@@ -35,11 +35,11 @@ Prompt: **Grind**. Hover shows **{n} → seeds**.
 
 | id | rule | test |
 |---|---|---|
-| `machines.grind-tree` | the least seeds per fruit rises from `GRIND_MIN` at quality 0 to `GRIND_MAX` at quality 1, where the roll no longer varies | `plants.test.ts` |
+| `machines.grind-tree` | the least seeds per fruit rises from `GRIND_MIN` at quality 0 to `GRIND_MAX` at quality 1, where the roll no longer varies | `machine.test.ts` |
 
 ## Art
 
-`prop-grinder.svg`. While working, a bar along the bottom of the footprint shows `progress` ([[features/machines]]).
+`prop-grinder.svg`, made by `grinder` in `scripts/art/designs.py` at 48 px per tile: an iron drum on a wooden base, a hopper on top, the outlet with seeds on the left and the crank on the right. While working, a bar along the bottom of the footprint shows `progress` ([[features/machines]]).
 
 ## Sound
 

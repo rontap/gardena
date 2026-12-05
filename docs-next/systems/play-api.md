@@ -38,13 +38,13 @@ An end of day inside a turn does not stop it. The end-of-day summary of each fin
 
 Each `TaskResult` has `ok` and a `note`. Three checks set them:
 
-- before the action: locked (`skuOpen`, `researchOpen`), price against `money`, Market open, contract slots, `QUEUE_CAP`;
+- before the action: locked (`skuOpen`, `researchOpen`), price against `money`, Market open, contract slots, a contract swap without `export-contracts` or already made today, `QUEUE_CAP`;
 - the action's own result: `BuyFail` from `buy`, `blocked` or `noop` from `click`, with the hover line;
 - after the turn, for an `enqueue` on a tile: the plot's kind for `shovel`, `mine`, `harvest`, `plant` and `weed-spray`, a rise in water for `water`, a rise in fertilizer for `fertilize` and `compost`, `tended` for `tend`. If that value did not change, the task is marked failed: the job was dropped when it ran. Queued actions without such a check (`walk`, `consign`, machines, stores) are not marked either way.
 
 ### Reads
 
-`play.state()` returns the `Snapshot` a turn also ends with. Plots are counted by kind, and only plots that are ripe, dead, rotten, weeds, or in a red range are listed. `play.fields()` lists every plot. Buildings are one row each, however many tiles they cover; rocks are a count. The contract offers are computed with `rollBoard` and filtered by `takenToday`; reading them changes nothing on the farm ([[features/contracts]]). `text` is the same report as lines for a console read.
+`play.state()` returns the `Snapshot` a turn also ends with. Plots are counted by kind, and only plots that are ripe, dead, rotten, weeds, or in a red range are listed. `play.fields()` lists every plot. Buildings are one row each, however many tiles they cover; rocks are a count. The contract offers are `todayOffers`: today's list, after a swap when one was made, without `takenToday`; reading them changes nothing on the farm ([[features/contracts]]). `text` is the same report as lines for a console read.
 
 `play.look(at)` returns the hover line for a tile and the action a click there would queue. `play.research()`, `play.shop()` and `play.skills()` list what is open; they are not in the report because they do not change from one turn to the next. `play.world` is the `World`. `play.help()` prints the action list; `TurnAction` owns it. Route editing and wire placement are not actions.
 
@@ -60,7 +60,7 @@ The map is a Pixi canvas. A page snapshot or accessibility tree shows the rails,
 
 ### Cheat panel
 
-**Cheat** on the top rail opens the panel. A guest has no button, and `permit` refuses `Act.cheat` from a guest ([[features/multiplayer]]). Every row is an `Act.cheat` command, so it is in the command log, except the Necronomicon row, the weather rows and **Crash the game**. Rows whose label names what they add (money, skill points, study level, items into the inventory) do that and nothing else. The rows with a rule:
+**Cheat** on the top rail opens the panel. A guest has no button, and `permit` refuses `Act.cheat` from a guest ([[features/multiplayer]]). Every row is an `Act.cheat` command, so it is in the command log, except the Necronomicon row, the weather rows and **Crash the game**. Rows whose label names what they add (money, skill points, tokens, study level, items into the inventory) do that and nothing else. The rows with a rule:
 
 - **Unlock all instantly** (`unlockAll`): every research done, the running research cleared, money and skill points added. Skills are not included; **Unlock all skills** gives them.
 - **End day** (`endDay`): sets the clock to the end of the day; the next tick runs the end of day.

@@ -146,7 +146,7 @@ describe('research.start', () => {
 })
 
 describe('research.reveal', () => {
-  test('`researchKnown` is parent null or parent open; `researchOpen` is parent null or parent in `done`; not known: card stays, `skill-unknown`, unknown copy, disabled; `unlock-necronomicon` known and open only after grandma `told` and `unlock-grinder` done; raspberry parent `unlock-advanced-plants`; no olive research row; no vanilla research row; vanilla has no pack; no `unlock-chilli`; `unlock-infusion` parent `unlock-fermentation`, gates `buy-infuser` and `pack-chilli`; `unlock-fermentation` parent `unlock-preservatives`, unlocks `pack-sugar-cane` and gates `buy-still` `buy-barrel`; rotten consign `$1` iff `unlock-fermentation` in `done`; `unlock-furnace` parent `unlock-preservatives`, gates `buy-furnace`, show `unlock-preservatives`; `unlock-grinder` also gates `buy-mill`; `unlock-preservatives` parent `unlock-grinder`, gates `buy-jam` `buy-freezer` `buy-sugar`; station has no research row.', () => {
+  test('`researchKnown` is parent null or parent open; `researchOpen` is parent null or parent in `done`; not known: card stays, `skill-unknown`, unknown copy, disabled; raspberry parent `unlock-advanced-plants`; no olive research row; no vanilla research row; vanilla has no pack; no `unlock-chilli`; `unlock-infusion` parent `unlock-fermentation`, gates `buy-infuser` and `pack-chilli`; `unlock-fermentation` parent `unlock-preservatives`, unlocks `pack-sugar-cane` and gates `buy-still` `buy-barrel`; rotten consign `$1` iff `unlock-fermentation` in `done`; `unlock-furnace` parent `unlock-preservatives`, gates `buy-furnace`, show `unlock-preservatives`; `unlock-grinder` also gates `buy-mill`; `unlock-preservatives` parent `unlock-grinder`, gates `buy-jam` `buy-freezer` `buy-sugar`; station has no research row.', () => {
     const w = new World(1)
     expect(w.researchKnown('unlock-multi-crop')).toBe(true)
     expect(w.researchOpen('unlock-multi-crop')).toBe(true)
@@ -177,14 +177,6 @@ describe('research.reveal', () => {
     expect(SKUS['buy-freezer'].unlock).toBe('unlock-preservatives')
     expect(SKUS['buy-sugar'].unlock).toBe('unlock-preservatives')
     expect(Object.keys(RESEARCH).some(id => id.includes('station') && id !== 'unlock-weather-station')).toBe(false)
-    expect(w.researchKnown('unlock-necronomicon')).toBe(false)
-    expect(w.researchOpen('unlock-necronomicon')).toBe(false)
-    w.grandma = 'told'
-    expect(w.researchKnown('unlock-necronomicon')).toBe(false)
-    expect(w.researchOpen('unlock-necronomicon')).toBe(false)
-    w.done.add('unlock-grinder')
-    expect(w.researchKnown('unlock-necronomicon')).toBe(true)
-    expect(w.researchOpen('unlock-necronomicon')).toBe(true)
     const refused = new World(1)
     refused.seats[0].actor.x = PAD.col + 0.5
     refused.seats[0].actor.y = PAD.row + 0.5
@@ -369,5 +361,15 @@ describe('research.techtree', () => {
     expect(w.skuShown('buy-or')).toBe(false)
     expect(w.skuShown('buy-and')).toBe(false)
     expect(w.skuShown('buy-water-system')).toBe(false)
+  })
+})
+
+describe('research.fermentation', () => {
+  test('fermentation unlocks cane; raspberry parent is advanced plants', () => {
+    expect(RESEARCH['unlock-fermentation']).toMatchObject({ parent: 'unlock-preservatives', cost: 48, seconds: 60 })
+    expect(SKUS['pack-sugar-cane'].unlock).toBe('unlock-fermentation')
+    expect(RESEARCH['unlock-raspberry'].parent).toBe('unlock-advanced-plants')
+    expect(Object.keys(RESEARCH).includes('unlock-vanilla')).toBe(false)
+    expect(Object.keys(RESEARCH).includes('unlock-olive')).toBe(false)
   })
 })

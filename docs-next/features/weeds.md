@@ -90,16 +90,16 @@ Grass cover is one of `GRASS_VARIANTS` pictures, `prop-grass-0` to `prop-grass-5
 
 | id | rule | test |
 |---|---|---|
-| `weeds.chance` | tilled soil starts at `WEED_CHANCE`; harvest and death keep it | `plants.test.ts` |
-| `weeds.outbreak` | full growth raises the four side neighbours once | `plants.test.ts` |
-| `weeds.spray` | spray sets −1 and clears a standing weed | `plants.test.ts` |
-| `weeds.pull` | pulling drops a Pulled weed and sets 0; a shovel drops nothing and sets −0.3 | `plants.test.ts` |
+| `weeds.chance` | tilled soil starts at `WEED_CHANCE`; harvest and death keep it | `weeds.test.ts` |
+| `weeds.outbreak` | full growth raises the four side neighbours once | `weeds.test.ts` |
+| `weeds.spray` | spray sets −1 and clears a standing weed | `weeds.test.ts` |
+| `weeds.pull` | pulling drops a Pulled weed and sets 0; a shovel drops nothing and sets −0.3 | `weeds.test.ts` |
 | `weeds.sprayer` | the Sprayer with Weed spray sprays a weed or a tilled plot at 0 or above for 1 L; a plot below 0 with no weed is passed over | `vehicle.test.ts` |
 | `weeds.crop-drop` | a growing crop with `weedDropPerDay` lowers the plot's chance while it grows; see `plants.weed-drop` ([[features/plants]]) | `crop-rules.test.ts` |
 | `weeds.infused` | Infused Extract on a growing plant lowers the plot's chance to `WEED_DUG` and never raises it; plain Extract leaves it | `extract.test.ts` |
 | `weeds.gone` | a full-grown weed turns to grass `WEED_GONE_DAYS` day changes later; a younger one survives | `weeds.test.ts` |
 | `weeds.ramp` | weed and grass chance ramp up over the first day | `world.test.ts` |
-| `weeds.grass-pave` | wild grass does not sprout on a paved tile | `soil.test.ts` |
+| `weeds.grass-pave` | wild grass does not sprout on a paved tile | — |
 | `notices.weed` | one Command Center row for all weeds | `notices.test.ts` |
 
 ## When you change this
@@ -107,7 +107,7 @@ Grass cover is one of `GRASS_VARIANTS` pictures, `prop-grass-0` to `prop-grass-5
 - Weed chance or growth numbers: [[features/weather-day]] multiplies them; the plot's soil carries over to the next crop in [[features/plants]].
 - What a weed turns into: the grass it leaves is a paving and fence site in [[features/build]] and [[features/fences]].
 - A new way to remove weeds: the Harvester in [[features/vehicles]] already removes them; guests can do every weed action ([[features/multiplayer]]).
-- The Pulled weed item: [[features/machines]] (Compost box, Furnace) takes it, and a Common burrow gives it ([[features/burrow]]).
+- The Pulled weed item: [[features/machines]] (Compost box, Furnace) takes it, and a burrow gives it ([[features/burrow]]).
 - Weed state: [[systems/save]] saves it; [[systems/net]] leaves it out of the digest.
 
 ## Decisions

@@ -4,6 +4,8 @@ import {
   DROUGHT_EVAP_TICK,
   DRY_EVAP_TICK,
   FLOOD_SOAK_TICK,
+  POND_DROUGHT,
+  POND_DRY,
   PUMP_COST_DROUGHT,
   PUMP_COST_DRY,
   RAIN_SOAK_TICK,
@@ -55,6 +57,12 @@ export function forecastWeather(
 export function sourceRateMul(kind: SourceKind, weather: WeatherKind): number {
   if (kind === 'pump') return 1
   return weather === 'drought' ? WELL_DROUGHT : 1
+}
+
+export function pondMul(weather: WeatherKind): number {
+  if (weather === 'dry') return POND_DRY
+  if (weather === 'drought') return POND_DROUGHT
+  return 1
 }
 
 export function pumpCostMul(weather: WeatherKind): number {

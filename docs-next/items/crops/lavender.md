@@ -35,7 +35,7 @@ Fruit at the Market for `CROPS.lavender.sale` × `freshMul(freshness)` × `quali
 | id | rule | test |
 |---|---|---|
 | `plants.water-mid` | the water range, drowning test and bucket target follow the crop's `waterMidMul` | `crop-rules.test.ts` |
-| `research.crop-packs` | `unlock-lavender` (parent `unlock-advanced-plants`) opens the pack in every game | `plants.test.ts` |
+| `research.crop-packs` | `unlock-lavender` (parent `unlock-advanced-plants`) opens the pack in every game | `crop-rules.test.ts` |
 
 ## Art
 

@@ -142,6 +142,7 @@ function boxFace(id: StallGoodId, named: boolean, infused: boolean, n: number): 
   }
   if (id === 'flour' || id === 'bread' || id === 'ground-coffee' || id === 'soy-sauce') return { kind: id, quality: 0, count: n, unitSale: 1 }
   if (id === 'honey') return { kind: 'honey', count: n }
+  if (id === 'egg') return { kind: 'egg', count: n, freshness: 1 }
   if (id === 'oil') return { kind: 'oil', quality: 0, count: n, unitSale: 1, infused }
   if (!isCropStall(id)) throw new Error(`boxFace: ${id}`)
   return { kind: 'fruit', crop: id, named, quality: 0, count: n, unitSale: CROPS[id].sale, freshness: 1, cut: false }

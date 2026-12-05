@@ -226,8 +226,8 @@ Existing tests to change:
 - `market.test.ts` and `contracts.test.ts`: `CANCEL_MIN`, `REP_IDLE`, `REP_LOST`, `rollBoard` and `cancelFee` signatures; Normal's cancel fee is 10% and idle loss 0.4.
 - `day.test.ts`: `STIPEND`, `stipendOf(endedDay, bands)`, `LOAN_*`, the banner.
 - `world.test.ts`, `weather.test.ts`: `freshMul` and `stipendOf` signatures; `ramped` takes a start.
-- `plants.test.ts`: `PLANT_FERT_PER_SEC`, `ramped`, `weedChance`; Normal's starving clock is 340 s.
-- `inspect`, `plants`, `queue` tests using `SPEECH_S`: unchanged at pace 1.
+- `inventory.test.ts`, `crop-rules.test.ts`, `weeds.test.ts`: `PLANT_FERT_PER_SEC`, `ramped`, `weedChance`; Normal's starving clock is 340 s.
+- `inspect`, `inventory`, `queue` tests using `SPEECH_S`: unchanged at pace 1.
 
 ## Pages to update after it is built
 

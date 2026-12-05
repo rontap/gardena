@@ -1,14 +1,33 @@
 // COMMANDMENT: never test specifically for versions, ever. expect(GAME_VERSION).toBe is disallowed.
 import { describe, expect, test } from 'vitest'
-import { GRASS_PACK, SILO_H, SILO_SEED_CAP, SILO_W, SUGAR_BAG } from '../defs/items.ts'
+import {
+  BULK_UP_CRAFTED_STEP,
+  BULK_UP_STEP,
+  COMPOST_LITERS,
+  COMPOST_SECONDS,
+  CONTAINERS,
+  FERT_BAG_LITERS,
+  GRASS_PACK,
+  SHOVELS,
+  SILO_H,
+  SILO_SEED_CAP,
+  SILO_W,
+  SPEECH_S,
+  STACK_MAX,
+  STACK_MAX_CRAFTED,
+  SUGAR_BAG,
+  WEED_SPRAY_BAG,
+} from '../defs/items.ts'
 import { SKUS } from '../defs/research.ts'
+import { SEED_BANK_QUALITY, SKILL_IDS, SKILLS } from '../defs/skills.ts'
 import { SHELF_SKUS } from '../defs/shelf.ts'
 import { ADDITIVE_BAG, SiloSeed, SiloSpray } from './building.ts'
-import { packSku, type AnnualId, type SkuId } from './ids.ts'
-import { skuItem, type Item } from './item.ts'
+import { packSku, type AnnualId, type PlantCrop, type SkuId } from './ids.ts'
+import { makeShovel, skuItem, type Hand, type Item } from './item.ts'
 import { Act } from './log.ts'
+import { Plant } from './plant.ts'
 import { HARDNESS } from '../defs/rules.ts'
-import { Soil, SOIL_WATER_MID } from './soil.ts'
+import { PLANT_FERT_PER_SEC, Soil, SOIL_WATER_MID, WEED_FERT_PER_SEC } from './soil.ts'
 
 const WEED_CHANCE = HARDNESS.normal.weedChance
 import { DT_MAX, World } from './world.ts'
@@ -17,6 +36,10 @@ const AT = { col: 10, row: 12 }
 
 function bed(water = SOIL_WATER_MID, fertilizer = 1): Soil {
   return new Soil(water, fertilizer, WEED_CHANCE)
+}
+
+function handOf(w: World): Hand {
+  return w.seats[0].hand
 }
 
 function siloCount(w: World, crop: AnnualId, named: boolean): number {
@@ -70,6 +93,33 @@ describe('inventory.silo-buy', () => {
     const st = grass.silo.seeds.find(s => s.crop === 'grass' && !s.named)
     expect(st).toEqual({ crop: 'grass', named: false, quality: 0, count: GRASS_PACK })
   })
+
+  test("A bought pack is Plain at `seedBankQuality(skillTier('seed-bank'))` — quality 0 without that skill, `SEED_BANK_QUALITY` with it. Single buy and the five-pack buy both. No rarity roll. Not `clock.t`. Not money.", () => {
+    const w = new World(1)
+    w.clock.t = 80
+    w.money = 80
+    w.done.add('unlock-multi-crop')
+    expect(w.buy('pack-wheat')).toBeUndefined()
+    expect(w.silo.seeds.find(st => st.crop === 'wheat' && !st.named)).toEqual({
+      crop: 'wheat',
+      named: false,
+      quality: 0,
+      count: 5,
+    })
+
+    const b = new World(1)
+    b.money = 400
+    b.done.add('unlock-multi-crop')
+    b.family.owned.set('seed-bank', 1)
+    expect(b.buy('pack-wheat')).toBeUndefined()
+    expect(b.silo.seeds.find(st => st.crop === 'wheat' && !st.named)?.quality).toBe(SEED_BANK_QUALITY)
+
+    const c = new World(1)
+    c.money = 400
+    c.family.owned.set('seed-bank', 1)
+    c.buyPacks('pack-carrot')
+    expect(c.silo.seeds.find(st => st.crop === 'carrot' && !st.named)?.quality).toBeGreaterThan(0)
+  })
 })
 
 describe('inventory.restock', () => {
@@ -80,13 +130,6 @@ describe('inventory.restock', () => {
     w.setCell(SILO, made)
     return made
   }
-
-  test('Only a field silo has the flag; the house Seed silo and Additive store do not.', () => {
-    const w = new World(1)
-    expect('restock' in w.silo).toBe(false)
-    expect('restock' in w.additives).toBe(false)
-    expect(seedSilo(w).restock).toBe(false)
-  })
 
   test('On, a take buys whole packs back to the level held, stops when money runs out, and leaves a named Variety alone.', () => {
     const w = new World(1)
@@ -301,5 +344,162 @@ describe('inventory.grass-silo', () => {
     })
     field.buyPacksInto(at, 'pack-grass')
     expect(silo.seeds.find(st => st.crop === 'grass')?.count).toBe(GRASS_PACK * 6)
+  })
+})
+
+describe('inventory.containers', () => {
+  test('inventory.containers', () => {
+    expect(CONTAINERS.bucket.capacityLiters).toBe(5)
+    expect(CONTAINERS['large-bucket'].capacityLiters).toBe(10)
+    expect(FERT_BAG_LITERS).toBe(7)
+    expect(SKUS['buy-fertilizer'].price).toBe(18)
+    expect(COMPOST_LITERS).toBe(5)
+    expect(SHOVELS.shovel.uses).toBe(60)
+    expect(SHOVELS['better-shovel'].uses).toBe(120)
+    expect(WEED_SPRAY_BAG).toBe(30)
+    expect(SKUS['buy-weed-spray'].price).toBe(16)
+    expect(COMPOST_SECONDS).toBe(90)
+    expect(PLANT_FERT_PER_SEC).toBe(0.000875)
+    expect(WEED_FERT_PER_SEC).toBeCloseTo((1 / 240) * 0.6 * 0.9, 12)
+  })
+})
+
+describe('inventory.stacks', () => {
+  function ripeAt(w: World, at: { col: number; row: number }, crop: PlantCrop, named = false): void {
+    w.setCell(at, { kind: 'ripe', soil: bed(), plant: new Plant(crop, named, 0) })
+  }
+
+  function pickAt(w: World, at: { col: number; row: number }): void {
+    w.seats[0].actor.x = at.col + 0.5
+    w.seats[0].actor.y = at.row + 0.5
+    w.enqueue({ act: 'harvest', at })
+    while (w.seats[0].queue.length > 0) w.tick(DT_MAX)
+  }
+
+  test('Hand merges same-kind only. Fruit picks onto the held stack up to `STACK_MAX`.', () => {
+    const w = new World(1)
+    w.seats[0].hand = { kind: 'empty' }
+    for (let i = 0; i < STACK_MAX; i++) {
+      const at = { col: 10 + i, row: 12 }
+      ripeAt(w, at, 'carrot', false)
+      pickAt(w, at)
+    }
+    const hand = handOf(w)
+    expect(hand.kind === 'hold' && hand.item.kind === 'fruit' && hand.item.count).toBe(STACK_MAX)
+  })
+
+  test('A full hand refuses the merge, keeps the crop on the plant, and says so.', () => {
+    const w = new World(1)
+    const at = { col: 10, row: 12 }
+    ripeAt(w, at, 'carrot', false)
+    w.seats[0].hand = {
+      kind: 'hold',
+      item: { kind: 'fruit', crop: 'carrot', named: false, quality: 0, count: STACK_MAX, unitSale: 4, freshness: 1, cut: false },
+    }
+    expect(w.prompt(at)).toEqual({ kind: 'blocked', text: 'My hand is full!' })
+    pickAt(w, at)
+    expect(w.cell(at).kind).toBe('ripe')
+    const hand = w.seats[0].hand
+    expect(hand.kind === 'hold' && hand.item.kind === 'fruit' && hand.item.count).toBe(STACK_MAX)
+  })
+
+  test('Clicking a ripe plot with a full hand speaks `HAND_FULL`, not the wrong-tool line.', () => {
+    const w = new World(1)
+    const at = { col: 10, row: 12 }
+    ripeAt(w, at, 'carrot', false)
+    w.seats[0].hand = {
+      kind: 'hold',
+      item: { kind: 'fruit', crop: 'carrot', named: false, quality: 0, count: STACK_MAX, unitSale: 4, freshness: 1, cut: false },
+    }
+    w.click(at)
+    expect(w.speech).toEqual({ kind: 'say', text: 'My hand is full!', left: SPEECH_S })
+    expect(w.seats[0].queue).toHaveLength(0)
+  })
+
+  test('Bottled and jarred goods cap at `STACK_MAX_CRAFTED`.', () => {
+    const w = new World(1)
+    expect(w.stackMax({ kind: 'jam', crop: 'apricot', named: false, quality: 0, count: 1, unitSale: 1, infused: false })).toBe(STACK_MAX_CRAFTED)
+    expect(w.stackMax({ kind: 'cask', cask: 'wine', named: false, quality: 0, count: 1, unitSale: 1, infused: false })).toBe(STACK_MAX_CRAFTED)
+    expect(w.stackMax({ kind: 'spirit', spirit: 'vodka', named: false, quality: 0, count: 1, unitSale: 1, infused: false })).toBe(STACK_MAX_CRAFTED)
+    expect(w.stackMax({ kind: 'fruit', crop: 'carrot', named: false, quality: 0, count: 1, unitSale: 1, freshness: 1, cut: false })).toBe(STACK_MAX)
+    expect(w.stackMax({ kind: 'weed', count: 1 })).toBe(STACK_MAX)
+  })
+
+  test('`bulk-up` adds `BULK_UP_STEP` per rank, `BULK_UP_CRAFTED_STEP` for bottled and jarred goods. Player skill, three ranks, no gate.', () => {
+    const w = new World(1)
+    expect(SKILLS['bulk-up'].maxTier).toBe(3)
+    expect(SKILLS['bulk-up'].gate).toEqual({ kind: 'none' })
+    expect(SKILL_IDS.includes('bulk-up')).toBe(true)
+    w.family.owned.set('bulk-up', 2)
+    expect(w.stackMax({ kind: 'weed', count: 1 })).toBe(STACK_MAX + 2 * BULK_UP_STEP)
+    expect(w.stackMax({ kind: 'jam', crop: 'apricot', named: false, quality: 0, count: 1, unitSale: 1, infused: false })).toBe(STACK_MAX_CRAFTED + 2 * BULK_UP_CRAFTED_STEP)
+  })
+
+  test('Pick up merges what fits and leaves the remainder on the ground.', () => {
+    const w = new World(1)
+    const at = { col: 10, row: 12 }
+    w.setCell(at, { kind: 'empty', soil: bed() })
+    w.drops.push({
+      at,
+      item: { kind: 'fruit', crop: 'carrot', named: false, quality: 0, count: 8, unitSale: 4, freshness: 1, cut: false },
+    })
+    w.seats[0].hand = {
+      kind: 'hold',
+      item: { kind: 'fruit', crop: 'carrot', named: false, quality: 0, count: 5, unitSale: 4, freshness: 1, cut: false },
+    }
+    w.seats[0].actor.x = at.col + 0.5
+    w.seats[0].actor.y = at.row + 0.5
+    w.enqueue({ act: 'pickup', at })
+    while (w.seats[0].queue.length > 0) w.tick(DT_MAX)
+    const hand = w.seats[0].hand
+    expect(hand.kind === 'hold' && hand.item.kind === 'fruit' && hand.item.count).toBe(STACK_MAX)
+    const left = w.drops.filter(d => d.at.col === at.col && d.at.row === at.row)
+    expect(left).toHaveLength(1)
+    expect(left[0].item.kind === 'fruit' && left[0].item.count).toBe(13 - STACK_MAX)
+  })
+
+  test('Pick up of an item that does not stack still swaps hand and ground.', () => {
+    const w = new World(1)
+    const at = { col: 10, row: 12 }
+    w.setCell(at, { kind: 'empty', soil: bed() })
+    w.drops.push({ at, item: { kind: 'tree-seed', tree: 'apple', named: false, quality: 0 } })
+    w.seats[0].hand = { kind: 'hold', item: makeShovel('shovel') }
+    w.seats[0].actor.x = at.col + 0.5
+    w.seats[0].actor.y = at.row + 0.5
+    w.enqueue({ act: 'pickup', at })
+    while (w.seats[0].queue.length > 0) w.tick(DT_MAX)
+    const hand = w.seats[0].hand
+    expect(hand.kind === 'hold' && hand.item.kind).toBe('tree-seed')
+    const left = w.drops.filter(d => d.at.col === at.col && d.at.row === at.row)
+    expect(left).toHaveLength(1)
+    expect(left[0].item.kind).toBe('shovel')
+  })
+})
+
+describe('variety.stack', () => {
+  test('Different variety never merges. Same variety at different quality merges and averages quality, weighted by count — by liters for sugar.', () => {
+    const w = new World(1)
+    w.seats[0].inventory[0] = { kind: 'hold', item: { kind: 'seeds', crop: 'potato', named: false, quality: 0, count: 2 } }
+    w.seats[0].inventory[1] = { kind: 'hold', item: { kind: 'seeds', crop: 'potato', named: true, quality: 0, count: 3 } }
+    w.compactInventory()
+    expect(w.seats[0].inventory.filter(s => s.kind === 'hold' && s.item.kind === 'seeds')).toHaveLength(2)
+    w.seats[0].inventory[0] = { kind: 'hold', item: { kind: 'seeds', crop: 'potato', named: true, quality: 0, count: 2 } }
+    w.seats[0].inventory[1] = { kind: 'hold', item: { kind: 'seeds', crop: 'potato', named: true, quality: 1, count: 2 } }
+    w.compactInventory()
+    const merged = w.seats[0].inventory[0]
+    expect(merged.kind === 'hold' && merged.item.kind === 'seeds' && merged.item.count).toBe(4)
+    expect(merged.kind === 'hold' && merged.item.kind === 'seeds' && merged.item.quality).toBe(0.5)
+    w.seats[0].inventory[0] = {
+      kind: 'hold',
+      item: { kind: 'sugar', liters: 1, capacityLiters: 2, unitSale: 5, quality: 0 },
+    }
+    w.seats[0].inventory[1] = {
+      kind: 'hold',
+      item: { kind: 'sugar', liters: 1, capacityLiters: 2, unitSale: 5, quality: 1 },
+    }
+    w.compactInventory()
+    const sugar = w.seats[0].inventory[0]
+    expect(sugar.kind === 'hold' && sugar.item.kind === 'sugar' && sugar.item.liters).toBe(2)
+    expect(sugar.kind === 'hold' && sugar.item.kind === 'sugar' && sugar.item.quality).toBe(0.5)
   })
 })

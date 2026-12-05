@@ -3,7 +3,8 @@
 Usage: python scripts/art/gen.py <out_dir> src/assets
 Writes <out_dir>/<name>.svg for every design and <out_dir>/preview.html; copy the files you keep
 into their src/assets folder. Designs live in designs.py: FILES = {name: {'groups': [(id, canvas)]}},
-id None for a file without groups. Canvas.blob draws a part with its ink outline.
+id None for a file without groups; 'size' is the canvas in pixels (default 24 x 24) and 'px' the pixels
+per viewBox unit (default 1; 2 draws in half units). Canvas.blob draws a part with its ink outline.
 Contact sheet PNG: python scripts/art/sheet.py <out.png> src/assets <file.svg>... (needs Pillow).
 """
 import os
@@ -24,6 +25,21 @@ PAL = {
     's': '#b7ae99',  # slab
     'R': '#8b3a2a',  # roof
     'w': '#3d7ea6',  # water
+    'T': '#b0553b',  # roof-lit
+    'Q': '#6f2d21',  # roof-shade
+    'q': '#4a1f18',  # roof-gap
+    'H': '#e0d8c4',  # wall-lit
+    'm': '#9c937e',  # mortar
+    'W': '#a8703f',  # wood-lit
+    'o': '#4f321a',  # wood-dark
+    'B': '#2b5d7e',  # glass-dark
+    'S': '#a79681',  # stone-lit
+    'n': '#897861',  # stone
+    'N': '#685b4b',  # stone-mid
+    'x': '#463e34',  # stone-dark
+    'e': '#8a9198',  # steel
+    'i': '#4c4844',  # iron
+    'O': '#2c322c',  # oil
 }
 
 
@@ -115,41 +131,53 @@ def layered(cv):
 
         while left:
             x0, y0 = min(left, key=lambda p: (p[1], p[0]))
+            # for one width the tallest rect covers the most cells, so only it is scored
             best = None
-            wmax = 0
-            while x0 + wmax < cv.w and ok(x0 + wmax, y0):
-                wmax += 1
-            for w in range(1, wmax + 1):
-                h = 0
-                while y0 + h < cv.h and all(ok(x0 + i, y0 + h) for i in range(w)):
-                    h += 1
-                for hh in range(1, h + 1):
-                    cells = {(x0 + i, y0 + j) for i in range(w) for j in range(hh)}
-                    score = (len(cells & left), w * hh)
-                    if best is None or score > best[0]:
-                        best = (score, (x0, y0, w, hh), cells)
-            out.append((*best[1], c))
-            left -= best[2]
+            cols = []  # per column: cells of `left` above each row, counted from y0
+            h = cv.h - y0
+            got = 0
+            x = x0
+            while x < cv.w and ok(x, y0):
+                run = 0
+                cum = [0]
+                while y0 + run < cv.h and ok(x, y0 + run):
+                    cum.append(cum[-1] + ((x, y0 + run) in left))
+                    run += 1
+                cols.append(cum)
+                if run < h:
+                    h = run
+                    got = sum(col[h] for col in cols)
+                else:
+                    got += cum[h]
+                score = (got, len(cols) * h)
+                if best is None or score > best[0]:
+                    best = (score, len(cols), h)
+                x += 1
+            _, w, h = best
+            out.append((x0, y0, w, h, c))
+            left -= {(x0 + i, y0 + j) for i in range(w) for j in range(h)}
     return out
 
 
-def rect_lines(cv, indent):
+def rect_lines(cv, indent, px):
+    u = lambda v: f'{v / px:g}'
     return [
-        f'{indent}<rect fill="{PAL[c]}" x="{x}" y="{y}" width="{w}" height="{h}"/>'
+        f'{indent}<rect fill="{PAL[c]}" x="{u(x)}" y="{u(y)}" width="{u(w)}" height="{u(h)}"/>'
         for x, y, w, h, c in layered(cv)
     ]
 
 
 def svg_text(entry):
     w, h = entry.get('size', (24, 24))
-    lines = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" fill="none" shape-rendering="crispEdges">']
+    px = entry.get('px', 1)
+    lines = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w // px} {h // px}" fill="none" shape-rendering="crispEdges">']
     groups = entry['groups']
     if len(groups) == 1 and groups[0][0] is None:
-        lines += rect_lines(groups[0][1], '  ')
+        lines += rect_lines(groups[0][1], '  ', px)
     else:
         for gid, cv in groups:
             lines.append(f'  <g id="{gid}">')
-            lines += rect_lines(cv, '    ')
+            lines += rect_lines(cv, '    ', px)
             lines.append('  </g>')
     lines.append('</svg>')
     return '\n'.join(lines) + '\n'

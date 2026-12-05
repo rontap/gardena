@@ -302,6 +302,7 @@ import companyIntercrop from '../../assets/market/company-intercrop.svg?raw'
 import uiRecapNight from '../../assets/ui/ui-recap-night.svg?raw'
 import uiCoin from '../../assets/ui/ui-coin.svg?raw'
 import uiCoinSilver from '../../assets/ui/ui-coin-silver.svg?raw'
+import uiToken from '../../assets/ui/ui-token.svg?raw'
 import uiMeter from '../../assets/ui/ui-meter.svg?raw'
 import uiPhaseSunrise from '../../assets/ui/ui-phase-sunrise.svg?raw'
 import uiPhaseDay from '../../assets/ui/ui-phase-day.svg?raw'
@@ -470,7 +471,7 @@ export function itemInner(item: Face): string {
   if (item.kind === 'silo-seed') return svgInner(itemSiloSeed)
   if (item.kind === 'silo-spray') return svgInner(itemSiloSpray)
   if (item.kind === 'silo-produce') return svgInner(itemSiloProduce)
-  if (item.kind === 'warehouse') return WAREHOUSE
+  if (item.kind === 'warehouse') return `<g transform="scale(0.5)">${WAREHOUSE}</g>`
   if (item.kind === 'lever') return stageOnly(itemLever, 'off')
   if (item.kind === 'button') return stageOnly(itemButton, 'off')
   if (item.kind === 'lamp') return stageOnly(itemLamp, 'off')
@@ -686,7 +687,6 @@ export function researchInner(id: ResearchId): string {
     case 'unlock-adv-irrigation':
       return svgInner(uiResearchAdv)
     case 'unlock-expand':
-    case 'expand-land':
     case 'eminent-domain':
       return svgInner(uiResearchExpand)
     case 'unlock-landscaping':
@@ -707,8 +707,6 @@ export function researchInner(id: ResearchId): string {
       return svgInner(itemFurnace)
     case 'unlock-infusion':
       return svgInner(uiResearchInfusion)
-    case 'unlock-necronomicon':
-      return svgInner(itemNecronomicon)
     case 'unlock-weather-station':
       return svgInner(itemWeatherStation)
   }
@@ -940,6 +938,7 @@ export const UI_BTN_HOVER = groupInner(uiBtn, 'hover')
 export const UI_BTN_DISABLED = groupInner(uiBtn, 'disabled')
 export const UI_COIN = svgInner(uiCoin)
 export const UI_COIN_SILVER = svgInner(uiCoinSilver)
+export const UI_TOKEN = svgInner(uiToken)
 export const UI_METER = uiMeter
 export const UI_BTN_BUILD = uiBtnBuild
 export const UI_BTN_CHEAT = uiBtnCheat
@@ -1242,6 +1241,7 @@ const GRASS_STAGES = ['sprout', 'grow'] as const
   ACTOR,
   UI_COIN,
   UI_COIN_SILVER,
+  UI_TOKEN,
   ...Object.values(UI_PHASE),
   ...Object.values(UI_WEATHER),
   ...[

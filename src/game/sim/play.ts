@@ -19,7 +19,7 @@ import type {
 import { cropName, heldText, skuLabel } from './item.ts'
 import { Act, type XY } from './log.ts'
 import type { ContractId } from './feature-contracts/market.h.ts'
-import { demandGood, filledOf, needOf, rollBoard, tuningOf } from './feature-contracts/market.ts'
+import { demandGood, filledOf, needOf, todayOffers } from './feature-contracts/market.ts'
 import type { Edge, Sprinkler, Vertex } from './pipe.ts'
 import { isTilled, type Cell, type Tilled } from './plot.ts'
 import { fertBand, waterBand } from './soil.ts'
@@ -41,6 +41,7 @@ export type TurnAction =
   | { task: 'market'; op: 'sellAll' }
   | { task: 'contract'; op: 'accept' | 'cancel'; id: ContractId }
   | { task: 'contract'; op: 'reorder'; id: ContractId; dir: 1 | -1 }
+  | { task: 'contract'; op: 'swap' }
   | { task: 'skill'; id: SkillId }
   | { task: 'expand'; chunk: ChunkId }
   | { task: 'swap'; i: number }
@@ -134,7 +135,7 @@ function taskText(a: TurnAction): string {
   if (a.task === 'build') return `build ${a.sku}`
   if (a.task === 'buy') return `buy ${a.sku}`
   if (a.task === 'research') return `research ${a.id}`
-  if (a.task === 'contract') return `contract ${a.op} #${a.id}`
+  if (a.task === 'contract') return a.op === 'swap' ? 'contract swap' : `contract ${a.op} #${a.id}`
   if (a.task === 'vehicle') return `vehicle ${a.op}`
   if (a.task === 'delete') return `delete ${a.what}`
   if (a.task === 'take') return `take ${a.from}`
@@ -243,16 +244,14 @@ function contractRows(world: World): ContractRow[] {
 }
 
 function boardRows(world: World): BoardRow[] {
-  return rollBoard(world.rng, world.clock.day, world.contractSlots(), world.contracts.repDay, world.contracts.ceoDay, world.hard.penaltyRate, tuningOf(world.flags, world.contracts.expertDay))
-    .filter(o => !world.contracts.takenToday.includes(o.id))
-    .map(o => ({
-      id: o.id,
-      company: o.company,
-      good: o.lines.map(l => demandGood(l)).join(' + '),
-      need: o.lines.reduce((n, l) => n + l.amount, 0),
-      days: o.days,
-      reward: o.reward,
-    }))
+  return todayOffers(world).map(o => ({
+    id: o.id,
+    company: o.company,
+    good: o.lines.map(l => demandGood(l)).join(' + '),
+    need: o.lines.reduce((n, l) => n + l.amount, 0),
+    days: o.days,
+    reward: o.reward,
+  }))
 }
 
 function snapshot(world: World): Snapshot {
@@ -460,6 +459,12 @@ function act(world: World, a: TurnAction): string {
       return ''
     }
     case 'contract': {
+      if (a.op === 'swap') {
+        if (!world.hasSkill('export-contracts')) return 'Needs the export-contracts skill'
+        if (world.contracts.swappedToday) return 'Already swapped today'
+        world.swapContracts()
+        return ''
+      }
       if (a.op === 'reorder') {
         world.reorderContract(a.id, a.dir)
         return ''
@@ -636,6 +641,7 @@ play.turn([...TurnAction]) runs the list, then plays out queued work until idle.
   { task:'research', id }
   { task:'market', op:'sellAll' }
   { task:'contract', op, id, dir? }            accept cancel reorder
+  { task:'contract', op:'swap' }               needs export-contracts, once a day
   { task:'skill', id }
   { task:'expand', chunk }
   { task:'swap', i } | { task:'swapChest', at, i }

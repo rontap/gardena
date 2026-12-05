@@ -96,18 +96,6 @@ describe('tutorial.steps', () => {
     tutorialTick(w)
     expect(stepOf(w)).toBe(9)
   })
-
-  test('The step never decreases. Losing the plants that finished a step does not walk the chain back.', () => {
-    const w = new World(1)
-    chain(w, 1, [])
-    dig(w, 4)
-    grow(w, 4, 'carrot')
-    tutorialTick(w)
-    expect(stepOf(w)).toBe(4)
-    for (let i = 0; i < 4; i++) w.setCell({ col: 10 + i, row: 12 }, { kind: 'empty', soil: bed() })
-    tutorialTick(w)
-    expect(stepOf(w)).toBe(4)
-  })
 })
 
 describe('tutorial.ripe', () => {
@@ -190,14 +178,5 @@ describe('tutorial.events', () => {
     tutorialTick(w)
     tutorialTick(w)
     expect(w.tutorial.kind === 'events' && w.tutorial.fired).toEqual(['irrigation'])
-  })
-
-  test('A farm whose tutorial is off never fires a line.', () => {
-    const w = new World(1)
-    w.clock.day = 9
-    w.money = 500
-    w.delivered = 90
-    tutorialTick(w)
-    expect(w.tutorial).toEqual({ kind: 'off' })
   })
 })

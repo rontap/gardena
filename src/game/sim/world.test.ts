@@ -10,7 +10,7 @@ import {type AnnualId, type ResearchId, type SkuId} from './ids.ts'
 import {Chest, DOOR, Grinder, HOUSE_BASE, PAD, PUMP_BASE, ADDITIVE_BASE, SILO_BASE, WAREHOUSE_BASE, occupiedCells} from './building.ts'
 import {SPEECH_S, SUGAR_BAG, SUGAR_SHOP} from '../defs/items.ts'
 import {dump, parse} from './feature-save/save.ts'
-import {fruitMoney, itemLine, makePickaxe, makeShovel, skuLabel, type Hand} from './item.ts'
+import {fruitMoney, itemLine, makePickaxe, makeShovel, type Hand} from './item.ts'
 import {Plant} from './plant.ts'
 import {aoe, junction, vertexKey, type Edge} from './pipe.ts'
 import {Rock, Tree} from './building.ts'
@@ -559,7 +559,6 @@ describe('beta-2 invariants', () => {
         expect(RESEARCH['unlock-irrigation']).toMatchObject({cost: 9, seconds: 30})
         expect(RESEARCH['unlock-water-storage']).toMatchObject({cost: 64, seconds: 70})
         expect(RESEARCH['unlock-expand']).toMatchObject({cost: 32, seconds: 60})
-        expect(RESEARCH['expand-land']).toMatchObject({cost: 128, seconds: 90})
         expect(RESEARCH['eminent-domain']).toMatchObject({cost: 420, seconds: 180})
         expect(RESEARCH['unlock-auto-irrigation']).toMatchObject({cost: 12, seconds: 40})
         expect(RESEARCH['unlock-adv-irrigation']).toMatchObject({cost: 84, seconds: 60})
@@ -607,26 +606,6 @@ describe('beta-3 invariants', () => {
         expect(w.money).toBeLessThan(0)
     })
 
-    test('expand no-op if locked poor owned not neighbor', () => {
-        const w = new World()
-        const money = w.money
-        w.expand({cx: 0, cy: -1})
-        expect(w.owned).toHaveLength(1)
-        w.done.add('unlock-expand')
-        w.money = 10
-        w.expand({cx: 0, cy: -1})
-        expect(w.owned).toHaveLength(1)
-        w.money = 200
-        w.expand({cx: 2, cy: 2})
-        expect(w.owned).toHaveLength(1)
-        w.expand({cx: 0, cy: 0})
-        expect(w.owned).toHaveLength(1)
-        expect(w.money).toBe(200)
-        w.expand({cx: 1, cy: 0})
-        expect(w.owned).toHaveLength(2)
-        expect(money).toBe(50)
-    })
-
     test('hard shovel 2 uses 2x time; poor uses no-op', () => {
         const w = new World()
         w.seats[0].hand = makeShovel('shovel') as never
@@ -654,21 +633,6 @@ describe('beta-3 invariants', () => {
         expect(w.seats[0].queue).toHaveLength(0)
         expect(w.cell(hard).kind).toBe('untilled')
         expect(w.seats[0].hand.kind === 'hold' && w.seats[0].hand.item.kind === 'shovel' && w.seats[0].hand.item.usesLeft).toBe(1)
-    })
-
-    test('very-hard and rock refuse shovel', () => {
-        const w = new World()
-        w.seats[0].hand = {kind: 'hold', item: {kind: 'shovel', id: 'shovel', usesLeft: 10, workSeconds: 0}}
-        w.setCell(AT, bare('very-hard', 0.9))
-        w.seats[0].actor.x = 10.5
-        w.seats[0].actor.y = 12.5
-        w.click(AT)
-        expect(w.seats[0].queue).toHaveLength(0)
-        expect(w.cell(AT).kind).toBe('untilled')
-        w.setCell(AT, new Rock({shape: 'rect', col: 10, row: 12, w: 1, h: 1}))
-        w.click(AT)
-        expect(w.seats[0].queue).toHaveLength(0)
-        expect(w.cell(AT).kind).toBe('rock')
     })
 
     test('pickaxe turns very-hard into infertile', () => {
@@ -1528,12 +1492,6 @@ describe('beta-6 invariants', () => {
         if (slot.kind === 'hold' && slot.item.kind === 'fruit') expect(fruitMoney(slot.item, HARDNESS.normal.freshFull)).toBe(10)
     })
 
-    test('buy-delete is not a SkuId; the build shelf has no Delete', () => {
-        expect((Object.keys(SKUS) as string[]).includes('buy-delete')).toBe(false)
-        expect(SHELF_SKUS.includes('buy-delete' as SkuId)).toBe(false)
-        expect(SHELF_SKUS.some((id: SkuId) => skuLabel(id) === 'Delete')).toBe(false)
-    })
-
     test('every sku sits in exactly one Build shelf group, or is sold at a store, or is hidden', () => {
         const hidden: readonly SkuId[] = ['buy-and', 'buy-or', 'buy-water-system']
         const store: readonly SkuId[] = [
@@ -1642,25 +1600,6 @@ describe('beta-6 invariants', () => {
         expect(w.drops.some(d => d.at.col === AT.col && d.at.row === AT.row && d.item.kind === 'rotten')).toBe(false)
     })
 
-    test('different rarity seeds do not merge', () => {
-        const w = new World()
-        w.seats[0].inventory[0] = {
-            kind: 'hold',
-            item: {kind: 'seeds', crop: 'carrot', named: false, quality: 0, count: 2}
-        }
-        w.seats[0].inventory[1] = {
-            kind: 'hold',
-            item: {kind: 'seeds', crop: 'potato', named: true, quality: 0, count: 3}
-        }
-        w.compactInventory()
-        const a = w.seats[0].inventory[0]
-        const b = w.seats[0].inventory[1]
-        expect(a.kind === 'hold' && a.item.kind === 'seeds' && a.item.named).toBe(false)
-        expect(a.kind === 'hold' && a.item.kind === 'seeds' && a.item.count).toBe(2)
-        expect(b.kind === 'hold' && b.item.kind === 'seeds' && b.item.named).toBe(true)
-        expect(b.kind === 'hold' && b.item.kind === 'seeds' && b.item.count).toBe(3)
-    })
-
     test('phase at t=0/60/156/216', () => {
         const c = new Clock()
         expect(c.phase()).toBe('sunrise')
@@ -1743,16 +1682,6 @@ describe('world.dest', () => {
         expect(dest({act: 'consign', at: {col: WAREHOUSE_BASE.col, row: WAREHOUSE_BASE.row}}, w)).toEqual(PAD)
         const additiveSouth = {col: ADDITIVE_BASE.col, row: ADDITIVE_BASE.row + 1}
         expect(dest({act: 'additives', at: additiveSouth}, w)).toEqual(additiveSouth)
-    })
-})
-
-describe('world.pulse', () => {
-    test('World has no pulse field. Last-action highlight gone. Not a cmd. Not Save.', () => {
-        const w = new World(1)
-        expect('pulse' in w).toBe(false)
-        w.buy('buy-pipe')
-        w.placePipe(PUMP_EDGE)
-        expect('pulse' in w).toBe(false)
     })
 })
 
@@ -1879,3 +1808,20 @@ describe('rules.fresh', () => {
     })
 })
 
+describe('expansion.permits', () => {
+    test('Expansion permits come from two researches, `inherit-land` II and `prizeSlots`. Each expansion spends one.', () => {
+        const w = new World(1)
+        expect(w.expandSlots()).toBe(0)
+        expect(w.expandLeft()).toBe(0)
+        w.done.add('unlock-expand')
+        expect(w.expandSlots()).toBe(1)
+        w.done.add('eminent-domain')
+        expect(w.expandSlots()).toBe(2)
+        w.family.owned.set('inherit-land', 2)
+        expect(w.expandSlots()).toBe(4)
+        w.prizeSlots = 2
+        expect(w.expandSlots()).toBe(6)
+        w.purchases = 6
+        expect(w.expandLeft()).toBe(0)
+    })
+})

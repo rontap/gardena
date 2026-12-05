@@ -11,6 +11,7 @@ import {
   UI_CORNER_TR,
   UI_HEADER,
   UI_RAIL,
+  UI_TOKEN,
 } from '../view/svgs.ts'
 
 function Glyph({ html }: { html: string }) {
@@ -26,6 +27,15 @@ export function Coin({ n }: { n: number }) {
     <span className="inline-flex items-center gap-0.5 tabular-nums">
       <Glyph html={UI_COIN} />
       <span>{Math.round(n)}</span>
+    </span>
+  )
+}
+
+export function Token({ n }: { n: number }) {
+  return (
+    <span className="inline-flex items-center gap-0.5 tabular-nums">
+      <Glyph html={UI_TOKEN} />
+      <span>{n}</span>
     </span>
   )
 }

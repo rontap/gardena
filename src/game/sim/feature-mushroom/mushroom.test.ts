@@ -13,7 +13,7 @@ import { makeShovel } from '../item.ts'
 import { bare, isFenceSite, isPavingSite, type Cell } from '../plot.ts'
 import { placeSolidOk, readPrompt } from '../prompt.ts'
 import { HARDNESS } from '../../defs/rules.ts'
-import { makeTreeSoil, Soil, TREE_FERT_MAX, TREE_WATER_MID } from '../soil.ts'
+import { makeTreeSoil, TREE_FERT_MAX, TREE_WATER_MID } from '../soil.ts'
 
 const WEED_CHANCE = HARDNESS.normal.weedChance
 import type { WeatherKind } from '../weather.ts'
@@ -121,17 +121,6 @@ describe('mushroom.chance', () => {
     grownTree(plain, AT)
     seamAfter(plain, ended, 'flood')
     expect(plain.mushrooms.size).toBe(0)
-  })
-})
-
-describe('mushroom.till', () => {
-  test('No mushroom comes up on a plot, a paved tile or under an item; a tree with no free tile gets nothing.', () => {
-    const w = new World(3)
-    const tree = grownTree(w, AT)
-    const area = treeArea(tree)
-    area.forEach(p => w.setCell(p, { kind: 'empty', soil: new Soil(0, 0, WEED_CHANCE) }))
-    for (let ended = 2; ended < 80; ended++) seamAfter(w, ended, 'flood')
-    expect(w.mushrooms.size).toBe(0)
   })
 })
 

@@ -47,6 +47,7 @@ Game state and game rules. No React or Pixi imports.
 - `feature-machines/` — machines, recipes, sorter.
 - `feature-vehicles/` — vehicles, trailers, routes, fuel.
 - `feature-contracts/` — contract board, and Market saturation.
+- `feature-tokens/` — token prices and buying with tokens.
 - `feature-burrow/`, `feature-mushroom/`, `feature-enclosure/`, `feature-necronomicon/`.
 - `feature-bees/` — a Beehive's square, its kinds of plants and the spacing between hives.
 - `feature-animals/` — animal buildings and their animals: `animals.ts` (needs, goals, walking, eating, laying, age, placing site, walk-up jobs, buying) and `names.ts` (names and hover lines). The animal itself is `animal.ts`; the building class `AnimalHouse` is in `building.ts`.
@@ -55,11 +56,11 @@ Game state and game rules. No React or Pixi imports.
 
 ## Tuning — `src/game/defs/`
 
-Numbers and tables: crops, varieties, trees, items, research and SKUs, catalog, shelves, skills, companies, weather, the loan, burrow chances and items, mushroom chances, Beehive and honey numbers (`bees.ts`), animal rows, feed values and egg numbers (`animals.ts`), Necronomicon pages, tutorial text, the game's rules and feature flags (`rules.ts`). Some constants are defined in the sim file that uses them, mainly `soil.ts`, `water.ts` and `feature-contracts/market.ts`; grep both.
+Numbers and tables: crops, varieties, trees, items, research and SKUs, catalog, shelves, skills, companies, weather, the loan, the burrow table and daily chances, mushroom chances, Beehive and honey numbers (`bees.ts`), animal rows, feed values and egg numbers (`animals.ts`), Necronomicon pages, tutorial text, the items sold for tokens and their prices (`tokens.ts`), the game's rules and feature flags (`rules.ts`). Some constants are defined in the sim file that uses them, mainly `soil.ts`, `water.ts` and `feature-contracts/market.ts`; grep both.
 
 ## Screen — `src/game/ui/`
 
-React. One file per panel, named after it: `market.tsx`, `research.tsx`, `family.tsx`, `store.tsx`, `build.tsx`, `feature-almanac/almanac.tsx`, `menu.tsx`, `new-game.tsx`, `settings.tsx`, `recap.tsx`, `necronomicon.tsx`, `station.tsx`, `feature-animals/house.tsx` (an animal building), `hangar.tsx`, `vehicle.tsx`, `multiplayer.tsx`, `cheat.tsx`, `feature-contracts/`, `feature-vehicles/`.
+React. One file per panel, named after it: `market.tsx`, `research.tsx`, `family.tsx`, `store.tsx`, `build.tsx` (with the Tokens tab cards in `tokens.tsx`), `feature-almanac/almanac.tsx`, `menu.tsx`, `new-game.tsx`, `settings.tsx`, `recap.tsx`, `necronomicon.tsx`, `station.tsx`, `feature-animals/house.tsx` (an animal building), `hangar.tsx`, `vehicle.tsx`, `multiplayer.tsx`, `cheat.tsx`, `feature-contracts/`, `feature-vehicles/`.
 
 Shared pieces: `hud.tsx` (rails), `notices.ts(x)` (Command Center), `status.tsx` (inspect rows), `callout-hover.tsx`, `objecthud.tsx` (small panels on map objects), `held.tsx` (item faces), `sku-card.tsx`, `frame.tsx` (buttons, bars, chrome, tab styles), `panel.ts` (which panel is open).
 
@@ -79,4 +80,4 @@ Picture effects stay here: `vfx.ts`, `layers/vfx.ts`. Sound is `sim/feature-soun
 - `public/` — the browser icons, linked from `index.html`: `favicon.svg`, and `apple-touch-icon.png` and `icon-512.png` rendered from it ([[art/svg]]).
 - Tests: unit tests sit next to the code as `*.test.ts`; e2e tests are `e2e/*.spec.ts`, one per feature.
 - `scripts/no-defensive.mjs` runs before dev, lint and build and rejects defensive code; test and e2e run it through lint.
-- `scripts/art/` — Python that draws SVGs from pixel grids ([[art/_index]]). `designs.py` holds the drawings in `FILES`; `gen.py` writes each one as an SVG plus a preview page to a folder given on the command line, and the SVGs are copied into `src/assets/` from there; `sheet.py` renders a PNG of every group at map scale and enlarged (needs Pillow).
+- `scripts/art/` — Python that draws SVGs from pixel grids ([[art/_index]]). `designs.py` holds the drawings in `FILES`, each with its canvas `size` and its pixels per viewBox unit `px`; `gen.py` writes each one as an SVG plus a preview page to a folder given on the command line, and the SVGs are copied into `src/assets/` from there; `sheet.py` renders a PNG of every group at map scale and enlarged (needs Pillow).

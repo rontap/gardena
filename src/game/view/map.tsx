@@ -3,6 +3,7 @@ import { m } from '../../paraglide/messages.js'
 import { HANGAR_H, HANGAR_W, MILL_H, MILL_W, SILO_H, SILO_W } from '../defs/items.ts'
 import { FADE, occupiedCells, skuBase, type Coord } from '../sim/building.ts'
 import { isFenceSite } from '../sim/plot.ts'
+import { pondLine, pondWaterOf } from '../sim/pond.ts'
 import { onCell } from '../sim/drop.ts'
 import { isFloorSku, itemLine, skuLabel } from '../sim/item.ts'
 import type { RouteId, SkuId } from '../sim/ids.ts'
@@ -248,7 +249,9 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
     (tipDrop.item.kind === 'shovel' || tipDrop.item.kind === 'pickaxe' || tipDrop.item.kind === 'container')
       ? itemLine(tipDrop.item, world.modifiers)
       : undefined
-  const shownTip = tip !== undefined ? tip : expandTip
+  const pond =
+    lens === 'water' && hoverCell !== undefined && world.inWorld(hoverCell) ? pondWaterOf(world, hoverCell) : undefined
+  const shownTip = tip !== undefined ? tip : pond !== undefined ? pondLine(world, pond) : expandTip
   const hoverFoot = strokeFoot(world, strokeCell, place)
   const hoverOutline = footOutline(hoverFoot)
   const coverOutline = footOutline(coverFoot(world, strokeCell, place))

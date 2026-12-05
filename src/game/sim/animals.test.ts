@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import { DAY_SECONDS } from './clock.ts'
 import { RULES_NORMAL } from '../defs/rules.ts'
+import { EGG_SALE } from '../defs/animals.ts'
+import { consignItem } from './store.ts'
+import { SAT_IMPACT_FRUIT, SAT_STEP_FRUIT, saleUnits } from './feature-contracts/market.ts'
 import { buyAnimal, penOf } from './feature-animals/animals.ts'
 import { dump, parse } from './feature-save/save.ts'
 import { bare } from './plot.ts'
@@ -47,5 +50,39 @@ describe('animals smoke', () => {
     if (!loaded.ok) return
     const again = loaded.world.cell(COOP)
     expect(again.kind === 'chicken-coop' && again.animals.length).toBe(coop.animals.length)
+  })
+
+  test('animals.ground-food: a hen at 45% food eats a seed from the ground and walks past the nearer fruit that would take her over 100%', () => {
+    const w = pen()
+    const coop = w.cell(COOP)
+    if (coop.kind !== 'chicken-coop') throw new Error('coop')
+    buyAnimal(w, coop)
+    coop.animals[0].food = 0.45
+    w.drops.push({ at: { col: 22, row: 19 }, item: { kind: 'fruit', crop: 'carrot', named: false, quality: 0, count: 1, unitSale: 3, freshness: 1, cut: false } })
+    w.drops.push({ at: { col: 25, row: 19 }, item: { kind: 'seeds', crop: 'carrot', named: false, quality: 0, count: 2 } })
+    for (let s = 0; s < 20 / DT_MAX; s++) w.tick(DT_MAX)
+    expect(w.drops.find(d => d.item.kind === 'seeds')?.item).toMatchObject({ count: 1 })
+    expect(w.drops.some(d => d.item.kind === 'fruit')).toBe(true)
+  })
+
+  test('market.egg: fresh eggs dropped off at the Market pay EGG_SALE with the price drop of a Plain fruit', () => {
+    const w = new World(1, undefined, RULES_NORMAL, ['DLC_BnB'])
+    const before = w.money
+    expect(consignItem(w, { kind: 'egg', count: 10, freshness: 1 })).toBe(true)
+    expect(w.money - before).toBeCloseTo(saleUnits(0, 10, SAT_STEP_FRUIT, SAT_IMPACT_FRUIT.plain, EGG_SALE, 0).paid, 9)
+  })
+
+  test('animals.life: each bought hen lives lifeDays plus or minus lifeSpread, and the save keeps it', () => {
+    const w = pen()
+    const coop = w.cell(COOP)
+    if (coop.kind !== 'chicken-coop') throw new Error('coop')
+    for (let i = 0; i < 10; i++) buyAnimal(w, coop)
+    const lives = coop.animals.map(a => a.life)
+    expect(lives.every(n => n >= 10 && n <= 14)).toBe(true)
+    expect(new Set(lives).size).toBeGreaterThan(1)
+    const loaded = parse(JSON.stringify(dump(w)))
+    if (!loaded.ok) throw new Error('load')
+    const again = loaded.world.cell(COOP)
+    expect(again.kind === 'chicken-coop' && again.animals.map(a => a.life)).toEqual(lives)
   })
 })

@@ -1,8 +1,10 @@
-import { ANIMALS, CALL_TILES, DRINK_SECONDS, FEED_VALUE, HOUSE_PIPE_RATE, OUT_GAP, type AnimalRow } from '../../defs/animals.ts'
+import { ANIMALS, CALL_TILES, DRINK_SECONDS, FEED_VALUE, HOUSE_PIPE_RATE, NAMED_FEED, OUT_GAP, type AnimalRow } from '../../defs/animals.ts'
+import { DAY_SECONDS } from '../clock.ts'
 import { HAPPY_MAX } from '../../defs/crops.ts'
 import { Animal, BEARINGS, type Anim, type Bearing, type Spot, type Step } from '../animal.ts'
 import { frontOfBase, type AnimalHouse, type Coord } from '../building.ts'
 import type { Enclosure } from '../feature-enclosure/enclosure.ts'
+import { onCell, type Drop } from '../drop.ts'
 import { dropSpot } from '../feature-machines/machines.emit.ts'
 import type { Item } from '../item.ts'
 import { takeCount } from '../feature-machines/machine.ts'
@@ -54,9 +56,12 @@ export const turnBearing = (b: Bearing, n: number): Bearing => BEARINGS[(((b + n
 export const unitOf = (b: Bearing): Spot => ({ x: Math.cos((b * Math.PI) / 4), y: Math.sin((b * Math.PI) / 4) })
 export const bearingOf = (v: Spot): Bearing => turnBearing(0, Math.round(Math.atan2(v.y, v.x) / (Math.PI / 4)))
 
+const namedFeed = (named: boolean): number => (named ? NAMED_FEED : 0)
+
 export function unitFeed(item: Item): number {
-  if (item.kind === 'fruit') return FEED_VALUE.fruit
-  if (item.kind === 'seeds' || item.kind === 'tree-seed') return FEED_VALUE.seeds
+  if (item.kind === 'fruit') return FEED_VALUE.fruit + namedFeed(item.named)
+  if (item.kind === 'seeds') return (item.crop === 'grass' ? FEED_VALUE.grassSeeds : FEED_VALUE.seeds) + namedFeed(item.named)
+  if (item.kind === 'tree-seed') return FEED_VALUE.seeds + namedFeed(item.named)
   if (item.kind === 'grass') return FEED_VALUE.grass
   return 0
 }
@@ -254,30 +259,44 @@ function entryOf(h: AnimalHouse, g: Ground): Spot {
   return side === undefined ? ramp : centre(side)
 }
 
-function edible(c: Cell): boolean {
-  return (c.kind === 'untilled' && c.cover.kind === 'grass') || c.kind === 'ripe' || c.kind === 'weed'
+function fits(value: number, room: number): boolean {
+  return value > 0 && value <= room
 }
 
-function eatTile(w: World, at: Coord): number {
-  const c = w.cell(at)
-  if (c.kind === 'untilled' && c.cover.kind === 'grass') {
-    w.setCell(at, { kind: 'untilled', ground: c.ground, hardness: c.hardness, cover: { kind: 'bare' } })
-    return FEED_VALUE.grass
-  }
-  if (c.kind === 'ripe') {
-    w.setCell(at, { kind: 'empty', soil: c.soil })
-    return FEED_VALUE.fruit
-  }
-  if (c.kind === 'weed') {
-    w.setCell(at, { kind: 'empty', soil: c.soil })
-    return FEED_VALUE.weed
-  }
+function groundFood(w: World, at: Coord, room: number): Drop | undefined {
+  return onCell(w.drops, at).find(d => fits(unitFeed(d.item), room))
+}
+
+function cellFeed(c: Cell): number {
+  if (c.kind === 'untilled' && c.cover.kind === 'grass') return FEED_VALUE.grass
+  if (c.kind === 'ripe') return FEED_VALUE.fruit + namedFeed(c.plant.named)
+  if (c.kind === 'weed') return FEED_VALUE.weed
   return 0
+}
+
+function edible(w: World, at: Coord, room: number): boolean {
+  return groundFood(w, at, room) !== undefined || fits(cellFeed(w.cell(at)), room)
+}
+
+function eatTile(w: World, at: Coord, room: number): number {
+  const d = groundFood(w, at, room)
+  if (d !== undefined) {
+    const got = unitFeed(d.item)
+    if (takeCount(d.item, 1)) w.drops.splice(w.drops.indexOf(d), 1)
+    return got
+  }
+  const c = w.cell(at)
+  const got = cellFeed(c)
+  if (!fits(got, room)) return 0
+  if (c.kind === 'untilled') w.setCell(at, { kind: 'untilled', ground: c.ground, hardness: c.hardness, cover: { kind: 'bare' } })
+  else if (c.kind === 'ripe' || c.kind === 'weed') w.setCell(at, { kind: 'empty', soil: c.soil })
+  return got
 }
 
 function foodTile(c: Ctx, pen: Enclosure): string | undefined {
   const taken = new Set(c.h.animals.flatMap(m => (m !== c.a && m.goal.kind === 'graze' ? [m.goal.tile] : [])))
-  const hits = pen.interior.filter(at => !taken.has(key(at.col, at.row)) && c.g.walk(at.col, at.row) && edible(c.w.cell(at)))
+  const room = 1 - c.a.food
+  const hits = pen.interior.filter(at => !taken.has(key(at.col, at.row)) && c.g.walk(at.col, at.row) && edible(c.w, at, room))
   if (hits.length === 0) return undefined
   const near = hits.reduce((x, y) => (dist(centre(y), c.a.at) < dist(centre(x), c.a.at) ? y : x))
   return key(near.col, near.row)
@@ -292,13 +311,13 @@ function caller(w: World, a: Animal): Spot | undefined {
 }
 
 function fromStores(h: AnimalHouse, a: Animal, row: AnimalRow): void {
-  if (a.water < row.seek && h.water > 0) {
-    const want = (1 - a.water) * row.drinkLiters
-    const got = Math.min(want, h.water)
+  if (a.water < row.seekWater && h.water > 0) {
+    const perLevel = row.dayLiters / (row.waterPerSec * DAY_SECONDS)
+    const got = Math.min((1 - a.water) * perLevel, h.water)
     h.water -= got
-    a.water += got / row.drinkLiters
+    a.water += got / perLevel
   }
-  if (a.food < row.seek && h.feed > 0) {
+  if (a.food < row.seekFood && h.feed > 0) {
     const got = Math.min(1 - a.food, h.feed)
     h.feed -= got
     a.food += got
@@ -318,12 +337,12 @@ function plan(c: Ctx, pen: Enclosure | undefined, twilight: boolean, called: Spo
     a.steps = goHome([{ kind: 'stay', left: FAR }])
     return
   }
-  if (a.water < row.seek && h.water > 0) {
+  if (a.water < row.seekWater && h.water > 0) {
     a.goal = { kind: 'drink' }
     a.steps = goHome([{ kind: 'stay', left: DRINK_SECONDS }, { kind: 'exit' }])
     return
   }
-  if (a.food < row.seek) {
+  if (a.food < row.seekFood) {
     const tile = foodTile(c, pen)
     if (tile !== undefined) {
       const to = inTile(c, tile)
@@ -433,8 +452,8 @@ function run(c: Ctx, dt: number): boolean {
       }
       if (s.anim !== 'eat' || a.goal.kind !== 'graze') return false
       const [col, row] = a.goal.tile.split(',').map(Number)
-      const got = eatTile(w, { col, row })
-      a.food = Math.min(1, a.food + got)
+      const got = eatTile(w, { col, row }, 1 - a.food)
+      a.food += got
       return got > 0
     }
     case 'enter': {
@@ -520,7 +539,7 @@ export function tickHouse(w: World, h: AnimalHouse, dt: number): boolean {
     }
     const called = waiting || twilight ? undefined : caller(w, a)
     if ((called !== undefined) !== (a.goal.kind === 'come') && (a.goal.kind === 'wander' || a.goal.kind === 'come' || a.goal.kind === 'lay')) a.steps = []
-    if (a.goal.kind === 'graze' && !edible(w.cell(tileFromKey(a.goal.tile)))) a.steps = []
+    if (a.goal.kind === 'graze' && !edible(w, tileFromKey(a.goal.tile), 1 - a.food)) a.steps = []
     if (a.steps.length === 0) plan(c, pen, twilight, called, true)
     dirty = run(c, dt) || dirty
   })
@@ -552,13 +571,12 @@ export function animalsSeam(w: World): void {
 }
 
 export function ageHouse(w: World, h: AnimalHouse): void {
-  const row = ANIMALS[h.animal]
   h.animals.forEach(a => {
     a.age += 1
   })
-  const old = h.animals.filter(a => a.age >= row.lifeDays)
+  const old = h.animals.filter(a => a.age >= a.life)
   old.forEach(a => dies(w, h, a))
-  h.animals = h.animals.filter(a => a.age < row.lifeDays)
+  h.animals = h.animals.filter(a => a.age < a.life)
 }
 
 export function buyAnimal(w: World, h: AnimalHouse): boolean {
@@ -566,9 +584,12 @@ export function buyAnimal(w: World, h: AnimalHouse): boolean {
   if (h.animals.length >= row.houseCap || w.money < row.price) return false
   const used = new Set(h.animals.map(a => a.name))
   const names = Array.from({ length: NAME_COUNT }, (_, n) => n).filter(n => !used.has(n))
-  const name = names[Math.floor(w.rng.stream('animals').at(h.base.col, h.base.row, w.clock.day, Math.floor(w.clock.t * 1000), h.animals.length, 7) * names.length)]
+  const roll = (salt: number): number =>
+    w.rng.stream('animals').at(h.base.col, h.base.row, w.clock.day, Math.floor(w.clock.t * 1000), h.animals.length, salt)
+  const name = names[Math.floor(roll(7) * names.length)]
+  const life = row.lifeDays - row.lifeSpread + Math.floor(roll(8) * (2 * row.lifeSpread + 1))
   w.money -= row.price
-  h.animals.push(new Animal(h.animal, name, doorOf(h)))
+  h.animals.push(new Animal(h.animal, name, life, doorOf(h)))
   return true
 }
 

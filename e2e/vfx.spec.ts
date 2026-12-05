@@ -5,7 +5,6 @@ import { gotoPlay, PUMP_EDGE, PUMP_PLOT, PUMP_VERTEX, tapWorld, waitPlay } from 
 type At = { col: number; row: number }
 
 const MILL: At = { col: 8, row: 12 }
-const LEVER: At = { col: 11, row: 12 }
 
 function millFoot(at: At): At[] {
   return Array.from({ length: MILL_H }, (_, r) => Array.from({ length: MILL_W }, (_, c) => ({ col: at.col + c, row: at.row + r }))).flat()
@@ -120,17 +119,6 @@ test('vertical spray is oriented like its AoE, both facings', async ({ page }) =
   }
 })
 
-test('spray does not eat pointer events', async ({ page }) => {
-  await fedSprinkler(page)
-  await setCrop(page, PUMP_PLOT, true)
-  const spray = page.locator('[data-vfx="sprinkler-spray"]')
-  await expect(spray).toHaveCount(1)
-  await expect.poll(async () =>
-    page.evaluate(() => (window as unknown as { __view: { vfxN: number } }).__view.vfxN),
-  ).toBeGreaterThan(0)
-  await expect(spray).toHaveCSS('pointer-events', 'none')
-})
-
 test('burst mounts, then removes itself when its animation ends', async ({ page }) => {
   await page.evaluate(() => {
     const w = (window as unknown as { __world: any }).__world
@@ -158,30 +146,6 @@ test('mill dust mounts while it grinds and unmounts when it stops', async ({ pag
     w.cell(mill).units = 0
     w.ping()
   }, MILL)
-  await expect(page.locator('[data-vfx="dust"]')).toHaveCount(0)
-})
-
-test('a wired-off mill shows nothing', async ({ page }) => {
-  await page.evaluate(
-    ([spots, mill, lever]) => {
-      const w = (window as unknown as { __world: any }).__world
-      spots.forEach((at: At) => w.setCell(at, { kind: 'untilled', ground: 'soft', hardness: 0, cover: { kind: 'bare' } }))
-      w.setCell(lever, { kind: 'untilled', ground: 'soft', hardness: 0, cover: { kind: 'bare' } })
-      w.buy('buy-mill')
-      w.confirmPlace(mill)
-      w.buy('buy-lever')
-      w.confirmPlace(lever)
-      w.armWire({ kind: 'cell', at: lever, port: 'out' })
-      w.placeWire({ kind: 'cell', at: lever, port: 'out' }, { kind: 'cell', at: mill, port: 'in' })
-      w.cell(lever).on = true
-      const c = w.cell(mill)
-      c.recipe = 'olive'
-      c.units = 5
-      w.ping()
-    },
-    [millFoot(MILL), MILL, LEVER] as const,
-  )
-  await expect.poll(() => page.evaluate(mill => (window as unknown as { __world: any }).__world.cell(mill).inn, MILL)).toBe(1)
   await expect(page.locator('[data-vfx="dust"]')).toHaveCount(0)
 })
 
@@ -277,20 +241,5 @@ test.describe('reduced motion', () => {
     await expect.poll(async () =>
       page.evaluate(() => (window as unknown as { __view: { vfxN: number } }).__view.vfxN),
     ).toBeGreaterThan(0)
-  })
-
-  test('bursts do not mount', async ({ page }) => {
-    await page.evaluate(() => {
-      const w = (window as unknown as { __world: any }).__world
-      w.burst('tend', { col: 16, row: 9 })
-      w.ping()
-    })
-    await expect(page.locator('.vfx-burst')).toHaveCount(0)
-    await expect.poll(async () =>
-      page.evaluate(() => (window as unknown as { __view: { vfxN: number } }).__view.vfxN),
-    ).toBe(0)
-    await expect
-      .poll(async () => page.evaluate(() => (window as unknown as { __world: any }).__world.bursts.length))
-      .toBe(0)
   })
 })

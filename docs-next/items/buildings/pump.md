@@ -32,4 +32,4 @@ Hover: **Pump**. Build and demolish name: **Pumpjack**.
 
 ## Art
 
-`prop-pump.svg`.
+`prop-pump.svg`, made by `pump_body` and `pump_arm` in `scripts/art/designs.py` at 48 px per tile: a riveted tank, and a walking beam on a wooden A-frame over a well head. Group `body` is static. Group `arm` (beam, counterweight, horse head and rod) turns on `PUMP_PIVOT`, the bearing on top of the A-frame: while a seat is filling at the pump (`Seat.filling`), the props layer rocks it by `PUMP_SWING` radians each way every `PUMP_STROKE` seconds; otherwise it rests level. The Pumpjack's Build face is the same file at half size.

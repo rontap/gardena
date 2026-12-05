@@ -19,9 +19,7 @@ import {
     TRAFFIC_LIGHT_PRICE,
     DISPATCH_PRICE,
     WATER_SYSTEM_PRICE,
-    WAREHOUSE_PRICE,
 } from './items.ts'
-import {NECRO_COST, NECRO_PRICE, NECRO_SECONDS} from './necronomicon.ts'
 import {COOP_PRICE} from './animals.ts'
 import type {ResearchId, SkuId} from '../sim/ids.ts'
 import type {FeatureFlag} from './rules.ts'
@@ -317,17 +315,6 @@ export const RESEARCH: { readonly [K in ResearchId]: ResearchDef } = {
         blurb: m.research_unlock_expand_blurb(),
         effect: {kind: 'expand'},
     },
-    'expand-land': {
-        id: 'expand-land',
-        name: m.research_expand_land_name(),
-        path: 'unlock-grinder',
-        parent: 'unlock-expand',
-        cost: 128,
-        seconds: 90,
-        grants: [m.research_grant_permit()],
-        blurb: m.research_expand_land_blurb(),
-        effect: {kind: 'expand'},
-    },
     'eminent-domain': {
         id: 'eminent-domain',
         name: m.research_eminent_domain_name(),
@@ -349,17 +336,6 @@ export const RESEARCH: { readonly [K in ResearchId]: ResearchDef } = {
         grants: [m.research_grant_forecast()],
         blurb: m.research_unlock_weather_station_blurb(),
         effect: {kind: 'feature'},
-    },
-    'unlock-necronomicon': {
-        id: 'unlock-necronomicon',
-        name: m.research_unlock_necronomicon_name(),
-        path: 'unlock-grinder',
-        parent: 'unlock-grinder',
-        cost: NECRO_COST,
-        seconds: NECRO_SECONDS,
-        grants: [m.research_grant_necronomicon()],
-        blurb: m.research_unlock_necronomicon_blurb(),
-        effect: {kind: 'unlock-sku', sku: 'buy-necronomicon'},
     },
 }
 
@@ -469,14 +445,7 @@ export const SKUS: { readonly [K in SkuId]: Sku } = {
     'buy-still': {id: 'buy-still', price: 50, tab: 'automation', unlock: 'unlock-fermentation', show: 'unlock-grinder', need: []},
     'buy-furnace': {id: 'buy-furnace', price: 55, tab: 'automation', unlock: 'unlock-furnace', show: 'unlock-preservatives', need: []},
     'buy-infuser': {id: 'buy-infuser', price: 85, tab: 'automation', unlock: 'unlock-infusion', show: 'unlock-fermentation', need: []},
-    'buy-necronomicon': {
-        id: 'buy-necronomicon',
-        price: NECRO_PRICE,
-        tab: 'automation',
-        unlock: 'unlock-necronomicon',
-        show: 'unlock-necronomicon',
-        need: [],
-    },
+    'buy-necronomicon': {id: 'buy-necronomicon', price: 0, tab: 'automation', unlock: 'start', show: 'start', need: 'prize'},
     'buy-research-station': {id: 'buy-research-station', price: 45, tab: 'automation', unlock: 'unlock-crop-variants', show: 'unlock-crop-variants', need: []},
     'buy-sorter': {id: 'buy-sorter', price: 25, tab: 'automation', unlock: 'unlock-crop-variants', show: 'unlock-crop-variants', need: 'off'},
     'buy-barrel': {id: 'buy-barrel', price: 18, tab: 'automation', unlock: 'unlock-fermentation', show: 'start', need: []},
@@ -490,7 +459,7 @@ export const SKUS: { readonly [K in SkuId]: Sku } = {
     'buy-silo-seed': {id: 'buy-silo-seed', price: 40, tab: 'automation', unlock: 'unlock-silos', show: 'unlock-vehicles', need: []},
     'buy-silo-spray': {id: 'buy-silo-spray', price: 40, tab: 'automation', unlock: 'unlock-silos', show: 'unlock-vehicles', need: []},
     'buy-silo-produce': {id: 'buy-silo-produce', price: 40, tab: 'automation', unlock: 'unlock-silos', show: 'unlock-vehicles', need: []},
-    'buy-warehouse': {id: 'buy-warehouse', price: WAREHOUSE_PRICE, tab: 'automation', unlock: 'unlock-silos', show: 'unlock-vehicles', need: []},
+    'buy-warehouse': {id: 'buy-warehouse', price: 0, tab: 'automation', unlock: 'start', show: 'start', need: 'prize'},
     'buy-lever': {id: 'buy-lever', price: LEVER_PRICE, tab: 'automation', unlock: 'unlock-sensors', show: 'unlock-sensors', need: []},
     'buy-button': {id: 'buy-button', price: BUTTON_PRICE, tab: 'automation', unlock: 'unlock-sensors', show: 'unlock-sensors', need: []},
     'buy-lamp': {id: 'buy-lamp', price: LAMP_PRICE, tab: 'automation', unlock: 'unlock-sensors', show: 'unlock-sensors', need: []},

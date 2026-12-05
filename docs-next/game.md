@@ -27,7 +27,9 @@ Research has three paths. Each row costs money when started and takes a fixed nu
 
 - `unlock-multi-crop` — crops, tools, crop varieties.
 - `unlock-irrigation` — water network, sprinklers, sensors, vehicles, field silos, routes.
-- `unlock-grinder` — processing machines, contracts, land expansion, landscaping, the Necronomicon, the weather station.
+- `unlock-grinder` — processing machines, contracts, land expansion, landscaping, the weather station.
+
+The Necronomicon has no research row: grandma's story makes it available in the Tokens tab ([[features/necronomicon]]).
 
 Skill points buy family skills ([[features/family]]). Contracts pay money or items that cannot be bought: Named tree seeds, vanilla seeds, tools, freezers, skill points and expansion permits ([[features/contracts]]). Expansion permits allow buying more land ([[features/expansion]]).
 
@@ -56,7 +58,7 @@ Grandma supports the farm with money on the first days and writes letters as the
 | [[features/expansion]] | more land |
 | [[features/sensors]] | signals that switch sprinklers, valves, machines and vehicles |
 | [[features/vehicles]] | Quads and Tractors with trailers, driven or on routes |
-| [[features/burrow]] | holes that give items when dug |
+| [[features/burrow]] | holes that give one weighted-random find when dug |
 | [[features/fences]] | fenced areas for sensors |
 | [[features/necronomicon]] | the book, its pages and rituals |
 | [[features/tutorial]] | first-game guidance |

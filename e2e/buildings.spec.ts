@@ -11,6 +11,7 @@ const SKIP = new Set([
   'buy-sprinkler-vert',
   'buy-sprinkler-large',
   'buy-fence',
+  'buy-chicken-coop',
 ])
 
 const LARGE = [
@@ -25,7 +26,7 @@ const LARGE = [
 ] as const
 
 const REST = GHOST_SKUS.filter(
-  id => !SKIP.has(id) && SKUS[id].need !== 'prize' && !(LARGE as readonly string[]).includes(id),
+  id => !SKIP.has(id) && SKUS[id].need !== 'prize' && SKUS[id].need !== 'off' && !(LARGE as readonly string[]).includes(id),
 )
 
 const SKUS_TO_PLACE = [...LARGE.filter(id => GHOST_SKUS.includes(id)), ...REST]

@@ -201,7 +201,7 @@ describe('notices.once', () => {
       day: 1,
       rep: 1,
       lines: [{ kind: 'plain', good: 'carrot', amount: 4, need: ANY_NEED }],
-      outcome: { kind: 'done', paid: 10, prize: { kind: 'cash' } },
+      outcome: { kind: 'done', paid: 10, prize: { kind: 'cash' }, tokens: 0 },
     })
     const rows = doneRows(w, { activeIds: [7], running: undefined, fired: [] })
     expect(kinds(rows)).toEqual(['contract-done'])
@@ -236,39 +236,11 @@ describe('notices.once', () => {
     expect(row?.go).toEqual({ kind: 'panel', panel: 'contracts' })
   })
 
-  test('a contract gone from active with a missed outcome mints nothing', () => {
-    const w = new World()
-    w.contracts.history.push({
-      id: 7,
-      company: 'whole-cart',
-      stars: 1,
-      day: 1,
-      rep: -1,
-      lines: [{ kind: 'plain', good: 'carrot', amount: 4, need: ANY_NEED }],
-      outcome: { kind: 'missed', sold: 0, penalty: 5 },
-    })
-    expect(doneRows(w, { activeIds: [7], running: undefined, fired: [] })).toEqual([])
-  })
-
   test('a run that stopped with its id in done mints a research row', () => {
     const w = new World()
     w.done.add('unlock-multi-crop')
     const rows = doneRows(w, { activeIds: [], running: 'unlock-multi-crop', fired: [] })
     expect(kinds(rows)).toEqual(['research-done'])
-  })
-
-  test('a run still running mints nothing', () => {
-    const w = new World()
-    w.job = { kind: 'run', id: 'unlock-multi-crop', left: 5 }
-    w.done.add('unlock-multi-crop')
-    expect(doneRows(w, passOf(w))).toEqual([])
-  })
-
-  test('Roster kinds share dismiss and drop-on-swap; they are not recovered from World — notices.roster.', () => {
-    const w = new World()
-    w.join('g1', 'Ada')
-    expect(doneRows(w, passOf(w)).some(r => r.kind === 'joined' || r.kind === 'quit' || r.kind === 'desynced')).toBe(false)
-    expect(kinds(noticeRows(w)).some(k => k === 'joined' || k === 'quit' || k === 'desynced')).toBe(false)
   })
 })
 

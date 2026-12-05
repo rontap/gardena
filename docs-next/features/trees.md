@@ -19,8 +19,8 @@ A tree seed (`'tree-seed'`, [[items/other/tree-seed]]) comes from:
 
 | source | species and variety |
 |---|---|
-| contract prize ([[features/contracts]]) | fixed per company and difficulty: a Plain species, or one or more from the Plain or Named tree groups |
-| a burrow ([[features/burrow]]) | Common: a Plain tree seed; Uncommon: a Named olive tree seed; Rare: a Named apple, apricot or cherry tree seed |
+| contract prize ([[features/contracts]]) | fixed per company and difficulty: one seed, Plain or Named, of a listed species or of any species in the Plain or Named tree group |
+| a burrow ([[features/burrow]]) | a Plain tree seed, or a Named tree seed of any of the four trees, drawn from the burrow's weighted table |
 | Grinder, from tree fruit ([[items/buildings/grinder]]) | the fruit's species, always Plain (`grindProduct`) |
 | digging up a tree with a shovel | that tree's species and variety |
 
@@ -275,17 +275,17 @@ Chopping with an axe or chainsaw plays a knock on every stretch of work and a cr
 | `trees.happy` | tree happiness uses the `TREE_HAPPY_*` times; at happiness 0 the tree stays, the sapling grows and fruit fills | `trees.test.ts` |
 | `trees.chance` | out of season, each end of day adds `TREE_OFF_CHANCE` of the happiness range; a season ends with `chance = −0.25 + 0.1 × happiness` | `trees.test.ts` |
 | `trees.expert` | an owned Expert adds `EXPERT_TREE_CHANCE` to each end-of-day gain of `chance` for the trees of its group only | `trees.test.ts` |
-| `trees.yield` | sapling for `juvenileSeconds`, then waiting, then `TREE_YIELD_DAYS` in season; fruit rates `2.75 + 0.5 × happiness` and `0.25 + 0.5 × happiness` | `plants.test.ts` |
+| `trees.yield` | sapling for `juvenileSeconds`, then waiting, then `TREE_YIELD_DAYS` in season; fruit rates `2.75 + 0.5 × happiness` and `0.25 + 0.5 × happiness` | `trees.test.ts` |
 | `trees.trunk` | chop → stump for `juvenileSeconds` → sapling for `juvenileSeconds` → waiting | `trees.test.ts` |
 | `trees.chop` | one wood, and `CHOP_GRAFTS` grafts with `grafting`; fruit progress lost; soil and happiness kept | `trees.test.ts` |
 | `trees.wild` | chunk `(0, 0)` has one Plain wild apple with the new-tree soil and happiness | `trees.test.ts` |
-| `trees.drop` | fallen fruit has the tree's variety, quality 0, freshness 1; digging gives a tree seed of that variety at quality 0 | `plants.test.ts`, `world.test.ts` |
-| `trees.tend` | tending an out-of-season tree adds 0.15 to `chance` once per out-of-season | `plants.test.ts` |
+| `trees.drop` | fallen fruit has the tree's variety, quality 0, freshness 1; digging gives a tree seed of that variety at quality 0 | `rng.test.ts`, `variety.test.ts`, `world.test.ts` |
+| `trees.tend` | tending an out-of-season tree adds 0.15 to `chance` once per out-of-season | `trees.test.ts` |
 | `trees.extract` | Extract on a sapling or stump adds `EXTRACT_GROWTH` ÷ `EXTRACT_SECONDS` to `juvenile` per second for the bag's seconds; on an out-of-season tree it adds `EXTRACT_SEASON` to `chance`; no prompt on a waiting or in-season tree; once until a chop, a stump becoming a sapling, or a season end | `extract.test.ts` |
 | `water.pour` | a bucket fills a tree to its water middle + `waterTolerance` | `trees.test.ts` |
-| `graft.axe` | a chop with `grafting` owned drops `CHOP_GRAFTS` grafts of the tree's variety at quality 0, then the stump follows | `plants.test.ts` |
+| `graft.axe` | a chop with `grafting` owned drops `CHOP_GRAFTS` grafts of the tree's variety at quality 0, then the stump follows | `graft.test.ts` |
 | `soil.tree` | both tiles of a tree share one soil, which holds water up to `TREE_WATER_MAX` around `TREE_WATER_MID` and fertilizer up to `TREE_FERT_MAX` | `soil.test.ts` |
-| — | a tree's variety changes by a graft only | `plants.test.ts` |
+| — | a tree's variety changes by a graft only | `graft.test.ts` |
 | — | chop, trunk, grow and dig in the browser; tree inspect bars; Command Center rows for a tree | `e2e/trees.spec.ts` |
 
 ## When you change this

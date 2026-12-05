@@ -30,6 +30,7 @@ export type Step =
 export class Animal {
   readonly kind: AnimalKind
   readonly name: number
+  readonly life: number
   named = false
   age = 0
   happy = HAPPY_START
@@ -49,9 +50,10 @@ export class Animal {
   dest: Spot
   steps: Step[] = []
 
-  constructor(kind: AnimalKind, name: number, at: Spot) {
+  constructor(kind: AnimalKind, name: number, life: number, at: Spot) {
     this.kind = kind
     this.name = name
+    this.life = life
     this.x = at.x
     this.y = at.y
     this.dest = at

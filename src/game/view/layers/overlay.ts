@@ -19,6 +19,8 @@ import { aoe, corners, edgeKey, incident, vertexKey, vertsOf, type Edge, type Ve
 import { lookup } from '../../sim/feature-enclosure/enclosure.ts'
 import { drivesOut, isSensor, ownsPort, portXY, sameEnd, watchedCoords, wireControls, type PortId, type WireEnd } from '../../sim/sensor.ts'
 import { CROPS, tolerance } from '../../defs/crops.ts'
+import { POND_NEAR } from '../../defs/pond.ts'
+import { pondReachTiles } from '../../sim/pond.ts'
 import { fertBand, waterBand, SOIL_WATER_MID, type Band, type Soil } from '../../sim/soil.ts'
 import { goodness } from '../../sim/noise.ts'
 import { RANGE_SENSOR_SKUS, type GrownCrop, type SkuId } from '../../sim/ids.ts'
@@ -63,6 +65,49 @@ const BAND_TINT: { readonly [K in Band]: number } = {
   green: LENS_GOOD,
   orange: LENS_MID,
   red: LENS_BAD,
+}
+
+const DROP_ALPHA = 0.92
+const DROP_UNITS = 3
+const DROP_MASK = [
+  '...o...',
+  '..obo..',
+  '..obo..',
+  '.obbbo.',
+  '.obbbo.',
+  'obhbbbo',
+  'obhbbbo',
+  'obbbbbo',
+  '.obbbo.',
+  '..ooo..',
+]
+const DROP_COLORS: readonly { readonly key: string; readonly color: number }[] = [
+  { key: 'o', color: INK },
+  { key: 'b', color: WATER },
+  { key: 'h', color: WASH },
+]
+const DROP_W = DROP_MASK[0].length
+const DROP_H = DROP_MASK.length
+
+type DropRun = { readonly x: number; readonly y: number; readonly w: number }
+
+function dropRuns(key: string): DropRun[] {
+  const runs: DropRun[] = []
+  DROP_MASK.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] !== key) continue
+      const last = runs[runs.length - 1]
+      if (last !== undefined && last.y === y && last.x + last.w === x) runs[runs.length - 1] = { x: last.x, y, w: last.w + 1 }
+      else runs.push({ x, y, w: 1 })
+    }
+  })
+  return runs
+}
+
+const DROP_RUNS = DROP_COLORS.map(({ key, color }) => ({ color, runs: dropRuns(key) }))
+
+export function dropUnit(perDay: number): number {
+  return Math.max(1, Math.round(DROP_UNITS * Math.min(1, perDay / POND_NEAR.perDay)))
 }
 
 const PORTS: readonly PortId[] = ['out', 'in', 'in-l', 'in-r']
@@ -449,6 +494,7 @@ export class OverlayLayer {
       this.gfx.rect(col * TILE, row * TILE, TILE, TILE)
       this.gfx.fill({ color: WATER, alpha: 0.35 })
     })
+    if (lens === 'water') this.pondDrops(world)
     this.gfx.circle((world.house.door.col + 0.5) * TILE, (world.house.door.row + 0.5) * TILE, 3)
     this.gfx.fill({ color: ROOF })
     if (world.driverVehicle(world.local) !== undefined || lens === 'vehicles') {
@@ -487,6 +533,21 @@ export class OverlayLayer {
     this.routes(world, lens, edit, ptr)
     this.sprites.end()
     for (let i = this.nLabel; i < this.labels.length; i++) this.labels[i].visible = false
+  }
+
+  private pondDrops(world: World): void {
+    const tiles = pondReachTiles(world).map(({ at, perDay }) => {
+      const u = dropUnit(perDay)
+      return {
+        u,
+        x: at.col * TILE + Math.floor((TILE - DROP_W * u) / 2),
+        y: at.row * TILE + Math.floor((TILE - DROP_H * u) / 2),
+      }
+    })
+    DROP_RUNS.forEach(({ color, runs }) => {
+      tiles.forEach(({ u, x, y }) => runs.forEach(r => this.gfx.rect(x + r.x * u, y + r.y * u, r.w * u, u)))
+      this.gfx.fill({ color, alpha: DROP_ALPHA })
+    })
   }
 
   private ghostIo(world: World, id: SkuId, at: Coord, facing: Facing): void {

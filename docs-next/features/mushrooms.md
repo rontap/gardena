@@ -108,7 +108,7 @@ Saved: every mushroom tile (the cover, with its kind and day). The digest carrie
 |---|---|---|
 | `mushroom.day` | at the end of each day each grown tree draws once against `mushroomChance` and places at most one mushroom in its area, on an owned, untilled, bare or grass tile that is not paved or under an item | `mushroom.test.ts` |
 | `mushroom.chance` | `mushroomChance` is (`MUSHROOM_CHANCE` + `MUSHROOM_MYCOLOGIST` × `mycologist` rank) × 0.5 at happiness 0, × 1 at half, × 1.5 at `HAPPY_MAX`; the seam reads the farm's rank | `mushroom.test.ts` |
-| `mushroom.till` | no mushroom comes up on a plot; a tree with no free tile gets nothing | `mushroom.test.ts` |
+| `mushroom.till` | no mushroom comes up on a plot; a tree with no free tile gets nothing | — |
 | `mushroom.kind` | Truffle below `MUSHROOM_TRUFFLE` of the tree's variety tier, Fly agaric otherwise | `mushroom.test.ts` |
 | `mushroom.gone` | a mushroom from the end of day *d* is removed at the end of day *d* + `MUSHROOM_DAYS`, before new ones come up; the tile becomes bare untilled ground | `mushroom.test.ts` |
 | `mushroom.order` | trees are taken by `base`, row then column; one tile gets at most one mushroom | `mushroom.test.ts` |
@@ -120,7 +120,7 @@ Saved: every mushroom tile (the cover, with its kind and day). The digest carrie
 - A new mushroom kind: `MushroomId`, the kind draw and its shares, an item page, prop and item art, the Almanac page.
 - The area: it is the fruit landing area of [[features/trees]]; change both on purpose.
 - The uses: [[items/buildings/infuser]] (Fly agaric, Truffle extract), [[items/buildings/mill]] (Truffle), [[items/buildings/compost-box]], [[items/buildings/furnace]], [[features/necronomicon]] (Fly agaric).
-- Fly agaric also comes from Uncommon burrows, and Truffle from Rare ones ([[features/burrow]]).
+- Fly agaric and Truffle also come from burrows ([[features/burrow]]).
 - The chance: the **Mycologist** description (`skillBlurb`) quotes the Rain chance at half happiness from `mushroomChance` ([[features/family]]).
 
 ## Decisions

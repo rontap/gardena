@@ -20,7 +20,6 @@ import type {
   Demand,
   GroupId,
   Prize,
-  PrizeTool,
   Range,
   Stars,
 } from '../sim/feature-contracts/market.h.ts'
@@ -55,10 +54,8 @@ export type SeedChoice = { crop: PlantCrop; named: boolean }
 export type RewardEntry =
   | { kind: 'tree-seed'; choices: Weighted<TreeChoice>; count: FixedCount }
   | { kind: 'seeds'; choices: Weighted<SeedChoice>; count: SeedCount }
-  | { kind: 'tool'; choices: Weighted<PrizeTool> }
   | { kind: 'skill-points'; count: FixedCount }
-  | { kind: 'freezer' }
-  | { kind: 'expansion-slot' }
+  | { kind: 'tokens'; count: FixedCount }
 
 export type RewardTuning = {
   shares: { readonly [K in RewardRarity]: Range }
@@ -133,7 +130,7 @@ const LINE_KINDS: readonly LineKind[] = ['single', 'any-jam', 'any-spirit']
 
 const REWARD_KINDS: readonly RewardKind[] = ['money', 'prize']
 
-const PRIZE_KINDS: readonly PrizeKind[] = ['tree-seed', 'seeds', 'tool', 'skill-points', 'freezer', 'expansion-slot']
+const PRIZE_KINDS: readonly PrizeKind[] = ['tree-seed', 'seeds', 'skill-points', 'tokens']
 
 const LINE_KEYS: readonly LineKey[] = [...STALL_IDS, 'any-jam', 'any-spirit']
 
@@ -200,13 +197,12 @@ export const REWARD_TUNING: RewardTuning = {
       { kind: 'skill-points', count: ONE },
     ],
     rare: [
-      { kind: 'freezer' },
+      { kind: 'tokens', count: ONE },
       { kind: 'tree-seed', choices: namedTrees(), count: ONE },
       { kind: 'seeds', choices: namedSeeds(), count: { kind: 'range', lo: 1, hi: 4 } },
-      { kind: 'tool', choices: evenly<PrizeTool>(['electric-chainsaw', 'diamond-pickaxe', 'rotary-shovel']) },
     ],
     heirloom: [
-      { kind: 'expansion-slot' },
+      { kind: 'tokens', count: { kind: 'fixed', n: 2 } },
       { kind: 'seeds', choices: namedSeeds(), count: { kind: 'range', lo: 1, hi: 2 } },
       { kind: 'tree-seed', choices: namedTrees(), count: { kind: 'range', lo: 1, hi: 2 } },
       { kind: 'seeds', choices: plainSeeds([['vanilla', 1]]), count: { kind: 'fixed', n: 2 } },
@@ -314,13 +310,8 @@ function drawEntry(e: RewardEntry, u: number, v: number, reward: number): { priz
     const n = e.count.kind === 'dyn' ? Math.ceil(reward / CROPS[c.crop].seed) : fixedCount(e.count, v)
     return { prize: { kind: 'seeds', ...c, count: n }, count: n }
   }
-  if (e.kind === 'tool') return { prize: { kind: 'tool', tool: pick(e.choices, u) }, count: 1 }
-  if (e.kind === 'skill-points') {
-    const n = fixedCount(e.count, v)
-    return { prize: { kind: 'skill-points', n }, count: n }
-  }
-  if (e.kind === 'freezer') return { prize: { kind: 'freezer' }, count: 1 }
-  return { prize: { kind: 'expansion-slot' }, count: 1 }
+  const n = fixedCount(e.count, v)
+  return { prize: { kind: e.kind, n }, count: n }
 }
 
 export function rewarded(rt: RewardTuning, t: ContractTuning, rng: Rng, day: number, offers: readonly ContractOffer[]): readonly Offered[] {
@@ -430,19 +421,17 @@ export function statsOf(t: ContractTuning, offered: readonly Offered[]): Stats {
 }
 
 export function countOf(e: RewardEntry): SeedCount {
-  if (e.kind === 'tree-seed' || e.kind === 'seeds' || e.kind === 'skill-points') return e.count
-  return ONE
+  return e.count
 }
 
 export function weightsOf(e: RewardEntry): readonly number[] {
-  if (e.kind === 'tree-seed' || e.kind === 'seeds' || e.kind === 'tool') return e.choices.map(x => x.weight)
+  if (e.kind === 'tree-seed' || e.kind === 'seeds') return e.choices.map(x => x.weight)
   return []
 }
 
 function choiceKeys(e: RewardEntry): readonly string[] {
   if (e.kind === 'tree-seed') return e.choices.map(x => `${x.of.tree} ${x.of.named ? 'named' : 'plain'}`)
   if (e.kind === 'seeds') return e.choices.map(x => `${x.of.crop} ${x.of.named ? 'named' : 'plain'}`)
-  if (e.kind === 'tool') return e.choices.map(x => x.of)
   return []
 }
 

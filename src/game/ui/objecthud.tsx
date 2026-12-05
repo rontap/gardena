@@ -2,7 +2,7 @@ import { m } from '../../paraglide/messages.js'
 import { useState, type ReactNode } from 'react'
 import { useRefresh } from './cycle.ts'
 import { CROPS, CROP_NAME } from '../defs/crops.ts'
-import { SPRINKLER_STEP, SPRINKLER_TILE_DAY, snapFlow } from '../defs/items.ts'
+import { COUNTER_MAX, SPRINKLER_STEP, SPRINKLER_TILE_DAY, snapFlow } from '../defs/items.ts'
 import { WEATHER_NAME } from '../defs/weather.ts'
 import { DAY_SECONDS } from '../sim/clock.ts'
 import type { Coord } from '../sim/building.ts'
@@ -502,13 +502,14 @@ function DispatchHud({
   if (c.kind !== 'dispatch') return undefined
   const count = c.route === 'none' ? 0 : world.vehicles.filter(v => v.pose.kind === 'field' && v.route === c.route).length
   const known = c.route !== 'none' && world.routeById(c.route) !== undefined
+  const lowest = c.n <= 1
+  const highest = c.n >= COUNTER_MAX
   return (
-    <HudShell col={at.col} row={at.row} cam={cam} title={m.names_sensor_dispatch()} onClose={onClose} pin="above" width="w-56">
-      <div className="tabular-nums text-lg">{m.sensors_out_count({ n: count })}</div>
-      <label className="mt-2 flex flex-col gap-1 text-sm">
-        <span>{m.vehicles_automation()}</span>
+    <HudShell col={at.col} row={at.row} cam={cam} title={m.names_sensor_dispatch()} onClose={onClose} pin="above" width="w-64">
+      <label className="flex flex-col gap-1 text-sm">
+        <span>{m.sensors_route()}</span>
         <select
-          aria-label={m.vehicles_automation()}
+          aria-label={m.sensors_route()}
           className="cursor-pointer border border-ink/30 bg-parch px-1.5 py-1 text-sm text-ink"
           value={known ? String(c.route) : 'none'}
           onChange={e => {
@@ -525,19 +526,30 @@ function DispatchHud({
           ))}
         </select>
       </label>
-      <label className="mt-2 flex flex-col gap-1 text-sm">
-        <span>{m.sensors_at_least()}</span>
-        <Field
-          name="n"
-          aria-label={m.sensors_at_least()}
-          value={String(c.n)}
-          onChange={v => {
-            const n = Number.parseInt(v, 10)
-            if (Number.isNaN(n)) return
-            world.tuneDispatch(at, c.route, n)
-          }}
-        />
-      </label>
+      <div className="text-sm text-ink/55">{m.sensors_dispatch_input()}</div>
+      <div className="mt-2 flex flex-col gap-1">
+        <div className="text-sm">{m.sensors_dispatch_output()}</div>
+        <div className="flex items-center gap-2">
+          <Btn disabled={lowest} onClick={() => world.tuneDispatch(at, c.route, c.n - 1)}>
+            <span className="block text-center">−</span>
+          </Btn>
+          <div className="flex-1 text-center tabular-nums text-lg">{c.n}</div>
+          <Btn disabled={highest} onClick={() => world.tuneDispatch(at, c.route, c.n + 1)}>
+            <span className="block text-center">+</span>
+          </Btn>
+        </div>
+        {lowest && <div className="text-sm font-bold text-roof">{m.sensors_dispatch_lowest({ n: 1 })}</div>}
+        {highest && <div className="text-sm font-bold text-roof">{m.sensors_dispatch_highest({ n: COUNTER_MAX })}</div>}
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+        <div className="flex flex-wrap gap-0.5">
+          {Array.from({ length: c.n }, (_, i) => (
+            <span key={i} className={`size-3 border border-ink/50 ${i < count ? 'bg-ink' : 'bg-parch'}`} />
+          ))}
+        </div>
+        <span className="tabular-nums">{m.sensors_out_count({ n: count })}</span>
+        <span className="font-bold">{c.out === 1 ? m.sensors_output_on() : m.sensors_output_off()}</span>
+      </div>
     </HudShell>
   )
 }

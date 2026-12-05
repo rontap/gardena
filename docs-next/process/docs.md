@@ -60,6 +60,12 @@ Every stored number is one of:
 
 Name the identifier in `src/game/defs/`. Do not copy the value.
 
+## What a page is for
+
+A page holds what the code does not state in one place: why a rule exists, which page owns a concept, the player word, how two systems meet. Code and tests already state the rest, and an agent reads them faster than a page.
+
+A copy of something `src/` states — the size of an id list, a constant's value, the members of a list — is right only until the next row is added, and no agent edits every page on every data change. Write the rule so it stays true when the data grows: "once per grown crop", not "13 crops grant 13".
+
 ## Version
 
 Working notes do not write a version literal. They `[[process/versions]]`. Digits live only on that page. Orchestrator owns it.

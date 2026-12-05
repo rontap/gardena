@@ -5,7 +5,7 @@ Unlocked: `unlock-expand` ([[features/research]]).
 
 ## Purpose
 
-The farm starts on one chunk of land. Expanding buys a neighbouring chunk: more ground to plant and build on, with its own soil, rocks, ponds and burrows. Each chunk makes the daily land tax higher, and each expansion needs a permit as well as money, so land is gained a few chunks at a time through research, a skill, contract prizes and Rare burrows, not bought with money alone.
+The farm starts on one chunk of land. Expanding buys a neighbouring chunk: more ground to plant and build on, with its own soil, rocks, ponds and burrows. Each chunk makes the daily land tax higher, and each expansion needs a permit as well as money, so land is gained a few chunks at a time through research, a skill, tokens and burrows, not bought with money alone.
 
 ## Rules
 
@@ -37,13 +37,13 @@ The price is 40 + 15 × `purchases` (`expandPrice`), so each chunk costs 15 more
 ### Permits
 
 ```
-expandSlots = 1 for each of unlock-expand, expand-land, eminent-domain
+expandSlots = 1 for each of unlock-expand, eminent-domain
             + the inherit-land skill rank (up to 3)
-            + prizeSlots (expansion permits won from contracts or dug from burrows)
+            + prizeSlots (expansion permits bought with tokens or dug from burrows)
 expandLeft  = expandSlots − purchases, not below 0
 ```
 
-Permits come from research ([[features/research]]), the `inherit-land` skill ([[features/family]]), contract prizes ([[features/contracts]]) and Rare burrows ([[features/burrow]]). A permit from a contract or a burrow counts as soon as it is won, also before `unlock-expand`. `expandLeft` is computed, not stored.
+Permits come from research ([[features/research]]), the `inherit-land` skill ([[features/family]]), tokens ([[features/tokens]]) and burrows ([[features/burrow]]). A permit dug from a burrow counts at once, also before `unlock-expand`. A permit is sold for tokens only after `eminent-domain`. `expandLeft` is computed, not stored.
 
 ### Land tax
 
@@ -102,7 +102,7 @@ Saved: `owned`, `purchases`, `prizeSlots`, and every tile of every owned chunk. 
 | id | rule | test |
 |---|---|---|
 | `expansion.price` | the price starts at 40 and rises 15 per purchase; tax is 2 + 6 × (chunks − 1); money may go negative at the day change | `world.test.ts` |
-| `expansion.refuse` | no purchase before `unlock-expand`, without the money, for an owned chunk or a chunk that shares no side | `world.test.ts` |
+| `expansion.refuse` | no purchase before `unlock-expand`, without the money, for an owned chunk or a chunk that shares no side | — |
 | `mp.guest` | a guest's `expand` is dropped | `mp.test.ts` |
 | `pond.gen` | ponds are groups of at least `POND_MIN` tiles on soft ground, at least `CLEAR` from the door; generated land holds a pond exactly where `isPond` says | `pond.test.ts` |
 | `pond.block` | a pond refuses digging, sowing, buildings and fences with the pond prompts, takes paving only as `pond.bridge` allows ([[items/buildings/paving]]), and is saved | `pond.test.ts` |
@@ -110,7 +110,7 @@ Saved: `owned`, `purchases`, `prizeSlots`, and every tile of every owned chunk. 
 
 ## When you change this
 
-- Permit sources: `expandSlots` reads research, the `inherit-land` rank and `prizeSlots`, which contract prizes and Rare burrows raise; the research and skill descriptions promise one permit each ([[features/research]], [[features/family]], [[features/contracts]], [[features/burrow]]).
+- Permit sources: `expandSlots` reads research, the `inherit-land` rank and `prizeSlots`, which tokens and burrows raise; the research and skill descriptions promise one permit each ([[features/research]], [[features/family]], [[features/tokens]], [[features/burrow]]). The token price of a permit reads `purchases` ([[features/tokens]]).
 - What new land contains: `gen.ts`; burrows on later days are minted by [[features/burrow]], wild grass by [[features/weeds]].
 - Chunk size: `CHUNK` also sizes the grass limit ([[features/weeds]]) and the chunk key used by indexes ([[systems/world]]).
 - Ground quality: `goodness` drives soil fertilizer in [[features/plants]], dig time in [[items/other/shovel]], and ground art in [[art/variants]].

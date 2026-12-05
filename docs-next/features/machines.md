@@ -110,12 +110,12 @@ Putting an item into any machine plays one load sound: lid open, item in, lid sh
 
 | id | rule | test |
 |---|---|---|
-| — | a machine with its signal input on does not advance; hand and vehicle input still fill it | `plants.test.ts` |
+| — | a machine with its signal input on does not advance; hand and vehicle input still fill it | `machine.test.ts` |
 | `machines.grinder-io` | the Grinder has a signal input that pauses it, and loading spots: fruit in, seeds out | `machine.test.ts` |
 | — | Furnace: `FURNACE_NEED` units burn in `FURNACE_SECONDS` into `FURNACE_ASH` ash; leftover units stay | `machine.test.ts` |
-| — | Mill: `MILL_IN` cane makes `SUGAR_BAG` L of sugar | `plants.test.ts` |
-| — | Pot still starts only when its water network gives the full `STILL_WATER` | `plants.test.ts` |
-| `familiarity.point` | reaching `familiarityMax` grants `FAMILIARITY_POINT` once per grown crop; 13 crops grant 13 | `plants.test.ts`, `machine.test.ts` |
+| — | Mill: `MILL_IN` cane makes `SUGAR_BAG` L of sugar | `machine.test.ts` |
+| — | Pot still starts only when its water network gives the full `STILL_WATER` | `machine.test.ts` |
+| `familiarity.point` | reaching `familiarityMax` grants `FAMILIARITY_POINT` once per grown crop | `machine.test.ts` |
 | `familiarity.gain` | one studied fruit raises its crop's familiarity by `FAMILIARITY_GAIN` of its tier, up to `familiarityMax`, which is `FAMILIARITY_PER_VARIETY` per variety the crop has; each level adds `STATION_SECONDS_STEP` to the station's time per fruit | `machine.test.ts` |
 | `familiarity.refuse` | the research station refuses fruit of a crop at `familiarityMax`, and takes only as many as can still raise it | `machine.test.ts` |
 | `familiarity.seed` | seed bought or won from a contract carries `seed-bank` quality plus `FAMILIARITY_SEED_QUALITY` per familiarity level, capped at 1; seed already held keeps its quality | `machine.test.ts` |

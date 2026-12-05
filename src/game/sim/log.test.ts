@@ -1,6 +1,51 @@
 // COMMANDMENT: never test specifically for versions, ever. expect(GAME_VERSION).toBe is disallowed.
 import { describe, expect, test } from 'vitest'
 import { Act, type Cmd } from './log.ts'
+import { HARDNESS } from '../defs/rules.ts'
+import { Plant } from './plant.ts'
+import { bare } from './plot.ts'
+import { Soil, SOIL_WATER_MID } from './soil.ts'
+import { STALL_IDS } from './stall.ts'
+import { World } from './world.ts'
+
+const WEED_CHANCE = HARDNESS.normal.weedChance
+const AT = { col: 10, row: 12 }
+
+function bed(water = SOIL_WATER_MID, fertilizer = 1): Soil {
+  return new Soil(water, fertilizer, WEED_CHANCE)
+}
+
+function play(seed: number, cmds: Cmd[], dt = 1 / 15): World {
+  const w = new World(seed)
+  for (const cmd of cmds) {
+    while (w.now < cmd.t) w.tick(dt)
+    w.apply(cmd)
+  }
+  return w
+}
+
+function digest(w: World) {
+  const cells: string[] = []
+  w.forEachCell((at, c) => {
+    let s = `${at.col},${at.row}:${c.kind}`
+    if (c.kind === 'growing' || c.kind === 'ripe' || c.kind === 'dead') {
+      s += `:${c.plant.crop}:${c.plant.named}:${c.plant.quality}:${c.plant.maturity}`
+    }
+    cells.push(s)
+  })
+  return {
+    money: w.money,
+    day: w.clock.day,
+    t: w.clock.t,
+    hand: w.seats[0].hand,
+    inventory: w.seats[0].inventory,
+    cells,
+    drops: w.drops.length,
+    done: [...w.done].sort(),
+    family: [...w.family.owned.entries()].sort(),
+    stall: Object.fromEntries(STALL_IDS.map(id => [id, w.stall[id].stock])),
+  }
+}
 
 describe('0.9 log', () => {
   test('JSON.parse(JSON.stringify(cmd)) equals that Cmd arm', () => {
@@ -101,5 +146,94 @@ describe('0.9 log', () => {
     expect(Act.reorderContract).toBe('Z')
     expect(Act.route).toBe('o')
     expect(Act.cheat).toBe('u')
+  })
+
+  test('World.now starts 0. Each tick() entry, including recap return, now += 1. dispatch stamps Cmd.t = now. Same-t cmds apply in log order. Ticks are not cmds.', () => {
+    const w = new World(1)
+    expect(w.now).toBe(0)
+    expect(w.log).toEqual([])
+    w.cheatMoney()
+    w.cheatPoints()
+    expect(w.log).toEqual([
+      { a: Act.cheat, t: 0, p: 0, k: 'money' },
+      { a: Act.cheat, t: 0, p: 0, k: 'points' },
+    ])
+    w.tick(1 / 15)
+    expect(w.now).toBe(1)
+    expect(w.log).toHaveLength(2)
+    w.clock.t = 239.999
+    w.tick(1)
+    expect(w.seam.kind).toBe('play')
+    expect(w.recaps).toHaveLength(1)
+    const n = w.now
+    w.tick(1 / 15)
+    expect(w.now).toBe(n + 1)
+    expect(w.log.every(c => c.a !== undefined)).toBe(true)
+    expect(w.log).toHaveLength(2)
+  })
+
+  test('dispatch appends to World.log and sink, then apply. apply does not log. Replay is apply only. enqueue does not dispatch. Map fence run commits `world.click` per cell. Not `confirmPlace`. `confirmPlace` stays a mutator for `apply` and tests.', () => {
+    const w = new World(1)
+    w.apply({ a: Act.cheat, t: 0, p: 0, k: 'money' })
+    expect(w.log).toEqual([])
+    expect(w.money).toBe(250)
+    w.cheatMoney()
+    expect(w.log).toEqual([{ a: Act.cheat, t: 0, p: 0, k: 'money' }])
+    expect(w.money).toBe(450)
+    w.enqueue({ act: 'walk', at: AT })
+    expect(w.log).toHaveLength(1)
+    expect(w.seats[0].queue[0]).toEqual({ act: 'walk', at: AT })
+    w.done.add('unlock-landscaping')
+    w.money = 999
+    w.buy('buy-fence')
+    const a = { col: 4, row: 18 }
+    const b = { col: 5, row: 18 }
+    w.setCell(a, bare('soft', 0))
+    w.setCell(b, bare('soft', 0))
+    const n = w.log.length
+    w.confirmPlace(a)
+    expect(w.hasFence(a)).toBe(true)
+    expect(w.log).toHaveLength(n)
+    w.click(b)
+    expect(w.hasFence(b)).toBe(true)
+    expect(w.log).toHaveLength(n + 1)
+    expect(w.log[n]).toEqual({ a: Act.click, t: w.now, p: 0, c: [b.col, b.row] })
+  })
+
+  test('Log is player Cmds only. Not sips, rot, weed sprout, ripen, tree drop, grass, stall ticks, research drain, walk, panel, camera, hover, lens.', () => {
+    const w = new World(1)
+    const p = new Plant('carrot', false, 0)
+    p.maturity = 1
+    w.setCell(AT, { kind: 'growing', soil: bed(), plant: p })
+    w.tick(1 / 15)
+    expect(w.cell(AT).kind).toBe('ripe')
+    expect(w.log).toEqual([])
+    w.buy('pack-carrot')
+    const house = w.houseCell()
+    expect(w.log).toEqual([{ a: Act.buy, t: 1, p: 0, s: 'pack-carrot', c: [house.col, house.row] }])
+  })
+
+  test('Same seed + same Cmd[] applied at those t with dt = 1/15 → equal digest: money, clock.day, clock.t, hand, inventory, cell kinds, plant crop/rarity/maturity, drop count, done, family owned, stall stock.', () => {
+    const seed = 42
+    const w = new World(seed)
+    for (let i = 0; i < 15; i++) w.tick(1 / 15)
+    w.cheatMoney()
+    w.buy('pack-carrot')
+    w.armDelete()
+    w.cancelPlace()
+    w.sellAll()
+    w.swap(0)
+    const copy = play(seed, w.log)
+    expect(digest(copy)).toEqual(digest(w))
+  })
+
+  test('Two Worlds, same seed, no cmds, N ticks of 1/15 → equal digest.', () => {
+    const a = new World(5)
+    const b = new World(5)
+    for (let i = 0; i < 45; i++) {
+      a.tick(1 / 15)
+      b.tick(1 / 15)
+    }
+    expect(digest(a)).toEqual(digest(b))
   })
 })

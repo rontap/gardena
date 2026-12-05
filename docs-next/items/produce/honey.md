@@ -20,7 +20,7 @@ A count and nothing else: no quality, no `unitSale`, no freshness. Stacks merge 
 
 ## Selling
 
-`HONEY_SALE` a jar, × the `saleswoman` skill at the Market; then the price drop applies, with the baked goods' rules (`isBakedStall`, [[features/market]]). Contracts ask for it only at `BNB_TUNING` ([[features/contracts]]).
+`HONEY_SALE` a jar, × the `saleswoman` skill at the Market; then the price drop of a Plain fruit applies: step `SAT_STEP_FRUIT`, cap `SAT_IMPACT_FRUIT.plain` ([[features/market]]). Contracts ask for it only at `BNB_TUNING` ([[features/contracts]]).
 
 ## Affected by
 

@@ -4,9 +4,11 @@ import type { SkillId } from '../sim/ids.ts'
 import { burrowDayChance } from './burrow.ts'
 import { mushroomChance } from './mushroom.ts'
 import { BULK_UP_CRAFTED_STEP, BULK_UP_STEP, STACK_MAX, STACK_MAX_CRAFTED } from './items.ts'
-import { EXPERT_CROPS, EXPERT_IDS, EXPERT_TREE_CHANCE, JAM_ROT, SKILLS, expertCropsOf, expertGain, expertTier, skillBlurb } from './skills.ts'
+import { EXPERT_CROPS, EXPERT_IDS, EXPERT_TREE_CHANCE, JAM_ROT, SKILL_IDS, SKILLS, expertCropsOf, expertGain, expertTier, skillBlurb } from './skills.ts'
 import { EXPERT_QUALITY } from './varieties.ts'
 import { HAPPY_MAX } from './crops.ts'
+import { SKUS } from './research.ts'
+import { World } from '../sim/world.ts'
 
 describe('skills i18n', () => {
   test('RESEARCH[id].name and .blurb and SKILLS[id].name/.blurb become calls to `m.*`', () => {
@@ -121,5 +123,41 @@ describe('family.expert-set', () => {
     expect(SKILLS['tropical-expert'].blurb).toBe([m.skills_expert_quality(), m.skills_expert_contracts()].join(' '))
     expect(expertCropsOf('rose-expert')).toEqual(['raspberry', 'apple', 'cherry'])
     expect(expertCropsOf('boots')).toEqual([])
+  })
+})
+
+describe('skills.data', () => {
+  test("`driving-classes` max 3, gate `unlock-vehicles`. `machinery` gated on `unlock-grinder`. Hangar-buys still not `skuPrice`. Drought ×2 on `seeds` | `utility`. `jam` max 3, `JAM_ROT`. `industrial` max 3, complete `× (1 + 0.03 × tier)`. `broker` max 3, gate `unlock-contracts`; each rank `+1` offered and `+1` active.", () => {
+    expect(SKILL_IDS.includes('driving-classes')).toBe(false)
+    expect(SKILLS['driving-classes'].maxTier).toBe(3)
+    expect(SKILLS['driving-classes'].gate).toEqual({ kind: 'research', id: 'unlock-vehicles' })
+    expect(SKILLS.machinery.gate).toEqual({ kind: 'research', id: 'unlock-grinder' })
+    expect('forecast' in SKILLS).toBe(false)
+    expect(SKILLS.jam.effect).toEqual({ kind: 'jam' })
+    expect(JAM_ROT).toBe(0.15)
+    expect(SKILLS.jam.maxTier).toBe(3)
+    expect(SKILLS.industrial.maxTier).toBe(3)
+    expect(SKILLS.broker.maxTier).toBe(3)
+    expect(SKILLS.broker.gate).toEqual({ kind: 'research', id: 'unlock-contracts' })
+    const w = new World()
+    expect(w.skuPrice('buy-shovel')).toBe(SKUS['buy-shovel'].price)
+    expect(w.skuPrice('buy-hangar')).toBe(SKUS['buy-hangar'].price)
+    expect(w.contractSlots()).toBe(6)
+    expect(w.contractCap()).toBe(3)
+    w.family.owned.set('broker', 1)
+    expect(w.contractSlots()).toBe(7)
+    expect(w.contractCap()).toBe(4)
+    w.family.owned.set('broker', 2)
+    expect(w.contractSlots()).toBe(8)
+    expect(w.contractCap()).toBe(5)
+    w.family.owned.set('broker', 3)
+    expect(w.contractSlots()).toBe(9)
+    expect(w.contractCap()).toBe(6)
+  })
+
+  test('`inherit-land` is gated on `unlock-expand`, max 3.', () => {
+    expect(SKILL_IDS.includes('inherit-land')).toBe(true)
+    expect(SKILLS['inherit-land'].maxTier).toBe(3)
+    expect(SKILLS['inherit-land'].gate).toEqual({ kind: 'research', id: 'unlock-expand' })
   })
 })

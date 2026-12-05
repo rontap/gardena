@@ -1,16 +1,19 @@
 // COMMANDMENT: never test specifically for versions, ever. expect(GAME_VERSION).toBe is disallowed.
 import { describe, expect, test } from 'vitest'
 import { CROPS, HAPPY_START } from '../defs/crops.ts'
+import { FREEZER_ROT_MUL, GRASS_PACK } from '../defs/items.ts'
 import { RESEARCH, SKUS } from '../defs/research.ts'
 import { HARDNESS, type Difficulty } from '../defs/rules.ts'
 import { TREE_HAPPY_START } from '../defs/trees.ts'
-import { Tree } from './building.ts'
+import { namedOptions } from '../defs/varieties.ts'
+import { Chest, Freezer, Tree } from './building.ts'
 import { BNB_TUNING, CONTRACT_TUNING } from './feature-contracts/market.ts'
 import { pourTarget } from './feature-field/field.helpers.ts'
-import { skuItem } from './item.ts'
+import { ANNUAL_IDS, packSku, type AnnualId } from './ids.ts'
+import { skuItem, type Hand } from './item.ts'
 import { statsOf } from './modifiers.ts'
 import { Plant } from './plant.ts'
-import { makeTreeSoil, Soil, SOIL_WATER_MID, TREE_WATER_MID, waterBand, WEED_SPRAYED } from './soil.ts'
+import { makeTreeSoil, PLANT_FERT_PER_SEC, Soil, SOIL_WATER_MID, TREE_WATER_MID, waterBand, WEED_SPRAYED } from './soil.ts'
 import { DT_MAX, World } from './world.ts'
 
 const WEED_CHANCE = HARDNESS.normal.weedChance
@@ -18,6 +21,12 @@ const AT = { col: 10, row: 12 }
 
 function bed(water = SOIL_WATER_MID, fertilizer = 1): Soil {
   return new Soil(water, fertilizer, WEED_CHANCE)
+}
+
+function siloCount(w: World, crop: AnnualId, named: boolean): number {
+  const hit = w.silo.seeds.find(st => st.crop === crop && st.named === named)
+  if (hit === undefined) return 0
+  return hit.count
 }
 
 const LEVELS: readonly Difficulty[] = ['peaceful', 'normal', 'hard']
@@ -204,5 +213,198 @@ describe('plants.bnb-crops', () => {
       expect(BNB_TUNING.goods[good].on).toBe(true)
     }
     expect(skuItem('pack-coffee')).toEqual({ kind: 'seeds', crop: 'coffee', named: false, quality: 0, count: 5 })
+  })
+})
+
+describe('plants.sale', () => {
+  test('vanilla saleMul 1 / 1.25 / 3 / 6; common 24, raspberry 24', () => {
+    const w = new World()
+    expect(statsOf('vanilla', false, 0, w.modifiers).sale).toBe(24)
+    expect(statsOf('vanilla', false, 1, w.modifiers).sale).toBe(24 * 2)
+    expect(statsOf('raspberry', false, 0, w.modifiers).sale).toBe(24)
+  })
+})
+
+describe('plants.cane', () => {
+  test('Ripe cane harvests as fruit. Mill 5 cane → `SUGAR_BAG` 2 L at `SUGAR_MILL` 15 / L. Sugar `{ kind: \'sugar\'; liters; capacityLiters; unitSale }`. Illegal: `sugar.count`. Sugar does not tick freshness.', () => {
+    const w = new World()
+    w.seats[0].hand = { kind: 'empty' }
+    w.seats[0].actor.x = AT.col + 0.5
+    w.seats[0].actor.y = AT.row + 0.5
+    const p = new Plant('sugar-cane', false, 0)
+    w.setCell(AT, { kind: 'ripe', soil: bed(), plant: p })
+    w.click(AT)
+    for (let i = 0; i < 20; i++) w.tick(1 / 15)
+    const h = w.seats[0].hand as Hand
+    expect(h.kind).toBe('hold')
+    if (h.kind !== 'hold' || h.item.kind !== 'fruit') throw new Error('fruit')
+    expect(h.item.crop).toBe('sugar-cane')
+    expect(w.cell(AT).kind).toBe('empty')
+    expect('count' in { kind: 'sugar', liters: 2, capacityLiters: 2, unitSale: 5, quality: 0 }).toBe(false)
+  })
+})
+
+describe('plants.freshness', () => {
+  test('freezer slows rot to `FREEZER_ROT_MUL` of the open rate, it does not stop it', () => {
+    const w = new World()
+    const fz = new Freezer({ shape: 'rect', col: AT.col, row: AT.row, w: 1, h: 1 })
+    w.setCell(AT, fz)
+    const chestAt = { col: AT.col + 1, row: AT.row }
+    const chest = new Chest({ shape: 'rect', col: chestAt.col, row: chestAt.row, w: 1, h: 1 })
+    w.setCell(chestAt, chest)
+    const fruit = { kind: 'fruit' as const, crop: 'carrot' as const, named: false, quality: 0 as const, count: 1, unitSale: 4, freshness: 1, cut: false }
+    fz.slots[0] = { kind: 'hold', item: { ...fruit } }
+    chest.slots[0] = { kind: 'hold', item: { ...fruit } }
+    w.tick(1)
+    const frozen = fz.slots[0]
+    const stored = chest.slots[0]
+    const frozenLoss = frozen.kind === 'hold' && frozen.item.kind === 'fruit' ? 1 - frozen.item.freshness : 0
+    const storedLoss = stored.kind === 'hold' && stored.item.kind === 'fruit' ? 1 - stored.item.freshness : 0
+    expect(storedLoss).toBeGreaterThan(0)
+    expect(frozenLoss).toBeGreaterThan(0)
+    expect(frozenLoss / storedLoss).toBeCloseTo(FREEZER_ROT_MUL, 6)
+  })
+
+  test('Picked fruit keeps ticking freshness (hand, house, chest, ground, quad, harvest trailer) until sold. Freezer slots rot at `FREEZER_ROT_MUL`. Mill hopper is units, no freshness. `<= 0` replaces that slot with `{ kind: \'rotten\'; cls: CROPS[crop].cls; count }` in place, no auto-merge. Illegal: fruit with `freshness <= 0` after tick.', () => {
+    const w = new World()
+    const fruit = {
+      kind: 'fruit' as const,
+      crop: 'carrot' as const,
+      named: false, quality: 0 as const,
+      count: 3,
+      unitSale: 3,
+      freshness: 0.0001,
+      cut: false,
+    }
+    w.seats[0].hand = { kind: 'hold', item: { ...fruit } }
+    w.seats[0].inventory[0] = { kind: 'hold', item: { ...fruit } }
+    const chest = new Chest({ shape: 'rect', col: AT.col, row: AT.row, w: 1, h: 1 })
+    w.setCell(AT, chest)
+    chest.slots[0] = { kind: 'hold', item: { ...fruit } }
+    w.drops.push({ at: { col: AT.col + 1, row: AT.row }, item: { ...fruit } })
+    w.tick(1)
+    const rotten = { kind: 'rotten' as const, cls: CROPS.carrot.cls, count: 3, createdAt: w.clock.day }
+    expect(w.seats[0].hand).toEqual({ kind: 'hold', item: rotten })
+    expect(w.seats[0].inventory[0]).toEqual({ kind: 'hold', item: rotten })
+    expect(chest.slots[0]).toEqual({ kind: 'hold', item: rotten })
+    expect(w.drops.find(d => d.item.kind === 'rotten')).toEqual({ at: { col: AT.col + 1, row: AT.row }, item: rotten })
+  })
+})
+
+describe('plants.drink', () => {
+  test('plants.drink', () => {
+    expect(CROPS.vanilla.fertUseMul).toBe(0.75)
+    expect(CROPS.raspberry.fertUseMul).toBe(1)
+    expect(CROPS.grape.fertUseMul).toBe(1)
+    expect(CROPS.carrot.fertUseMul).toBe(1)
+    expect(CROPS.wheat.fertUseMul).toBe(1.33)
+    expect(CROPS.tomato.fertUseMul).toBe(1.33)
+    expect(CROPS.potato.fertUseMul).toBe(1.33)
+    expect(CROPS['sugar-cane'].fertUseMul).toBe(1.5)
+    expect(CROPS.chilli.fertUseMul).toBe(1.66)
+    expect(statsOf('carrot', false, 0, []).fertUsePerSec).toBeCloseTo(PLANT_FERT_PER_SEC, 12)
+    expect(statsOf('chilli', false, 0, []).fertUsePerSec).toBeCloseTo(PLANT_FERT_PER_SEC * 1.66, 12)
+    const w = new World()
+    const p = new Plant('carrot', false, 0)
+    const soil = bed(SOIL_WATER_MID, 1)
+    w.setCell(AT, { kind: 'growing', soil, plant: p })
+    const st = p.stats(w.modifiers)
+    const water0 = soil.water
+    const fert0 = soil.fertilizer
+    w.tick(DT_MAX)
+    expect(soil.water).toBeCloseTo(water0 - st.waterUsePerSec * DT_MAX, 8)
+    expect(soil.fertilizer).toBeCloseTo(fert0 - st.fertUsePerSec * DT_MAX, 8)
+    p.maturity = 1
+    w.setCell(AT, { kind: 'ripe', soil, plant: p })
+    const ripeW = soil.water
+    const ripeF = soil.fertilizer
+    w.tick(DT_MAX)
+    expect(soil.water).toBeCloseTo(ripeW, 8)
+    expect(soil.fertilizer).toBeCloseTo(ripeF, 8)
+  })
+})
+
+describe('plants.chilli', () => {
+  test("Chilli `growSeconds` 190, slower than potato, faster than vanilla. `rotSeconds` longer than potato. Plain only. No `unlock-chilli`. `pack-chilli` show and buy `unlock-infusion`, `PACK_N` at 10. Mill yields flakes.", () => {
+    expect(CROPS.chilli.growSeconds).toBe(190)
+    expect(CROPS.chilli.growSeconds).toBeLessThan(CROPS.vanilla.growSeconds)
+    expect(CROPS.chilli.growSeconds).toBeGreaterThan(CROPS.potato.growSeconds)
+    expect(CROPS.chilli.rotSeconds).toBeGreaterThan(CROPS.potato.rotSeconds)
+    expect(namedOptions('chilli')).toEqual([false])
+    expect(Object.keys(RESEARCH).includes('unlock-chilli')).toBe(false)
+    expect(SKUS['pack-chilli']).toMatchObject({ unlock: 'unlock-infusion', show: 'unlock-infusion', price: 10 })
+    expect(packSku('chilli')).toBe('pack-chilli')
+  })
+})
+
+describe('plants.annual', () => {
+  test("`AnnualId` is carrot potato wheat tomato raspberry grape vanilla chilli sugar-cane soybean lavender coffee grass. `Plant.crop` is `Exclude<AnnualId, 'grass'>`. Olive is `TreeId`. Tree seed on a tilled plot is a no-op.", () => {
+    expect(ANNUAL_IDS).toEqual([
+      'carrot',
+      'potato',
+      'wheat',
+      'tomato',
+      'raspberry',
+      'grape',
+      'vanilla',
+      'chilli',
+      'sugar-cane',
+      'soybean',
+      'lavender',
+      'coffee',
+      'grass',
+    ])
+    expect(CROPS.olive.id).toBe('olive')
+    expect(CROPS.chilli.cls).toBe('fruit')
+    expect('grass' in CROPS).toBe(false)
+    const w = new World(1)
+    w.setCell(AT, { kind: 'empty', soil: bed() })
+    w.seats[0].hand = { kind: 'hold', item: { kind: 'tree-seed', tree: 'apple', named: false, quality: 0 } }
+    w.seats[0].actor.x = AT.col + 0.5
+    w.seats[0].actor.y = AT.row + 0.5
+    w.click(AT)
+    while (w.seats[0].queue.length > 0) w.tick(DT_MAX)
+    expect(w.cell(AT).kind).toBe('empty')
+  })
+})
+
+describe('plants.packs', () => {
+  test("Crop stats are `CROPS`. Bought packs are Plain at quality 0. `packSku` is `pack-{crop}` except vanilla (`undefined`). `pack-chilli` exists. `packSku('grass')` is `pack-grass`. No tree pack. No olive pack. No vanilla pack.", () => {
+    expect(packSku('vanilla')).toBeUndefined()
+    expect(packSku('chilli')).toBe('pack-chilli')
+    expect(packSku('carrot')).toBe('pack-carrot')
+    expect(packSku('grass')).toBe('pack-grass')
+    expect(Object.keys(SKUS).includes('pack-olive')).toBe(false)
+    expect(Object.keys(SKUS).includes('pack-vanilla')).toBe(false)
+    expect(skuItem('pack-chilli')).toEqual({ kind: 'seeds', crop: 'chilli', named: false, quality: 0, count: 5 })
+    expect(skuItem('pack-grass')).toEqual({ kind: 'seeds', crop: 'grass', named: false, quality: 0, count: GRASS_PACK })
+  })
+})
+
+describe('plants.grass', () => {
+  test("`'grass'` is `AnnualId`, Plain only. Item `{ kind: 'seeds'; crop: 'grass'; named: false; quality: 0; count }`. `Plant.crop` excludes `'grass'`. Sow / plant / seeder on `empty` writes turf, never a `Plant`. Turf tick and untilled cover unchanged. `pack-grass` sold at the Seed silo after `unlock-landscaping`. No `{ kind: 'grass-seeds' }`.", () => {
+    expect(ANNUAL_IDS.includes('grass')).toBe(true)
+    expect(namedOptions('grass')).toEqual([false])
+    expect('grass' in CROPS).toBe(false)
+    expect(skuItem('pack-grass')).toEqual({ kind: 'seeds', crop: 'grass', named: false, quality: 0, count: GRASS_PACK })
+    const w = new World(1)
+    w.money = 50
+    expect(w.buy('pack-grass')).toBeUndefined()
+    expect(siloCount(w, 'grass', false)).toBe(0)
+    w.done.add('unlock-landscaping')
+    expect(w.buy('pack-grass')).toBeUndefined()
+    expect(siloCount(w, 'grass', false)).toBe(GRASS_PACK)
+    w.takeSilo(w.houseCell(), 'grass', false)
+    const hand = w.seats[0].hand
+    expect(hand).toEqual({
+      kind: 'hold',
+      item: { kind: 'seeds', crop: 'grass', named: false, quality: 0, count: GRASS_PACK },
+    })
+    w.setCell(AT, { kind: 'empty', soil: bed() })
+    w.seats[0].actor.x = AT.col + 0.5
+    w.seats[0].actor.y = AT.row + 0.5
+    w.click(AT)
+    while (w.seats[0].queue.length > 0) w.tick(DT_MAX)
+    expect(w.cell(AT).kind).toBe('turf')
   })
 })

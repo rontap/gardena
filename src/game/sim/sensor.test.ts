@@ -1588,6 +1588,21 @@ describe('sensors.weather', () => {
     expect(w.vehicles.filter(v => v.pose.kind === 'field' && v.route === 1)).toHaveLength(1)
     expect(sensor.out).toBe(1)
   })
+
+  test('Vehicle dispatcher: n steps by 1 and takes both 1 and COUNTER_MAX, the ends of the panel stepper', () => {
+    const w = new World(1)
+    ready(w)
+    w.done.add('unlock-dispatch')
+    put(w, 'buy-dispatch', C)
+    const sensor = w.cell(C)
+    if (sensor.kind !== 'dispatch') throw new Error('dispatch')
+    w.tuneDispatch(C, 'none', sensor.n + 1)
+    expect(sensor.n).toBe(2)
+    w.tuneDispatch(C, 'none', COUNTER_MAX)
+    expect(sensor.n).toBe(COUNTER_MAX)
+    w.tuneDispatch(C, 'none', 1)
+    expect(sensor.n).toBe(1)
+  })
 })
 
 describe('sensors.pump', () => {

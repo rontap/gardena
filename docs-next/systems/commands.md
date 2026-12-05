@@ -131,7 +131,7 @@ The job list, work timer, bucket filling and leg (`Seat.way`) are seat fields; `
 | `world.on-arrival` | a job is checked again on arrival and removed without a message when nothing is left to do | `queue.test.ts` |
 | `walk.speed` | `walkSpeed` is `WALK` × the tile's factor; Boots adds `BOOTS_STEP` per rank on untilled ground, grass, Infertile soil and tilled plots, not on paving, a pond or a building | `walk.test.ts` |
 | `walk.leg` | on ground of one kind the leg is one straight line to the target's centre; a pond across that line is walked around | `walk.test.ts` |
-| — | tick changes (growth, rot, weeds, water, machines) are not commands | `plants.test.ts` |
+| — | tick changes (growth, rot, weeds, water, machines) are not commands | `log.test.ts` |
 
 ## When you change this
 

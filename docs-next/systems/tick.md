@@ -58,7 +58,7 @@ When `Clock.advance` crosses `DAY_SECONDS`, the day number increases, `t` become
 5. `mintSeam` adds burrows; `mushroomSeam` removes mushrooms `MUSHROOM_DAYS` old, then adds new ones around grown trees by the ended day's weather ([[features/mushrooms]]); `tickTreesSeam` advances each tree's in-season and out-of-season count; `advanceGrandma` advances the grandma story.
 6. `settleLoan` takes the day's loan payback and gives a loan when money is below `LOAN_BELOW` and the Seed silo is empty ([[features/weather-day]]).
 7. A `Recap` for the ended day, with the loan and payback of step 6 and the payback days left, is added to `recaps` and its day to `recapUnseen`; `pointsForEndedDay` grants `POINTS_PER_DAY` skill points when that day is odd and 0 when it is even; `clock.banner` is set.
-8. `tally` is reset. If contracts are unlocked and no contract was accepted that day, reputation is reduced by `repIdle` of the game difficulty setting. `takenToday` is cleared, `repDay` is set to the current reputation, `ceoDay` to whether `World.ceo` is `unlocked`, and `applyDayDemand` sets the Market demand for the new day.
+8. `tally` is reset. If contracts are unlocked and no contract was accepted that day, reputation is reduced by `repIdle` of the game difficulty setting. `takenToday` and `swappedToday` are cleared, `repDay` is set to the current reputation, `ceoDay` to whether `World.ceo` is `unlocked`, and `applyDayDemand` sets the Market demand for the new day.
 
 The game keeps running after the end of the day. The end-of-day summary is listed in the Command Center until the player opens it.
 

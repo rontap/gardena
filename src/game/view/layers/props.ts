@@ -1,5 +1,5 @@
 import { Container } from 'pixi.js'
-import { HOUSE_BASE, type CircleBase, type Facing, type RectBase } from '../../sim/building.ts'
+import { HOUSE_BASE, type Facing } from '../../sim/building.ts'
 import { furnaceWorking, infuserWorking, millWorking, stationWorking } from '../../sim/feature-machines/machine.ts'
 import { isCraftCell } from '../../sim/feature-machines/recipe.ts'
 import { ritualReady } from '../../sim/feature-necronomicon/necronomicon.ts'
@@ -30,19 +30,24 @@ const PROP = {
 } as const satisfies Record<string, AtlasKey>
 
 const PUMP_STROKE = 1.6
-const PUMP_LIFT = 3
+const PUMP_SWING = 0.1
+const PUMP_HUB_X = 58 / 96
+const PUMP_HUB_Y = 12 / 48
+
+const TAP_PRESS = 0.5
+const TAP_FLOW = 0.15
+const TAP_HUB_X = 31 / 48
+const TAP_HUB_Y = 14 / 48
 
 const SAIL_REST = 45
 const SAIL_TURN = 2.4
 const SAIL_HUB_X = 24 / 48
 const SAIL_HUB_Y = 18 / 48
 
-function pumping(world: World, p: { base: RectBase | CircleBase }): boolean {
-  const col = p.base.shape === 'rect' ? p.base.col : Math.floor(p.base.cx - p.base.r)
-  const row = p.base.shape === 'rect' ? p.base.row : Math.floor(p.base.cy - p.base.r)
+function fillingAt(world: World, col: number, row: number, w: number): boolean {
   return world.seats.some(seat => {
     const head = seat.queue[0]
-    return head?.act === 'fill' && head.at.col >= col && head.at.col <= col + 1 && head.at.row === row
+    return seat.filling && head?.act === 'fill' && head.at.col >= col && head.at.col < col + w && head.at.row === row
   })
 }
 
@@ -55,13 +60,24 @@ export class PropsLayer {
 
   tick(world: World, now: number): void {
     this.arms.begin()
-    const phase = (now / 1000 / PUMP_STROKE) % 1
-    const lift = vfxReduced() ? 0 : Math.round(Math.sin(phase * 2 * Math.PI) * PUMP_LIFT)
+    const still = vfxReduced()
+    const swing = still ? 0 : Math.sin(((now / 1000 / PUMP_STROKE) % 1) * 2 * Math.PI) * PUMP_SWING
     world.pumps.forEach(p => {
       const col = p.base.shape === 'rect' ? p.base.col : Math.floor(p.base.cx - p.base.r)
       const row = p.base.shape === 'rect' ? p.base.row : Math.floor(p.base.cy - p.base.r)
       const s = this.arms.take(atlasTex('pump-arm'))
-      s.position.set(col * TILE, row * TILE + (pumping(world, p) ? lift : 0))
+      s.anchor.set(PUMP_HUB_X, PUMP_HUB_Y)
+      s.position.set((col + PUMP_HUB_X * 2) * TILE, (row + PUMP_HUB_Y) * TILE)
+      s.rotation = fillingAt(world, col, row, 2) ? swing : 0
+    })
+    const flow = still || Math.floor(now / 1000 / TAP_FLOW) % 2 === 0 ? 'tap-flow-a' : 'tap-flow-b'
+    world.taps.forEach(t => {
+      const on = fillingAt(world, t.base.col, t.base.row, 1)
+      const lever = this.arms.take(atlasTex('tap-lever'))
+      lever.anchor.set(TAP_HUB_X, TAP_HUB_Y)
+      lever.position.set((t.base.col + TAP_HUB_X) * TILE, (t.base.row + TAP_HUB_Y) * TILE)
+      lever.rotation = on ? TAP_PRESS : 0
+      if (on) this.arms.take(atlasTex(flow)).position.set(t.base.col * TILE, t.base.row * TILE)
     })
     const turn = vfxReduced() ? 0 : ((now / 1000 / SAIL_TURN) % 1) * 360
     for (const at of world.machines.values()) {
@@ -102,7 +118,7 @@ export class PropsLayer {
       const row = p.base.shape === 'rect' ? p.base.row : Math.floor(p.base.cy - p.base.r)
       put('pump-body', col, row)
     })
-    world.taps.forEach(t => put('tap', t.base.col, t.base.row))
+    world.taps.forEach(t => put('tap-body', t.base.col, t.base.row))
     world.wells.forEach(w => put('well', w.base.col, w.base.row))
     world.hangars.forEach(h => put('hangar', h.base.col, h.base.row))
     world.seedSilos.forEach(h => put('silo-seed', h.base.col, h.base.row))

@@ -6,7 +6,7 @@
 | unit | count |
 | stack limit | `STACK_MAX` (+ `bulk-up`) |
 | made by | a hen ([[features/chickens]]) |
-| sold at | not sold |
+| sold at | Market |
 
 An egg a hen lays on the ground of her pen, in a game with the `DLC_BnB` flag. The player takes it with **Pick up**.
 
@@ -22,7 +22,7 @@ A vehicle route picks it as the produce good `egg`, with the `DLC_BnB` flag only
 
 ## Selling
 
-`egg` is a `StallGoodId` with a price `EGG_SALE` (`unitOf`) and is in `CONTRACT_OFF`, so no contract asks for it. It is not in `STALL_IDS` and has no drop-off branch in `consignItem`, so the Market takes no eggs ([[features/market]]).
+`EGG_SALE` an egg × `freshMul(freshness)` × the `saleswoman` skill at the Market, with the price drop of a Plain fruit: step `SAT_STEP_FRUIT`, cap `SAT_IMPACT_FRUIT.plain` ([[features/market]]). Freshness sets the value at drop-off, the same rule as fruit. `egg` is in `CONTRACT_OFF`, so no contract asks for it.
 
 ## Art
 

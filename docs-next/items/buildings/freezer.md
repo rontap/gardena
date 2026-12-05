@@ -14,7 +14,7 @@ A chest that slows the loss of freshness: fruit inside loses freshness at `FREEZ
 |---|---|---|
 | SKU | `buy-freezer` | `buy-freezer-large` |
 | slots | `FREEZER_SLOTS` | `FREEZER_LARGE_SLOTS` |
-| obtained | Build, after `unlock-preservatives` | only while `World.prizeFreezers` is above 0, from contract prizes ([[features/contracts]]); placing one takes 1 from it and **Demolish** gives it back |
+| obtained | Build, after `unlock-preservatives` | only while `World.prizeFreezers` is above 0, bought with tokens after `unlock-preservatives` ([[features/tokens]]); placing one takes 1 from it and **Demolish** gives it back |
 
 ## Use
 

@@ -1,6 +1,6 @@
 # Animals
 
-Code: `defs/animals.ts` (`ANIMALS`, `FEED_VALUE`, `HOUSE_PIPE_RATE`, `DRINK_SECONDS`, `OUT_GAP`, `CALL_TILES`), `sim/animal.ts` (`Animal`, `Goal`, `Step`, `Doing`), `AnimalHouse` in `building.ts`, `feature-animals/animals.ts` (`tickHouse`, `animalsSeam`, `houseSite`, `houseJob`, `doHouse`, `buyAnimal`, `penOf`, `recommended`, `animalAt`), `feature-animals/names.ts` (`ANIMAL_NAME`, `houseLook`), `Enclosure.house` in `feature-enclosure/enclosure.ts`, the pen branch of `sproutGrass` (`feature-field/field.ts`), the panel `ui/feature-animals/house.tsx`, `HouseBars` and `AnimalBars` in `ui/status.tsx`, `view/chicken-art.ts` and `view/chicken-pose.ts`; see [[code-map]].
+Code: `defs/animals.ts` (`ANIMALS`, `FEED_VALUE`, `NAMED_FEED`, `HOUSE_PIPE_RATE`, `DRINK_SECONDS`, `OUT_GAP`, `CALL_TILES`), `sim/animal.ts` (`Animal`, `Goal`, `Step`, `Doing`), `AnimalHouse` in `building.ts`, `feature-animals/animals.ts` (`tickHouse`, `animalsSeam`, `houseSite`, `houseJob`, `doHouse`, `buyAnimal`, `penOf`, `recommended`, `animalAt`), `feature-animals/names.ts` (`ANIMAL_NAME`, `houseLook`), `Enclosure.house` in `feature-enclosure/enclosure.ts`, the pen branch of `sproutGrass` (`feature-field/field.ts`), the panel `ui/feature-animals/house.tsx`, `HouseBars`, `AnimalBars` and `animalStats` in `ui/status.tsx`, `view/chicken-art.ts` and `view/chicken-pose.ts`; see [[code-map]].
 Unlocked: the rules on this page are base game. Each animal kind and its building come with their own flag: chickens with `DLC_BnB` ([[features/chickens]]).
 
 ## Purpose
@@ -17,16 +17,16 @@ An animal turns the grass, ripe plants and weeds of a fenced area, and the feed 
 |---|---|
 | `price` | money for one animal from the building's panel |
 | `houseCap` | how many animals one building holds |
-| `lifeDays` | ends of day an animal lives |
+| `lifeDays`, `lifeSpread` | ends of day an animal lives: `lifeDays` − `lifeSpread` to `lifeDays` + `lifeSpread`, drawn at buying |
 | `tilesPer` | walkable pen tiles per animal in the recommended count |
 | `speed`, `runSpeed` | walking and running speed, tiles per second |
 | `roam` | farthest a walk with no need goes, in tiles |
 | `idleSeconds` | read by no rule; each standing animation sets its own length |
 | `eatSeconds` | time to eat what one tile holds |
-| `seek` | water or food level below which the animal goes to drink or eat |
+| `seekWater`, `seekFood` | water level below which the animal goes to drink, food level below which it goes to eat |
 | `waterPerSec`, `foodPerSec` | level lost per second |
 | `waterTol`, `foodTol` | width of the green range |
-| `drinkLiters` | litres taken from the building for a full water level |
+| `dayLiters` | litres one animal drinks in a day; a full water level is `dayLiters` ÷ (`waterPerSec` × `DAY_SECONDS`) litres |
 | `gainSeconds`, `sadSeconds` | happiness gain and loss times |
 | `laySeconds` | time per product at `HAPPY_MAX` |
 | `product` | the item the animal lays |
@@ -53,7 +53,7 @@ A pen is a fenced area that holds exactly one animal building (`Enclosure.house`
 
 ### Buying
 
-**Buy chicken** on the building's panel sends `Act.buyAnimal`; `buyAnimal` adds one animal for `price` while the building holds fewer than `houseCap` and the farm can pay. This is the only way an animal comes onto the farm. The animal starts inside the building, at its door, Plain (`Animal.named` false), at `HAPPY_START`, with water and food at 1 and age 0. Its name is drawn on the `animals` stream from the names no other animal in the same building has.
+**Buy chicken** on the building's panel sends `Act.buyAnimal`; `buyAnimal` adds one animal for `price` while the building holds fewer than `houseCap` and the farm can pay. This is the only way an animal comes onto the farm. The animal starts inside the building, at its door, Plain (`Animal.named` false), at `HAPPY_START`, with water and food at 1 and age 0. Its name is drawn on the `animals` stream from the names no other animal in the same building has, and its life (`Animal.life`) from the whole days `lifeDays` − `lifeSpread` to `lifeDays` + `lifeSpread`, each equally likely.
 
 The panel shows a recommended count: the pen's walkable tiles ÷ `tilesPer`, rounded down (`recommended`), 0 with no pen. It does not limit buying.
 
@@ -77,38 +77,43 @@ Happiness runs from 0 to `HAPPY_MAX` and starts at `HAPPY_START` (the plant cons
 
 ### Drinking and eating
 
-Water and feed come from the building's stores (`fromStores`), for a level below `seek`: drinking fills the water level to 1 and takes (1 − level) × `drinkLiters` litres; with less in the store it takes all of it, and the level rises by that share. Eating feed takes what the food level lacks from the feed store, or all of it.
+Water comes from the building's water store (`fromStores`) for a water level below `seekWater`: drinking fills the level to 1 and takes what it lacks in litres, a full level being `dayLiters` ÷ (`waterPerSec` × `DAY_SECONDS`) litres, so an animal drinks `dayLiters` a day; with less in the store it takes all of it, and the level rises by that share. Feed comes from the feed store for a food level below `seekFood`: eating takes what the level lacks, or all of it.
 
 Food also comes from the pen's ground:
 
 | eaten | food added | the tile after |
 |---|---|---|
 | Grass | `FEED_VALUE.grass` | bare untilled ground |
-| a ripe plant | `FEED_VALUE.fruit` | an empty plot with the same soil |
+| a ripe plant | `FEED_VALUE.fruit`, + `NAMED_FEED` when Named | an empty plot with the same soil |
 | a weed | `FEED_VALUE.weed` | an empty plot with the same soil |
+| an item on the ground with a feed value | its `unitFeed`, as in the feed store | one item fewer on the ground |
 
-Eating a tile takes `eatSeconds`; the food is added at the end if the tile still holds it. Food above 1 is lost. Growing plants, dead plants, Rotten produce, trees, mushrooms and items on the ground are not eaten.
+The items on the ground an animal eats are the ones the feed store takes: fruit of any crop at any freshness, seeds, tree seeds and Cut grass (`groundFood`).
+
+An animal eats a thing only when its food added fits in what the food level lacks (`fits`): a level plus the food added never passes 1. A tile is eaten from its first item on the ground that fits, one item per eat; with none, from its Grass, ripe plant or weed if that fits. A hungry animal passes a thing too large for it and goes to the nearest tile holding one that fits.
+
+Eating a tile takes `eatSeconds`; the food is added at the end if the tile still holds a thing that fits. Growing plants, dead plants, Rotten produce, trees, mushrooms and other items on the ground are not eaten.
 
 ### The building's water and feed
 
 Each step the building pulls up to `HOUSE_PIPE_RATE` × `dt` litres, not above `waterStore`, from the water network at any corner of its tiles (`netOfCell`, [[features/water]]), through `World.pullWater`, so litres from a Pump are billed. **Fill water** with a bucket holding water pours what fits and leaves the rest in the bucket.
 
-The feed store takes items with a feed value, in feed level units: fruit of any crop (`FEED_VALUE.fruit`), seeds and tree seeds (`FEED_VALUE.seeds`), and Cut grass (`FEED_VALUE.grass`). Quality, freshness and variety do not change the value. It takes as many items as fit whole under `feedStore` (`houseTakes`): from the hand (**Feed**) and from a vehicle at its unload spots, the tiles above its north side ([[systems/building-io]]). A Chest beside it does not feed it: `pullMachineStores` reads only machines (`isIoCell`).
+The feed store takes items with a feed value (`unitFeed`), in feed level units: fruit of any crop (`FEED_VALUE.fruit`), seeds and tree seeds (`FEED_VALUE.seeds`), Grass seeds (`FEED_VALUE.grassSeeds`), and Cut grass (`FEED_VALUE.grass`). A Named fruit, seed or tree seed adds `NAMED_FEED` to its value. Quality and freshness do not change the value. It takes as many items as fit whole under `feedStore` (`houseTakes`): from the hand (**Feed**) and from a vehicle at its unload spots, the tiles above its north side ([[systems/building-io]]). A Chest beside it does not feed it: `pullMachineStores` reads only machines (`isIoCell`).
 
 ### What an animal does
 
 An animal with no steps plans a goal, first match in this order (`plan`):
 
 1. Twilight, or waiting: walk to the entry, go in, stay inside.
-2. Water below `seek` and water in the store: go in, drink, stay `DRINK_SECONDS`, come out.
-3. Food below `seek`: walk to a point inside the nearest walkable pen tile with Grass, a ripe plant or a weed that no other animal of the building is going to, and eat it. With none, and feed in the store: go in, eat feed, stay `DRINK_SECONDS`, come out. With neither, the next rule.
+2. Water below `seekWater` and water in the store: go in, drink, stay `DRINK_SECONDS`, come out.
+3. Food below `seekFood`: walk to a point inside the nearest walkable pen tile holding Grass, a ripe plant, a weed or an item it eats on the ground that fits its food level, that no other animal of the building is going to, and eat it. With none, and feed in the store: go in, eat feed, stay `DRINK_SECONDS`, come out. With neither, the next rule.
 4. A gardener of a seat that is in, not driving, holding an item with a feed value, within `CALL_TILES`: go to a point about 0.8 tiles from them, running when farther than 1.2 tiles, turn to them, peck or look around.
 5. Lay bar at 1: sit for 2.2 seconds, then lay.
 6. Otherwise, 7 times in 10: walk to a point between 0.8 tiles and `roam` away, near another animal's destination, then play one standing animation; 3 times in 10, play it where it stands.
 
 Standing animations and their weights: peck 30, scratch 25, look around 20, preen 10, sit 10, flap 5. A scratch steps 0.1 tiles back on a walkable tile.
 
-The steps are dropped and a goal planned again when Twilight starts or ends, when waiting starts or ends, when the target tile no longer holds food, and, for a walk with no need, a call or a lay, when a gardener's call starts or stops.
+The steps are dropped and a goal planned again when Twilight starts or ends, when waiting starts or ends, when the target tile no longer holds food that fits, and, for a walk with no need, a call or a lay, when a gardener's call starts or stops.
 
 **Moving.** An animal walks at `speed`, `runSpeed` when running, straight to its target when every point of the line is at least 0.2 tiles inside walkable tiles; otherwise along a shortest way over walkable tiles in eight directions, never cutting a corner, with straight stretches where the line is clear. A point it chooses is at least 0.4 tiles from every other outside animal of its building and from their destinations. It faces one of eight bearings; it turns one bearing per 0.045 seconds and does not walk while more than one bearing away from its way.
 
@@ -116,7 +121,7 @@ The steps are dropped and a goal planned again when Twilight starts or ends, whe
 
 **Sunrise.** Outside Twilight and while not waiting, an inside animal with no steps comes out, one every `OUT_GAP` seconds per building.
 
-Inside at Twilight an animal drinks and eats from the stores whenever a level is below `seek`, without walking.
+Inside at Twilight an animal drinks and eats from the stores whenever water is below `seekWater` or food below `seekFood`, without walking.
 
 Random choices are drawn on the `animals` stream from the building's origin, the animal's place in the building's list, the day, the clock in milliseconds, and a salt ([[systems/rng]]).
 
@@ -128,7 +133,7 @@ Each animal has a lay bar from 0 to 1. Except while waiting, it fills by happine
 
 At every end of day each animal's age rises by 1 (`animalsSeam`, [[systems/tick]]). An animal dies:
 
-- at the end of day on which its age reaches `lifeDays`;
+- at the end of day on which its age reaches its own life, drawn at buying;
 - on the step its happiness is 0 while its water or its food is 0.
 
 A dead animal leaves its building's list and puts one [[items/other/bones]] on the ground on its tile, or in front of the building while inside.
@@ -153,7 +158,7 @@ farm grass >= CHUNK x owned chunks  ->  one bare tile inside a pen, if there is 
 - Hover the building: its name and **{n} of {cap} {animals}**, with **Feed** (percent) and **Water** (litres) bars; while waiting, **open fence, close it to let the {animals} out**.
 - Hover a tile an animal stands on: the animal nearest the tile's centre, its name with **Happiness**, **Water** and **Food** bars (`animalAt`).
 - Prompts on the building (`houseJob`): **Feed** with an item it takes, **Fill water** with a bucket holding water while the store has room, otherwise **Open {name}**.
-- Panel (`HouseUi`): the building's name; **Feed** and **Water** bars of its stores; **{n} of {cap} {animals}**; **Recommended for this area: {n}**; one row per animal with its name, **{d} of {life} days**, **Happiness**, **Water** and **Food** bars; **Buy {animal}** with its price, greyed with **{name} full** or **Cannot afford** when refused.
+- Panel (`HouseUi`): the building's name; **Feed** and **Water** bars of its stores; **{n} of {cap} {animals}**; **Recommended for this area: {n}**; a table with **Happiness**, **Water** and **Food** named once over their columns and one line per animal: its name, **{d} of {life} days** and the three bars, thinner than the hover bars and without percent; **Buy {animal}** with its price, greyed with **{name} full** or **Cannot afford** when refused.
 
 ## Guest
 
@@ -161,7 +166,7 @@ A guest can do everything on this page, buying included.
 
 ## Save and sync
 
-Saved on the building's cell: the feed and water stores, and for each animal its kind, name, `named`, age, happiness, water, food, lay bar, position, bearing and whether it is inside. Goals and steps are not saved: `World.rebase` calls `forget` on every animal building, which clears them and the building's Sunrise gap, and each animal plans again. `Enclosure.house` is not saved; `rebuild` sets it. The digest carries, on the building's origin cell, its animal count and each animal's happiness, water and food.
+Saved on the building's cell: the feed and water stores, and for each animal its kind, name, life, `named`, age, happiness, water, food, lay bar, position, bearing and whether it is inside. Goals and steps are not saved: `World.rebase` calls `forget` on every animal building, which clears them and the building's Sunrise gap, and each animal plans again. `Enclosure.house` is not saved; `rebuild` sets it. The digest carries, on the building's origin cell, its animal count and each animal's happiness, water and food.
 
 ## Art
 
@@ -179,10 +184,13 @@ Each kind has a building prop and Build face. The animal is drawn in code, not f
 | `animals.needs` | water and food fall by their rates; drinking and eating from the building take only what the level lacks | none |
 | `animals.happiness` | a red range lowers happiness by `dt` ÷ `sadSeconds`; with none red each green range adds `dt` ÷ `gainSeconds` | none |
 | `animals.graze` | an animal eats Grass, ripe plants and weeds in its pen, leaving bare ground or an empty plot with its soil; it eats no growing plant and no tree | none |
-| `animals.feed` | the building takes fruit, seeds, tree seeds and Cut grass at their `FEED_VALUE`, only as many as fit whole under `feedStore` | none |
+| `animals.ground-food` | a hungry animal eats fruit, seeds, tree seeds and Cut grass on the ground in its pen, one item per eat, at their `unitFeed`; it eats no other item | `animals.test.ts` |
+| `animals.fits` | an animal eats a thing only when the food it adds fits in what its food level lacks, so the level never passes 1; a hungry animal passes a nearer thing that does not fit for one that does | `animals.test.ts` |
+| `animals.feed` | the building takes fruit, seeds, tree seeds, Grass seeds and Cut grass at their `unitFeed`, a Named one with `NAMED_FEED` added, only as many as fit whole under `feedStore` | none |
 | `animals.water` | the building takes up to `HOUSE_PIPE_RATE` litres a second through `pullWater` from a network at a corner of its tiles; **Fill water** pours what fits | none |
 | `animals.lay` | the lay bar fills by happiness ÷ `HAPPY_MAX` ÷ `laySeconds`; at 1 the product goes on the animal's tile, or in front of the building while inside | `animals.test.ts` |
-| `animals.die` | an animal dies at the end of day its age reaches `lifeDays`, or when its happiness is 0 while its water or food is 0, and leaves one Bones | none |
+| `animals.life` | a bought animal's life is a whole number of days from `lifeDays` − `lifeSpread` to `lifeDays` + `lifeSpread`, and the save keeps it | `animals.test.ts` |
+| `animals.die` | an animal dies at the end of day its age reaches its life, or when its happiness is 0 while its water or food is 0, and leaves one Bones | none |
 | `animals.wait` | in no pen, the animals go inside; water, food, happiness and the lay bar hold while the age still rises; they come out when the building is in a pen again | none |
 | `animals.pen-grass` | below the farm's grass limit grass grows as wild grass; at the limit one bare tile inside a pen grows grass on the same step, and no tile outside a pen does | none |
 | `animals.save` | stores and every animal's saved fields load back as saved | `animals.test.ts` |

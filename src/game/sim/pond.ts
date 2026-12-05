@@ -1,8 +1,12 @@
+import { m } from '../../paraglide/messages.js'
 import { POND_NEAR, POND_TIERS, pondSizeMul } from '../defs/pond.ts'
+import { WEATHER_NAME } from '../defs/weather.ts'
 import { occupiedCells, type Coord, type Tree } from './building.ts'
 import { DAY_SECONDS } from './clock.ts'
+import { isTilled } from './plot.ts'
 import { cellKey } from './sensor.ts'
 import { BIG_TICK, type Soil } from './soil.ts'
+import { pondMul } from './weather.ts'
 import type { World } from './world.ts'
 
 export type PondWater = { readonly at: Coord; readonly perDay: number; readonly fillMul: number }
@@ -73,8 +77,32 @@ function treeWater(world: World, tree: Tree): PondWater | undefined {
 export function pondWaterOf(world: World, at: Coord): PondWater | undefined {
   const c = world.cell(at)
   if (c.kind === 'tree') return treeWater(world, c)
-  if (c.kind === 'growing') return pondReach(world).get(cellKey(at))
-  return undefined
+  const open = c.kind === 'untilled' ? world.pavingAt(at) === 'none' : isTilled(c)
+  return open ? pondReach(world).get(cellKey(at)) : undefined
+}
+
+function pondDayMul(world: World): number {
+  return pondMul(world.weather(world.clock.day))
+}
+
+export function pondRate(world: World, water: PondWater): number {
+  return water.perDay * pondDayMul(world)
+}
+
+export function pondReachTiles(world: World): { at: Coord; perDay: number }[] {
+  const tiles: { at: Coord; perDay: number }[] = []
+  pondReach(world).forEach(reach => {
+    const water = pondWaterOf(world, reach.at)
+    if (water !== undefined) tiles.push({ at: reach.at, perDay: pondRate(world, water) })
+  })
+  return tiles
+}
+
+export function pondLine(world: World, water: PondWater): string {
+  const weather = world.weather(world.clock.day)
+  const n = Math.round(pondRate(world, water) * 100) / 100
+  if (pondMul(weather) === 1) return m.hud_pond_water({ n })
+  return m.hud_pond_water_reduced({ n, weather: WEATHER_NAME[weather]().toLowerCase() })
 }
 
 function pondCap(soil: Soil, water: PondWater): number {
@@ -85,25 +113,26 @@ export function pondFeeding(soil: Soil, water: PondWater | undefined): boolean {
   return water !== undefined && soil.water < pondCap(soil, water)
 }
 
-function feed(soil: Soil, water: PondWater): boolean {
+function feed(soil: Soil, water: PondWater, mul: number): boolean {
   if (!pondFeeding(soil, water)) return false
-  soil.soak(Math.min(water.perDay * SHARE, pondCap(soil, water) - soil.water))
+  soil.soak(Math.min(water.perDay * mul * SHARE, pondCap(soil, water) - soil.water))
   return true
 }
 
 export function tickPond(world: World): boolean {
   let fed = false
+  const mul = pondDayMul(world)
   const trees = new Map<string, { tree: Tree; water: PondWater }>()
   pondReach(world).forEach(water => {
     const c = world.cell(water.at)
-    if (c.kind === 'growing' && feed(c.soil, water)) fed = true
+    if (c.kind === 'growing' && feed(c.soil, water, mul)) fed = true
     if (c.kind !== 'tree') return
     const k = cellKey(c.base)
     const held = trees.get(k)
     trees.set(k, { tree: c, water: held === undefined ? water : stronger(held.water, water) })
   })
   trees.forEach(({ tree, water }) => {
-    if (feed(tree.soil, water)) fed = true
+    if (feed(tree.soil, water, mul)) fed = true
   })
   return fed
 }

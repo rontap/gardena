@@ -53,7 +53,7 @@ def tok(c):
 
 
 root = Path(r"C:\Users\ronta\PycharmProjects\gardena\src\assets\skills")
-out = Path(r"C:\Users\ronta\PycharmProjects\gardena\.tmp-portraits")
+out = Path(r"C:\Users\ronta\PycharmProjects\gardena\scripts\art\portraits")
 
 for name in ["portrait-player.svg", "portrait-husband.svg", "portrait-daughter.svg"]:
     img = raster(root / name)

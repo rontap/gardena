@@ -25,4 +25,4 @@ Renderer: **PixiJS v8 canvas world**. HUD/panels are React + Tailwind, not Pixi.
 
 App lives at repo root: `package.json`, `vite.config.ts`, `src/`. Tailwind v4 via `@tailwindcss/vite`. `npm run dev` / `npm run build`. `base` is `./`, so `dist/` runs from any path, including GitHub Pages under the repository name. Project `.npmrc` sets `audit=false`: electron-builder's tree makes the registry audit POST stall `npm i`.
 
-Vitest: `npm test` (sim). Playwright: `npm run e2e`, config `playwright.config.ts`, specs `e2e/`. Both run `npm run lint` (`no-defensive.mjs`, then oxlint) first and stop if it fails.
+Vitest: `npm test` (sim). Playwright: `npm run e2e`, config `e2e/playwright.config.ts`, specs `e2e/`. Both run `npm run lint` (`no-defensive.mjs`, then oxlint) first and stop if it fails.

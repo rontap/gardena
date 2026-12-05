@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
-  testDir: 'e2e',
+  testDir: '.',
   timeout: 90_000,
   workers: process.env.CI ? 1 : 2,
   fullyParallel: !process.env.CI,
@@ -16,6 +16,7 @@ export default defineConfig({
     url: 'http://localhost:5173',
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
+    cwd: '..',
     stdout: 'pipe',
     stderr: 'pipe',
   },

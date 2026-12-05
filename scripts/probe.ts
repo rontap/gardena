@@ -1,8 +1,8 @@
-import { World } from './src/game/sim/world.ts'
-import { Plant } from './src/game/sim/plant.ts'
-import { Soil, SOIL_WATER_MAX, SOIL_WATER_MID } from './src/game/sim/soil.ts'
-import { CompostBox } from './src/game/sim/building.ts'
-import { makeCompost } from './src/game/sim/item.ts'
+import { World } from '../src/game/sim/world.ts'
+import { Plant } from '../src/game/sim/plant.ts'
+import { Soil, SOIL_WATER_MAX, SOIL_WATER_MID } from '../src/game/sim/soil.ts'
+import { CompostBox } from '../src/game/sim/building.ts'
+import { makeCompost } from '../src/game/sim/item.ts'
 
 function run(w: World, seconds: number): void {
   const n = Math.ceil(seconds * 15)

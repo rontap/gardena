@@ -28,6 +28,9 @@ dist-ssr
 # electron
 release
 
+# playwright output
+e2e/test-results
+
 # audio analysis: decoded tracks and stems stay local
 music-analysis/**/*.wav
 music-analysis/**/*.mp3

@@ -9,6 +9,6 @@ if (!version) throw new Error('no version in docs-next/process/versions.md')
 
 execFileSync(
   process.execPath,
-  [join(root, 'node_modules/electron-builder/cli.js'), `--config.extraMetadata.version=${version}`, ...process.argv.slice(2)],
+  [join(root, 'node_modules/electron-builder/cli.js'), '--config=electron/electron-builder.yml', `--config.extraMetadata.version=${version}`, ...process.argv.slice(2)],
   { cwd: root, stdio: 'inherit' },
 )

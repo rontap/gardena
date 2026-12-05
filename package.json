@@ -12,7 +12,7 @@
     "build": "node scripts/no-defensive.mjs && vite build && tsc -b",
     "lint": "node scripts/no-defensive.mjs && oxlint",
     "test": "npm run lint && vitest run --dir src --coverage",
-    "e2e": "npm run lint && playwright test",
+    "e2e": "npm run lint && playwright test -c e2e/playwright.config.ts",
     "preview": "vite preview",
     "electron": "electron .",
     "electron-build": "npm run build && node scripts/electron-build.mjs"

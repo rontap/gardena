@@ -13,18 +13,21 @@ import {
   type Coord,
   ROW_SKU,
   type SeedLevel,
+  SKU_FOOT,
 } from '../building.ts'
 import { generateChunk } from '../gen.ts'
 import { packSku, type SkuId } from '../ids.ts'
 import { boughtSeedQuality } from '../store.ts'
 import { skuItem } from '../item.ts'
+import { Act } from '../log.ts'
 import { aoe, edgeKey, vertexKey, vertsOf, type Edge, type Sprinkler, type Vertex } from '../pipe.ts'
 import { isPlot } from '../plot.ts'
 import { maybeSay, NOT_OWNED, readPrompt, TOO_FAR, valvePrompt } from '../prompt.ts'
 import { atJob } from '../reach.ts'
 import { hitsEdge, hitsVertex } from '../sensor.ts'
 import { additiveStoreAt, seedStoreAt } from '../store.ts'
-import type { BuyFail, ExpandFace, World } from '../world.ts'
+import type { Quarter, Turn } from '../stand.ts'
+import type { BuyFail, ExpandFace, Place, World } from '../world.ts'
 import { confirmPlace, deleteBuildingBody, pruneVert } from './place.helpers.ts'
 
 export { confirmPlace, deleteBuildingBody }
@@ -180,6 +183,23 @@ export function rotatePlaceBody(w: World): void {
   }
 }
 
+export function canTurn(place: Place): boolean {
+  return 'turn' in place && SKU_FOOT[place.id] !== undefined
+}
+
+export function turnPlace(w: World, by: Turn): void {
+  w.commit({ a: Act.turnPlace, t: w.now, p: w.local, by })
+}
+
+export function turnPlaceBody(w: World, by: Turn): void {
+  const { place } = w.act
+  if (!('turn' in place)) return
+  const foot = SKU_FOOT[place.id]
+  if (foot === undefined) return
+  w.act.place = { ...place, turn: ((place.turn + (foot.w === foot.h ? by : 2)) % 4) as Quarter }
+  w.ping()
+}
+
 export function clickBody(w: World, at: Coord): 'queued' | 'placed' | 'blocked' | 'noop' {
   if (w.driverVehicle(w.act.id) !== undefined) return 'noop'
   if (!inWorld(at, w.owned)) {
@@ -241,7 +261,7 @@ export function buyBody(w: World, id: SkuId, at: Coord): BuyFail | undefined {
   }
   if (id === 'buy-sprinkler-vert') w.act.place = { kind: 'sku', id: 'buy-sprinkler-vert', facing: 'ns' }
   else if (id === 'buy-sorter') w.act.place = { kind: 'sku', id: 'buy-sorter', facing: 'e' }
-  else w.act.place = { kind: 'sku', id }
+  else w.act.place = { kind: 'sku', id, turn: 0 }
   w.ping()
   return undefined
 }

@@ -94,6 +94,15 @@ def fall(n, at, long, a, b, up=0):
     return [(q - p) * u for p, q in zip(a[:2], b[:2])] + [(b[2] - a[2]) * u + 4 * up * u * (1 - u)]
 
 
+def placed(m, make, at, turn=(0, 0, 0)):
+    """`put` of joinery.py for a part of a Machine: builds at the origin, turns, moves to `at`."""
+    since = [len(faces) for faces in m.node.lists]
+    make()
+    r, o = euler(turn), flip(at)
+    for faces, k in zip(m.node.lists, since):
+        faces[k:] = [([r @ p + o for p in b], region, uv, r @ q) for b, region, uv, q in faces[k:]]
+
+
 RGB['F'] = (0xe0, 0x46, 0x10)  # fire of the palette, which gen.py has no letter for
 
 

@@ -1,11 +1,15 @@
 import { Group, PerspectiveCamera, Scene, WebGLRenderer } from 'three'
 import { PALETTE } from '../defs/shape.ts'
 import type { Coord } from '../sim/building.ts'
+import { canTurn, turnPlace } from '../sim/feature-place/place.ts'
+import { tickSound } from '../sim/feature-sound/sound.ts'
 import type { VehicleId } from '../sim/ids.ts'
 import type { Prompt, PromptHit } from '../sim/prompt.ts'
+import type { Gait } from '../sim/walk.ts'
 import type { Place, World } from '../sim/world.ts'
 import { clickHit } from '../view/hit.ts'
 import { coverFoot, hiveFoot, strokeFoot } from '../view/outline.ts'
+import { vfxReduced } from '../view/vfx.ts'
 import { aim, type StandingAt } from './aim/aim.ts'
 import { SCREEN_CENTRE, screenRay, type ScreenPoint } from './aim/ray.ts'
 import { Arm } from './arm.ts'
@@ -13,20 +17,27 @@ import { noKeys, strideOf, turnOf, type Held, type Look } from './axes.ts'
 import { Crowd } from './crowd.ts'
 import { Ghost } from './ghost.ts'
 import { Ground } from './ground.ts'
+import { Hop } from './hop.ts'
 import { Lines, type Loop } from './lines.ts'
 import { loadLooks, type Looks } from './looks.ts'
+import { Machines } from './machines.ts'
+import { Marks } from './marks.ts'
 import { Movers } from './movers.ts'
 import { buildings, placeStill } from './places.ts'
 import { Relief } from './relief.ts'
+import { SHADOWS } from './shade.ts'
 import { HAND_LAYER, Sky } from './sky.ts'
 import { standings } from './standing.ts'
 import { Things } from './things.ts'
 import { loadSheets, Tiles, type Sheets } from './tiles.ts'
 import { Walker } from './walker.ts'
+import { Wheel } from './wheel.ts'
 
 export const EYE = 1.6
 
 const FOV = 70
+const RUN_FOV = 74
+const FOV_EASE = 8
 const NEAR = 0.08
 const FAR = 130
 const SIGHT = 26
@@ -36,6 +47,7 @@ const MOUSE = 0.0022
 const STILL_PX = 3
 const CHUNK_TILES = 32
 const EVERYWHERE = 4096
+const GROUND_BUILDS = 2
 
 const NEVER_HELD = ['WrongDocumentError', 'NotSupportedError']
 
@@ -85,7 +97,7 @@ function loopsOf(world: World, tile: Coord | undefined, place: Place, ok: boolea
 
 export class FirstWorld {
   private readonly host: HTMLElement
-  private readonly world: World
+  readonly world: World
   private readonly on: FirstEvents
   private readonly looks: Looks
   private readonly renderer: WebGLRenderer
@@ -98,15 +110,19 @@ export class FirstWorld {
   private readonly tiles: Tiles
   private readonly still: Crowd
   private readonly moving: Crowd
-  private readonly movers = new Movers()
+  private readonly machines: Machines
+  private movers = new Movers()
   private readonly things = new Things()
   private readonly arm: Arm
   private readonly lines: Lines
   private readonly ghost: Ghost
+  private readonly marks: Marks
   private readonly sky: Sky
-  private readonly walker: Walker
+  private walker: Walker
+  private readonly hop = new Hop()
+  private readonly wheel = new Wheel()
   private readonly look: Look = { yaw: Math.PI, pitch: -0.12 }
-  private readonly off = new AbortController()
+  private off = new AbortController()
   private readonly sizer: ResizeObserver
   private readonly unsub: () => void
   private held: Held = noKeys()
@@ -132,6 +148,8 @@ export class FirstWorld {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, PIXELS))
     this.renderer.autoClear = false
     this.renderer.info.autoReset = false
+    this.renderer.shadowMap.enabled = SHADOWS
+    this.renderer.shadowMap.autoUpdate = false
     this.renderer.domElement.className = 'absolute inset-0 h-full w-full'
     host.appendChild(this.renderer.domElement)
     this.scene.add(this.field, this.camera)
@@ -142,9 +160,11 @@ export class FirstWorld {
     this.tiles = new Tiles(this.field, sheets)
     this.still = new Crowd(this.field, looks, CHUNK_TILES)
     this.moving = new Crowd(this.field, looks, EVERYWHERE)
+    this.machines = new Machines(looks)
     this.arm = new Arm(this.camera, this.things)
     this.lines = new Lines(this.field)
     this.ghost = new Ghost(this.field, looks)
+    this.marks = new Marks(this.field, looks, sheets.soil)
     this.sky = new Sky(this.scene)
     this.walker = new Walker(world)
     this.unsub = world.on((kind, reasons) => {
@@ -153,13 +173,35 @@ export class FirstWorld {
     this.sizer = new ResizeObserver(() => this.resize())
     this.sizer.observe(host)
     this.resize()
-    this.listen()
-    this.renderer.setAnimationLoop(() => this.frame(performance.now()))
   }
 
   static async mount(host: HTMLElement, world: World, on: FirstEvents, paused: boolean): Promise<FirstWorld> {
     const [looks, sheets] = await Promise.all([loadLooks(), loadSheets()])
-    return new FirstWorld(host, world, on, looks, sheets, paused)
+    const view = new FirstWorld(host, world, on, looks, sheets, paused)
+    await view.warm()
+    return view
+  }
+
+  show(): void {
+    const now = performance.now()
+    this.walker = new Walker(this.world)
+    this.movers = new Movers()
+    this.hop.rest()
+    this.seen = ''
+    this.stale = true
+    this.last = now
+    this.off = new AbortController()
+    this.listen()
+    this.frame(now, Infinity)
+    this.renderer.setAnimationLoop(() => this.frame(performance.now(), GROUND_BUILDS))
+  }
+
+  hide(): void {
+    this.renderer.setAnimationLoop(null)
+    this.off.abort()
+    this.hold('freed')
+    this.cursor = 'away'
+    this.drag = 'none'
   }
 
   hook(): FirstHook {
@@ -210,11 +252,8 @@ export class FirstWorld {
   }
 
   destroy(): void {
-    this.renderer.setAnimationLoop(null)
-    this.off.abort()
     this.sizer.disconnect()
     this.unsub()
-    this.hold('freed')
     this.still.dispose()
     this.moving.dispose()
     this.lines.dispose()
@@ -222,6 +261,7 @@ export class FirstWorld {
     this.things.dispose()
     this.tiles.dispose()
     this.ground.dispose()
+    this.marks.dispose()
     this.sky.dispose()
     this.looks.dispose()
     this.renderer.dispose()
@@ -252,6 +292,10 @@ export class FirstWorld {
     const press = (e: KeyboardEvent, down: boolean): void => {
       const k = e.key.toLowerCase()
       if (k === 'w' || k === 'a' || k === 's' || k === 'd') this.held[k] = down
+      this.held.run = e.shiftKey
+      if (e.code !== 'Space') return
+      this.held.jump = down
+      if (!typing(e.target)) e.preventDefault()
     }
     document.addEventListener(
       'mousemove',
@@ -320,6 +364,17 @@ export class FirstWorld {
       },
       { signal },
     )
+    canvas.addEventListener(
+      'wheel',
+      e => {
+        e.preventDefault()
+        const { world } = this
+        if (!canTurn(world.seats[world.local].place)) return
+        const n = this.wheel.notches(e)
+        for (let i = 0; i < Math.abs(n); i++) turnPlace(world, n > 0 ? 1 : 3)
+      },
+      { signal, passive: false },
+    )
     window.addEventListener(
       'keydown',
       e => {
@@ -349,8 +404,8 @@ export class FirstWorld {
 
   private seenAt(at: ScreenPoint): Seen | undefined {
     const { world, camera, relief } = this
-    const eye = { x: this.walker.x, y: this.walker.y, up: relief.heightAt(this.walker.x, this.walker.y) + EYE }
-    const aimed = aim(screenRay(eye, this.look, { fovDegrees: FOV, aspect: camera.aspect }, at), SIGHT, relief.terrain, this.standingAt)
+    const eye = { x: this.walker.x, y: this.walker.y, up: this.eyeUp() }
+    const aimed = aim(screenRay(eye, this.look, { fovDegrees: camera.fov, aspect: camera.aspect }, at), SIGHT, relief.terrain, this.standingAt)
     if (aimed.kind === 'none') return undefined
     const spot = aimed.kind === 'part' ? { x: aimed.tile.col + 0.5, y: aimed.tile.row + 0.5 } : aimed.point
     const hit = clickHit(world, spot.x, spot.y, 'off')
@@ -376,27 +431,51 @@ export class FirstWorld {
     this.camera.updateProjectionMatrix()
   }
 
-  private frame(now: number): void {
-    const { world, relief, camera, renderer } = this
+  private async warm(): Promise<void> {
+    const now = performance.now()
+    this.movers.update(this.world, now)
+    this.rebuild()
+    this.stand(now, 0, Infinity)
+    this.sky.update(this.world.clock.t, this.camera, this.look.yaw)
+    await this.renderer.compileAsync(this.scene, this.camera)
+    this.draw()
+  }
+
+  private frame(now: number, builds: number): void {
+    const { world, relief, camera } = this
     const dt = (now - this.last) / 1000
     this.last = now
     this.fps = this.fps * 0.95 + 0.05 / Math.max(dt, 0.001)
-    world.drainBursts()
-    world.drainCues()
+    tickSound(world)
     this.movers.update(world, now)
-    const walking = this.walk(now, dt)
+    const gait = this.walk(now, dt)
+    this.widen(gait, dt)
     if (this.stale) this.rebuild()
-    this.ground.update(world, relief, this.walker.x, this.walker.y)
+    this.stand(now, dt, builds)
+    this.see()
+    this.arm.update(world.seats[world.local], gait, this.ride !== 'none', dt)
+    this.sky.update(world.clock.t, camera, this.look.yaw)
+    this.marks.end(world, relief, this.sky.light, camera.position, now)
+    this.draw()
+  }
+
+  private stand(now: number, dt: number, builds: number): void {
+    const { world, relief, camera } = this
+    this.ground.update(world, relief, this.walker.x, this.walker.y, builds)
     this.moving.begin()
     this.movers.place(world, relief, this.moving, now)
+    this.marks.begin()
+    this.machines.place(world, this.moving, camera.position, dt, m => this.marks.machine(world, this.machines, m, camera.position, now))
     this.moving.end()
-    camera.position.set(this.walker.x, relief.heightAt(this.walker.x, this.walker.y) + EYE, this.walker.y)
+    camera.position.set(this.walker.x, this.eyeUp(), this.walker.y)
     camera.rotation.set(this.look.pitch, this.look.yaw, 0)
-    this.see()
-    this.arm.update(world.seats[world.local], walking, this.ride !== 'none', dt)
-    this.sky.update(world.clock.t, camera)
+  }
+
+  private draw(): void {
+    const { camera, renderer } = this
     renderer.info.reset()
     renderer.clear()
+    renderer.shadowMap.needsUpdate = true
     camera.layers.set(0)
     renderer.render(this.scene, camera)
     renderer.clearDepth()
@@ -420,7 +499,19 @@ export class FirstWorld {
     else this.ghost.show(this.relief, place, seen.tile, ok)
   }
 
-  private walk(now: number, dt: number): boolean {
+  private eyeUp(): number {
+    const { x, y } = this.walker
+    return this.relief.heightAt(x, y) + EYE + this.hop.up
+  }
+
+  private widen(gait: Gait | 'none', dt: number): void {
+    const { camera } = this
+    const fov = gait === 'run' && !vfxReduced() ? RUN_FOV : FOV
+    camera.fov += (fov - camera.fov) * Math.min(1, dt * FOV_EASE)
+    camera.updateProjectionMatrix()
+  }
+
+  private walk(now: number, dt: number): Gait | 'none' {
     const { world, walker, movers } = this
     const driven = world.driverVehicle(world.local)
     if (driven !== undefined) {
@@ -428,13 +519,16 @@ export class FirstWorld {
       if (this.ride !== 'none' && this.ride.id === driven.id) this.look.yaw += turnOf(at.heading - this.ride.heading)
       this.ride = { id: driven.id, heading: at.heading }
       walker.follow(world, at)
-      return false
+      this.hop.rest()
+      return 'none'
     }
     this.ride = 'none'
     const want = strideOf(this.held, this.look.yaw)
     walker.send(world, want, now)
-    if (!this.paused) walker.step(world, want, now, dt)
-    return want !== 'none' && !this.paused
+    if (this.paused) return 'none'
+    walker.step(world, want, now, dt)
+    this.hop.step(world, this.held.jump, dt)
+    return want === 'none' ? 'none' : want.gait
   }
 
   private rebuild(): void {
@@ -446,8 +540,15 @@ export class FirstWorld {
     this.ground.stale(moved)
     this.tiles.update(world, relief, moved)
     still.begin()
-    placeStill(world, relief, still, built)
+    this.machines.rebuild(world, relief, built)
+    placeStill(
+      world,
+      relief,
+      still,
+      built.filter(b => !this.machines.moves(b)),
+    )
     this.things.placeDrops(world, relief, still)
+    this.marks.rebuild(world, relief)
     still.end()
   }
 }

@@ -1,3 +1,22 @@
+# 4.0.0 Gardena Goes 3D Beta 1
+
+You can now walk around your own farm. Press V to switch between the map and the new 3D view, on any farm, at any time. This is a first beta: some things are still plain shapes in 3D, and savefiles from older versions may not load.
+
+- 🎉 Added the 3D view. The same farm, seen through the gardener's eyes, with hills, lakes, a sky and shadows that follow the time of day.
+  - Click to take the mouse, Tab to free it, V to go back to the map.
+  - The harder the ground, the higher the land.
+  - ✨ Work by hand: dig, plant, water, harvest, carry and sell. What you hold is in your hand, and you can reach plots around you without stepping on them.
+  - ✨ Hold Shift to run, press Space to jump.
+  - ✨ Place buildings where you look. The scroll wheel turns them. This changes their looks only: inputs and outputs stay on the same sides.
+  - 🔧 Buildings, trees and rocks stop you in 3D. You can walk between trees planted side by side.
+- 🎉 Added 3D models for every field crop, the fruit trees, the house and the yard, fences, vehicles, and most machines.
+  - Working machines show their work: the Grinder rattles, the Barrel bubbles, the Pot still lets off steam, and the Mill turns with the wind.
+  - Tools, bags and other flat items have their own 3D shape.
+- 🔧 Pipes, fences, paving, wires, vehicle routes, Demolish and the Lens are used on the map. Choosing one of them in 3D opens the map for you.
+- 🔧 In multiplayer, everyone picks their own view. One player can work on the map while another walks the farm.
+- 🐛 Fixed a paused farm starting again by itself when a player joined.
+- 🔧 Still to come in 3D: driving has no steering wheel or turning wheels yet. Gardeners, chickens, sensors, sprinklers, the hangar, field silos, Refueling station, Infuser, Necronomicon, and round items such as bottles and buckets are plain shapes for now.
+
 # 3.0-beta-3 Art Singularity
 
 Working hard on unifying the new design of the game.

@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'vitest'
-import { BODY, REACH } from '../defs/walk.ts'
+import { BODY, JUMP_S, REACH, RUN } from '../defs/walk.ts'
+import { hopHeight } from '../first/hop.ts'
 import { Hangar, HOUSE_BASE, Rock, Tree, type RectBase } from './building.ts'
 import { makeShovel } from './item.ts'
 import { Act } from './log.ts'
 import { digestDiff, loopback, MpGuest, MpHost } from './mp.ts'
 import { bare, type Cell } from './plot.ts'
 import { Soil, SOIL_WATER_MID } from './soil.ts'
-import { headingOf } from './walk.ts'
+import { headingOf, type Gait } from './walk.ts'
 import { DT_MAX, World, type SeatView } from './world.ts'
 
 const SOUTH = headingOf(0, 1)
@@ -32,11 +33,11 @@ function plantTree(w: World, col: number, row: number, juvenile: number): void {
   put(w, base, new Tree('apple', base, new Soil(SOIL_WATER_MID, 1, 0), 1, juvenile))
 }
 
-function walk(w: World, x: number, y: number, dir: number, ticks = 30): { x: number; y: number } {
+function walk(w: World, x: number, y: number, dir: number, ticks = 30, gait: Gait = 'walk'): { x: number; y: number } {
   const { actor } = w.seats[0]
   actor.x = x
   actor.y = y
-  w.stride(dir)
+  w.stride({ gait, dir })
   for (let i = 0; i < ticks; i++) w.tick(DT_MAX)
   w.stride('none')
   return { x: actor.x, y: actor.y }
@@ -89,7 +90,7 @@ describe('first.reach', () => {
     seat.actor.x = 10.5
     seat.actor.y = 18.5
     const near = { col: 12, row: 18 }
-    const far = { col: 10 + REACH + 1, row: 18 }
+    const far = { col: Math.ceil(10 + REACH + 1), row: 18 }
     expect(w.click(far)).toBe('blocked')
     expect(seat.queue).toEqual([])
     expect(w.click(near)).toBe('queued')
@@ -134,8 +135,8 @@ describe('first.mixed', () => {
     const guest = join('g1')
     const farm = guest.world as World
     farm.setView('first')
-    farm.stride(NORTH + 8)
-    w.stride(NORTH + 8)
+    farm.stride({ gait: 'walk', dir: NORTH + 8 })
+    w.stride({ gait: 'walk', dir: NORTH + 8 })
     for (let i = 0; i < 60; i++) host.pump()
     expect(w.seats[1].actor.y).toBeGreaterThan(HOUSE_BASE.row + HOUSE_BASE.h)
     expect(w.seats[0].actor.y).toBeLessThan(HOUSE_BASE.row)
@@ -151,8 +152,36 @@ test('changing the view clears the job list, the work and the walking', () => {
   const w = field('map')
   const seat = w.seats[0]
   w.enqueue({ act: 'drop', at: { col: 10, row: 18 } })
-  w.stride(EAST)
+  w.stride({ gait: 'walk', dir: EAST })
   seat.workLeft = 1
   w.dispatch({ a: Act.setView, t: w.now, p: 0, view: 'first' })
   expect([seat.view, seat.queue, seat.workLeft, seat.stride]).toEqual(['first', [], 0, 'none'])
+})
+
+describe('first.run', () => {
+  test('first.run - running covers 1.33 times the ground of walking in the same time', () => {
+    const w = field('first')
+    const walked = walk(w, 4.5, 20.5, EAST, 10).x - 4.5
+    expect(walk(w, 4.5, 20.5, EAST, 10, 'run').x - 4.5).toBeCloseTo(walked * RUN, 6)
+  })
+
+  test('first.run - running over the fastest paving into a trunk stops at the trunk', () => {
+    const w = field('first')
+    plantTree(w, 6, 16, 1)
+    for (let row = 12; row < 26; row++) w.paving.set(`6,${row}`, 'paved')
+    expect(walk(w, 6.5, 13, SOUTH, 40, 'run').y).toBeCloseTo(16.85 - BODY, 3)
+  })
+})
+
+describe('first.jump', () => {
+  test('first.jump - a jump runs its time and ends, and the gardener stays where they stand', () => {
+    const w = field('first')
+    const seat = w.seats[0]
+    const { x, y } = seat.actor
+    w.dispatch({ a: Act.jump, t: w.now, p: 0 })
+    w.tick(DT_MAX)
+    expect(hopHeight(JUMP_S - seat.jump)).toBeGreaterThan(0.1)
+    for (let i = 0; i < 10; i++) w.tick(DT_MAX)
+    expect([seat.jump, seat.actor.x, seat.actor.y]).toEqual([0, x, y])
+  })
 })

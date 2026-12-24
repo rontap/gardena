@@ -1,17 +1,15 @@
 import { Container, Texture } from 'pixi.js'
-import { isPlot } from '../../sim/plot.ts'
-import { CROPS, tolerance } from '../../defs/crops.ts'
-import { fertBand, waterBand, SOIL_WATER_MAX } from '../../sim/soil.ts'
+import { isPlot, type Cell } from '../../sim/plot.ts'
+import { SOIL_WATER_MAX } from '../../sim/soil.ts'
 import type { World } from '../../sim/world.ts'
 import { tileVariant } from '../../sim/util.ts'
 import { EDGE_PAD, TILE } from '../camera.ts'
 import { atlasTex, cropKey, ripeStage, treeAtlasStage, type AtlasKey } from '../atlas.ts'
 import { SpritePool } from '../app.ts'
+import { barsOf, INK, TONE, type Bar } from '../meter.ts'
 
 const WHITE = Texture.WHITE
-const BAD = 0xe23b2e
-const MID = 0xd4a017
-const INK = 0x1c1710
+const LINE: { readonly [K in Bar['line']]: number } = { water: 6, fertilizer: 11 }
 const WET_TINT_MAX = 0.24
 
 function wetTint(water: number): number {
@@ -41,21 +39,8 @@ export class PlotsLayer {
               : 'unripe'
         const s = this.pool.take(atlasTex(`tree-${cell.species}:${treeAtlasStage(stage, cell.named)}`))
         s.position.set(at.col * TILE, at.row * TILE)
-        const t = cell.named
-        const water = waterBand(cell.soil.water, tolerance(CROPS[cell.species].waterTolerance, t), cell.soil.mid(CROPS[cell.species].waterMidMul))
-        const fert = fertBand(cell.soil.fertilizer, tolerance(CROPS[cell.species].fertTolerance, t), cell.soil.fertMax)
-        const feet = [
-          { col: at.col, row: at.row },
-          { col: at.col, row: at.row + 1 },
-        ]
-        feet.forEach(foot => {
-          if (water !== 'green') {
-            this.bar(foot.col, foot.row, TILE - 6, water === 'red' ? BAD : MID, ((TILE - 6) * cell.soil.water) / cell.soil.waterMax)
-          }
-          if (fert !== 'green') {
-            this.bar(foot.col, foot.row, TILE - 11, fert === 'red' ? BAD : MID, ((TILE - 6) * cell.soil.fertilizer) / cell.soil.fertMax)
-          }
-        })
+        this.bars(cell, at.col, at.row)
+        this.bars(cell, at.col, at.row + 1)
         continue
       }
       this.plot(world, at.col, at.row)
@@ -130,20 +115,7 @@ export class PlotsLayer {
       const s = this.pool.take(atlasTex(cropKey(cell.plant.crop, stage)))
       s.position.set(col * TILE, row * TILE)
     }
-    if (cell.kind === 'growing') {
-      const t = cell.plant.named
-      const water = waterBand(cell.soil.water, tolerance(CROPS[cell.plant.crop].waterTolerance, t), cell.soil.mid(CROPS[cell.plant.crop].waterMidMul))
-      const fert = fertBand(cell.soil.fertilizer, tolerance(CROPS[cell.plant.crop].fertTolerance, t))
-      if (water !== 'green') {
-        this.bar(col, row, TILE - 6, water === 'red' ? BAD : MID, ((TILE - 6) * cell.soil.water) / SOIL_WATER_MAX)
-      }
-      if (fert !== 'green') {
-        this.bar(col, row, TILE - 11, fert === 'red' ? BAD : MID, (TILE - 6) * cell.soil.fertilizer)
-      }
-    }
-    if (cell.kind === 'ripe' && cell.plant.freshness < 0.8) {
-      this.bar(col, row, TILE - 6, BAD, (TILE - 6) * cell.plant.freshness)
-    }
+    this.bars(cell, col, row)
   }
 
   private edge(col: number, row: number, on: boolean, rot: number): void {
@@ -160,6 +132,10 @@ export class PlotsLayer {
     s.anchor.set(a, a)
     s.position.set(x, y)
     s.rotation = (rot * Math.PI) / 180
+  }
+
+  private bars(cell: Cell, col: number, row: number): void {
+    barsOf(cell).forEach(({ line, tone, part }) => this.bar(col, row, TILE - LINE[line], TONE[tone], (TILE - 6) * part))
   }
 
   private bar(col: number, row: number, yOff: number, fill: number, width: number): void {

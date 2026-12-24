@@ -59,14 +59,14 @@ describe('walk.stride', () => {
     const x0 = w.seats[0].actor.x
     const y0 = w.seats[0].actor.y
     const v0 = walkSpeed(w, w.seats[0].actor.cell)
-    w.stride(0)
+    w.stride({ gait: 'walk', dir: 0 })
     expect(w.log.some(c => c.a === Act.stride)).toBe(true)
     w.tick(DT_MAX)
     expect(w.seats[0].actor.x).toBeCloseTo(x0 + v0 * DT_MAX, 8)
     expect(w.seats[0].actor.y).toBe(y0)
     const s = dump(w)
     expect('stride' in s.seats[0]).toBe(false)
-    w.stride(32)
+    w.stride({ gait: 'walk', dir: 32 })
     const x1 = w.seats[0].actor.x
     const y1 = w.seats[0].actor.y
     const v1 = walkSpeed(w, w.seats[0].actor.cell)

@@ -1006,12 +1006,12 @@ describe('beta-5 invariants', () => {
         w.done.add('unlock-auto-irrigation')
         w.money = 50
         w.buy('buy-pipe')
-        expect(w.seats[0].place).toEqual({kind: 'sku', id: 'buy-pipe'})
+        expect(w.seats[0].place).toEqual({kind: 'sku', id: 'buy-pipe', turn: 0})
         const e1: Edge = {axis: 'h', col: 10, row: 12}
         const e2: Edge = {axis: 'h', col: 11, row: 12}
         w.placePipe(e1)
         w.placePipe(e2)
-        expect(w.seats[0].place).toEqual({kind: 'sku', id: 'buy-pipe'})
+        expect(w.seats[0].place).toEqual({kind: 'sku', id: 'buy-pipe', turn: 0})
         expect(w.hasPipe(e1)).toBe(true)
         expect(w.hasPipe(e2)).toBe(true)
         expect(w.money).toBe(46)

@@ -14,8 +14,9 @@ import { PipesLayer } from './layers/pipes.ts'
 import { PropsLayer } from './layers/props.ts'
 import { ActorsLayer } from './layers/actors.ts'
 import { OverlayLayer } from './layers/overlay.ts'
-import { VfxLayer, type VfxMount } from './layers/vfx.ts'
-import { bindSound, tickSound, unbindSound } from '../sim/feature-sound/sound.ts'
+import type { VfxMount } from './effects.ts'
+import { VfxLayer } from './layers/vfx.ts'
+import { tickSound } from '../sim/feature-sound/sound.ts'
 import type { DirtyReason } from '../sim/world.ts'
 
 export type ViewHooks = {
@@ -35,7 +36,8 @@ export class WorldView {
   private readonly overlay = new OverlayLayer()
   private readonly vfx = new VfxLayer()
   private app: Awaited<ReturnType<typeof createApp>>
-  private world: World
+  readonly world: World
+  private shown = false
   cam: Camera
   lens: Lens
   edit: RouteEdit
@@ -83,10 +85,9 @@ export class WorldView {
     this.app.stage.addChild(this.farm)
     this.actors.bind(world)
     this.vfx.bind(world)
-    bindSound(world)
-    this.patch('all')
+    this.app.stop()
     this.unsub = world.on((kind, reasons) => {
-      if (kind !== 'dirty') return
+      if (kind !== 'dirty' || !this.shown) return
       if (reasons.has('speech')) this.onSpeech?.()
       if (reasons.has('field') || reasons.has('big') || reasons.has('act')) this.patch('field')
     })
@@ -104,6 +105,24 @@ export class WorldView {
     await atlasReady()
     const app = await createApp(host)
     return new WorldView(app, world, cam, lens, edit, onCam)
+  }
+
+  show(cam: Camera, lens: Lens, edit: RouteEdit): void {
+    this.cam = cam
+    this.lens = lens
+    this.edit = edit
+    this.shown = true
+    this.patch('all')
+    this.tick()
+    this.app.render()
+    this.app.start()
+  }
+
+  hide(): void {
+    this.app.stop()
+    this.shown = false
+    this.hoverAoe = undefined
+    this.ptr = undefined
   }
 
   setCam(cam: Camera): void {
@@ -157,7 +176,6 @@ export class WorldView {
 
   destroy(): void {
     if (this.unsub !== undefined) this.unsub()
-    unbindSound(this.world)
     destroyApp(this.app)
   }
 
@@ -196,6 +214,7 @@ export class WorldView {
   }
 
   private patch(kind: 'all' | 'field' | 'pipes' | 'overlay'): void {
+    if (!this.shown) return
     const world = this.world
     const place = world.seats[world.local].place
     if (kind === 'all') {

@@ -83,6 +83,7 @@ class Layer {
       if (this.patches.get(area)?.sig === sig && !moved.has(area)) return
       this.strip(area)
       const mesh = make(list, area)
+      mesh.receiveShadow = true
       this.root.add(mesh)
       this.patches.set(area, { mesh, sig, tiles: list })
     })

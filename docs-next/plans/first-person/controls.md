@@ -53,6 +53,8 @@ The aim mark takes its colour from `cursorFor`, so the player sees the kind of j
 
 The building's model is drawn half transparent at the aimed tile, and its footprint is outlined on the ground, red when `world.prompt` does not answer `place`. The Furnace's and the Beehive's areas are outlined from `coverFoot` and `hiveFoot`. A ray that meets no ground places nothing.
 
+**The scroll wheel turns the building** (developer, 2026-12-24: looks only). Quarter steps for a square footprint, half turns for any other, because the footprint does not change. Input and output sides, loading spots and signal inputs stay where they are; only the model, its `SHAPE` parts and its effects turn. The turn is saved and every player sees it. The map does not show it, and its wheel keeps zooming.
+
 The player can place a building on their own tile and then stands inside it; `first.leave` covers this ([[plans/first-person/rules]]).
 
 ## Map tools

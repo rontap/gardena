@@ -76,6 +76,14 @@ stepBody(world, from, dir, dt, view) -> Point
 - Most machines leave a gap narrower than the gardener, so a closed row of machines is still a wall. An orchard is not.
 - Gardeners, animals and vehicles do not block.
 
+## Running and jumping
+
+Asked for by the developer on 2026-12-24, for a player in 3D. The map's walking does not change.
+
+- **Run:** Shift held while walking multiplies the walk speed by `RUN`, 1.33. It is part of the walking command, because the simulation moves the gardener. It is a factor on `walkSpeed`, so ground, paving and Boots still count.
+- **Jump:** Space. The jump is a command with a short timer on the seat, so other players see it, and the own view starts it at once without waiting. No rule reads it: a jump does not pass over a rock or a building, does not change speed or reach, and does not cancel a job. It is not saved, and `rebase()` clears it.
+- Both do nothing while driving. With reduced motion a jump still happens, without extra camera movement.
+
 ## Reach
 
 Today "is the gardener there" is `actor.inside(dest(intent))`, in five places: `tickQueue`, `begin` for `embark`, `taskProgress` and `taskName` in `queue.ts`, and `taskName` in `prompt.ts`. Replace all five with one `atJob(world, seat, intent)`:

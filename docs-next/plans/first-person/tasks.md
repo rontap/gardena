@@ -15,24 +15,19 @@ After the first stop, task 4 can run beside 5; after the second, 6 beside 7. The
 
 The developer asked for something running early (2026-12-24), so parts of tasks 2 to 6 were built before task 1.
 
-**Runs:** V switches views; terrain, plots, crops, trees, rocks, buildings; walking in any direction, blocking, reach; aiming, jobs, placing single buildings, panels; items in the hand and on the ground. Models for the house, the field crops, weeds, grass, rocks, the fruit trees, and five machines at rest and working. Anything without a model is drawn from its `SHAPE` parts.
+**Runs:** V switches views; terrain, plots, crops, trees, rocks, buildings; walking in any direction, blocking, reach; aiming, jobs, placing single buildings, panels; items in the hand and on the ground; running and jumping; turning a building with the scroll wheel while placing it; working machines, sound, effects, bars, shadows, sprinkler sprays. Both renderers stay alive after the first switch, so later switches are short; the cube (`ui/turn.tsx`) covers the building of a view, and a farm's first load on the map keeps **Loading...**. Models are the `.glb` files in `src/assets/models/`. Anything without one is drawn from its `SHAPE` parts.
 
-**Left:** playing the machines' clips, sound, effects, bars, shadows, sprinklers; round items; all other models; driving, multiplayer and the Electron build have not been tried in 3D. Task 1 is still open: the map's own drawing code has not been changed for it.
+**Not tried in 3D:** driving, multiplayer between two machines, the Electron build, how it sounds.
 
-**Next for the code**, designed from reading and not built or tested:
+**Next for the code**
 
-- **Clips.** `gltf.animations[0].name` is the node's name, so no file is named in code. Give each working machine a weight from 0 to 1, eased over about 0.6 s, between the pose at the clip's start and the pose at its own point in the loop. Blend position, rotation and scale per node and then compose down the tree; blending finished matrices squashes a turning crank. Weight 0 shows the rest node. Check by eye that the clip's first pose matches it.
-- **`SHAPE`** still has the old sizes for the trees and the five machines. Tree crowns start at 1.8 and reach 0.44 past the footprint east and west. North to south and top: apple −0.18 to 2.26, 3.29; apricot −0.39 to 2.44, 3.24; cherry −0.11 to 2.12, 4.12; olive −0.38 to 2.24, 3.01.
-- **Produce Warehouse** parts for `SHAPE` (x; y; height): walls 0.06 to 1.94; 0.23 to 1.56; 0 to 2.46. Crates 0.08 to 0.49; 1.6 to 1.97; 0 to 0.95. Scale 1.56 to 1.92; 1.62 to 1.98; 0 to 1.2. Pallet at the north wall 0.25 to 1.65; 0.03 to 0.23; 0 to 0.77. Awning and sign 0.46 to 1.63; 1.6 to 1.98; 1.93 to 2.53. Roof 0 to 2; 0.05 to 1.74; 2.28 to 3.15.
-- **Next models:** Seed silo, Additive store, postbox, chest, freezer, tap, well, fence joins. `kit.py`, `blend.py` and `build.py` already have centred origins and pivots for the joins, not yet used by any model.
-- **Grape** has four arms now, so the half-turn exception in `turnOfPlant` can go.
-- **Sound.** Bind and unbind in `App.tsx` by the farm shown, take both out of `WorldView`, and call `tickSound` from the 3D frame, where `drainCues` is called now. The music should then play on through a switch.
-- **Effects.** Split `VfxLayer.tick` into pure functions in a file without `pixi.js`, keeping the order state, bursts, jobs. The Pot still's steam and drips are part of its model, so draw nothing at its `fx-steam` and `fx-drip`.
-- **Bars.** `meter.ts` imports `pixi.js` only for `drawMeter`; move that to `props.ts`, its only user.
-- **Shadows.** The hand is drawn in a second pass that would empty the shadow map: set `shadowMap.autoUpdate` to false and `needsUpdate` to true before the first pass only.
-- **Hover line.** `inReach` in `prompt.ts` answers **Nothing to do here** for `walk` before it looks at the distance.
-- **`REACH`** 2 makes the player look down a lot; try 2.5.
-- **Leaves in front of the camera:** discard near fragments in the plant materials only. A larger near distance for the whole camera would show through walls.
+- Driving: wheels, steering and the driver's view ([[plans/first-person/driving]]).
+- The steam frames read as flat squares beside the models, most of all over the Jam machine.
+- A return to 3D after many changes on the map once took more than half a second, with the old picture standing still. The cause was not found.
+- Leaves of trees near the camera are still drawn; leaves of plants are not.
+- Round items ([[plans/first-person/models]], What is not modelled): bottles, jars, eggs and round fruit turned from the drawing's outline, buckets with an added handle.
+
+**Next models:** gardener, chickens and Chicken coop, sprinklers, sensors, hangar, field silos, Refueling station, Infuser, Necronomicon, Weather station, burrow and mushrooms.
 
 ## 1. Take the shared parts out of the Pixi view
 

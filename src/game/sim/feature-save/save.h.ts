@@ -59,7 +59,7 @@ export type SaveAnimal = {
   bearing: Bearing
   inside: boolean
 }
-import type { PavedCell, SeatView } from '../world.h.ts'
+import type { PavedCell, SeatView, TurnedCell } from '../world.h.ts'
 import type { Route, SeedHopper, SprayHopper, TrailerPose } from '../feature-vehicles/vehicle.h.ts'
 
 export type LoadFailReason = 'unknown-format' | 'not-gardena' | 'version' | 'unusable'
@@ -300,6 +300,7 @@ export type Save = {
   valveHold: { e: Edge; level: 0 | 1; hold: number }[]
   fences: Coord[]
   paving: PavedCell[]
+  turns: TurnedCell[]
   drops: { at: Coord; item: Item }[]
   contracts: SaveContracts
 }

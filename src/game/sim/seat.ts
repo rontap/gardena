@@ -32,6 +32,7 @@ export function dropJobs(s: Seat): void {
   s.filling = false
   s.way = { kind: 'none' }
   s.stride = 'none'
+  s.jump = 0
 }
 
 function liveSeat(
@@ -58,6 +59,7 @@ function liveSeat(
     place: { kind: 'none' },
     drive: { throttle: 0, steer: 0 },
     stride: 'none',
+    jump: 0,
     workLeft: 0,
     workTotal: 0,
     filling: false,

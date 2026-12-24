@@ -1,4 +1,4 @@
-import { BODY, BOOTS_STEP, WALK_BUILDING, WALK_GROUND, WALK_PAVING, WALK_POND } from '../defs/walk.ts'
+import { BODY, BOOTS_STEP, JUMP_S, RUN, WALK_BUILDING, WALK_GROUND, WALK_PAVING, WALK_POND } from '../defs/walk.ts'
 import { WALK } from './actor.ts'
 import { fadeRect, type Coord } from './building.ts'
 import type { TileId } from './ids.ts'
@@ -43,7 +43,14 @@ export function walkSpeed(w: World, at: Coord): number {
 
 export type Heading = number
 
-export type Stride = Heading | 'none'
+export type Gait = 'walk' | 'run'
+
+export type Going = { gait: Gait; dir: Heading }
+
+export type Stride = Going | 'none'
+
+export const sameStride = (a: Stride, b: Stride): boolean =>
+  a === 'none' || b === 'none' ? a === b : a.gait === b.gait && a.dir === b.dir
 
 export const HEADINGS = 256
 const GRAIN = 4096
@@ -73,8 +80,14 @@ function wallsAround(w: World, from: Point, far: number): Rect[] {
   return walls
 }
 
-export function stepBody(w: World, from: Point, dir: Heading, dt: number, view: SeatView): Point {
-  const far = walkSpeed(w, { col: Math.floor(from.x), row: Math.floor(from.y) }) * dt
+export function jumpBody(w: World): void {
+  const seat = w.act
+  if (seat.view === 'map' || seat.jump > 0 || w.driverVehicle(seat.id) !== undefined) return
+  seat.jump = JUMP_S
+}
+
+export function stepBody(w: World, from: Point, { gait, dir }: Going, dt: number, view: SeatView): Point {
+  const far = walkSpeed(w, { col: Math.floor(from.x), row: Math.floor(from.y) }) * (gait === 'run' ? RUN : 1) * dt
   const step = { x: UNIT[dir].x * far, y: UNIT[dir].y * far }
   if (view === 'map') return { x: from.x + step.x, y: from.y + step.y }
   const to = slide(from, step, BODY, wallsAround(w, from, BODY + far))

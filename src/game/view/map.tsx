@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type WheelEvent as ReactWheelEvent } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState, type WheelEvent as ReactWheelEvent } from 'react'
 import { m } from '../../paraglide/messages.js'
 import { HANGAR_H, HANGAR_W, MILL_H, MILL_W, SILO_H, SILO_W } from '../defs/items.ts'
 import { FADE, type Coord } from '../sim/building.ts'
@@ -47,7 +47,7 @@ import { coverFoot, footOutline, hiveFoot, strokeFoot } from './outline.ts'
 import { cursorCss, cursorFor } from './cursor.ts'
 import { STAT_COLOR } from '../ui/status.tsx'
 import { FURNACE, HANGAR, INFUSER, MILL, PUMP, SILO_PRODUCE, SILO_SEED, SILO_SPRAY, STATION, STILL, skuInner, symHref } from './svgs.ts'
-import type { VfxMount } from './layers/vfx.ts'
+import type { VfxMount } from './effects.ts'
 import { VFX } from './vfx.ts'
 
 export type { Lens, MapClick }
@@ -80,6 +80,7 @@ export const HAT: { readonly [K in 0 | 1 | 2 | 3]: string } = {
 
 type Props = {
   world: World
+  shown: boolean
   cam: Camera
   lens: Lens
   route: RouteId | 'none'
@@ -88,6 +89,7 @@ type Props = {
   onCam: (c: Camera) => void
   onClick: (hit: MapClick, shift: boolean) => void
   onReady?: () => void
+  loading: boolean
   highlight: readonly Coord[]
 }
 
@@ -137,7 +139,9 @@ function worldAt(cam: Camera, box: { left: number; top: number; w: number; h: nu
   }
 }
 
-export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClick, onReady, highlight }: Props) {
+export const MapView = memo(FarmMap, (was, now) => !was.shown && !now.shown && was.world === now.world)
+
+function FarmMap({ world, shown, cam, lens, route, hover, onHover, onCam, onClick, onReady, loading, highlight }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<WorldView | undefined>(undefined)
   const drag = useRef<
@@ -164,7 +168,8 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
   const [pendingFence, setPendingFence] = useState<Coord[]>([])
   const [pendingPave, setPendingPave] = useState<Coord[]>([])
   const [expandTip, setExpandTip] = useState<string | undefined>(undefined)
-  const [booted, setBooted] = useState(false)
+  const [made, setMade] = useState<WorldView | undefined>(undefined)
+  const booted = made !== undefined
   const [bootHold, setBootHold] = useState(true)
   const anchorRef = useRef<Vertex | undefined>(undefined)
   const fenceAnchorRef = useRef<Coord | undefined>(undefined)
@@ -263,6 +268,28 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
     neighbourWatch === undefined ? undefined : footOutline(neighbourWatch.reach.filter(c => world.inWorld(c)))
   const noticeOutline = footOutline(highlight.filter(c => world.inWorld(c)))
 
+  function dropRuns(): void {
+    anchorRef.current = undefined
+    fenceAnchorRef.current = undefined
+    paveAnchorRef.current = undefined
+    pendingRef.current = []
+    pendingFenceRef.current = []
+    pendingPaveRef.current = []
+    setPendingPipe([])
+    setPendingFence([])
+    setPendingPave([])
+    viewRef.current?.setPending([])
+    viewRef.current?.setPendingFence([])
+    viewRef.current?.setPendingPave([])
+  }
+
+  function leave(): void {
+    pendingMove.current = undefined
+    lastHoverKey.current = ''
+    onHover(undefined)
+    setWorldPtr(undefined)
+  }
+
   function pushCam(next: Camera): void {
     const b = world.bounds()
     onCam(
@@ -298,35 +325,47 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
       v.onVfx = m => paintVfxLocators(vfxHost, m)
       v.onSpeech = () => paintSpeech(speechHost, world)
       v.onPipeLoc = () => paintPipeLocators(pipeHost, world)
-      v.onPipeLoc()
-      v.layout()
-      setBooted(true)
-      const ready = onReadyRef.current
-      if (ready !== undefined) ready()
-      const hook: ViewHooks = {
-        get cam() {
-          return v.cam
-        },
-        get pendingPipe() {
-          return pendingRef.current
-        },
-        hit: (wx, wy) => v.hit(wx, wy),
-        get vfxN() {
-          return v.vfxN
-        },
-      }
-      ;(window as unknown as { __view?: ViewHooks }).__view = hook
+      setMade(v)
     })
     return () => {
       dead = true
-      setBooted(false)
+      setMade(undefined)
       setBootHold(true)
       viewRef.current = undefined
       mounted?.htmlLayer?.remove()
       mounted?.destroy()
-      delete (window as unknown as { __view?: ViewHooks }).__view
     }
   }, [world])
+
+  const live = shown && made?.world === world ? made : undefined
+
+  useLayoutEffect(() => {
+    if (live === undefined) return
+    live.show(camRef.current, lens, { route, drag: 'none' })
+    const ready = onReadyRef.current
+    if (ready !== undefined) ready()
+    const hook: ViewHooks = {
+      get cam() {
+        return live.cam
+      },
+      get pendingPipe() {
+        return pendingRef.current
+      },
+      hit: (wx, wy) => live.hit(wx, wy),
+      get vfxN() {
+        return live.vfxN
+      },
+    }
+    ;(window as unknown as { __view?: ViewHooks }).__view = hook
+    return () => {
+      live.hide()
+      drag.current = undefined
+      dropRuns()
+      setExpandTip(undefined)
+      leave()
+      delete (window as unknown as { __view?: ViewHooks }).__view
+    }
+  }, [live])
 
   useEffect(() => {
     viewRef.current?.setCam(cam)
@@ -387,6 +426,7 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
   }, [])
 
   useEffect(() => {
+    if (!shown) return
     let id = 0
     const flush = () => {
       id = requestAnimationFrame(flush)
@@ -466,7 +506,7 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
     }
     id = requestAnimationFrame(flush)
     return () => cancelAnimationFrame(id)
-  }, [world, onHover, lens, place])
+  }, [world, shown, onHover, lens, place])
 
   function onWheel(e: ReactWheelEvent<HTMLDivElement>): void {
     e.preventDefault()
@@ -533,18 +573,7 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
       onContextMenu={e => {
         e.preventDefault()
         const wpt = worldAt(cam, boxRef.current, e.clientX, e.clientY)
-        anchorRef.current = undefined
-        fenceAnchorRef.current = undefined
-        paveAnchorRef.current = undefined
-        pendingRef.current = []
-        pendingFenceRef.current = []
-        pendingPaveRef.current = []
-        setPendingPipe([])
-        setPendingFence([])
-        setPendingPave([])
-        viewRef.current?.setPending([])
-        viewRef.current?.setPendingFence([])
-        viewRef.current?.setPendingPave([])
+        dropRuns()
         const onStop = place.kind === 'none' ? stopUnder(world, route, wpt.x, wpt.y) : 'none'
         if (route !== 'none' && onStop !== 'none') {
           world.removeStop(route, onStop)
@@ -661,12 +690,7 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
         const hit = clickHit(world, wpt.x, wpt.y, lens)
         if (hit !== undefined) onClick(hit, e.shiftKey)
       }}
-      onPointerLeave={() => {
-        pendingMove.current = undefined
-        lastHoverKey.current = ''
-        onHover(undefined)
-        setWorldPtr(undefined)
-      }}
+      onPointerLeave={leave}
     >
       <GhostDefs />
       <div className="pointer-events-none absolute inset-0 origin-top-left" style={{ transform: worldT }}>
@@ -1014,7 +1038,7 @@ export function MapView({ world, cam, lens, route, hover, onHover, onCam, onClic
           <div className="mt-1 bg-house px-2 py-0.5 text-base text-ink">{placeLine(placeId)}</div>
         </div>
       )}
-      {bootHold && <BootOverlay show={!booted} onOut={() => setBootHold(false)} />}
+      {loading && bootHold && <BootOverlay show={!booted} onOut={() => setBootHold(false)} />}
     </div>
   )
 }

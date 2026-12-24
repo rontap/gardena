@@ -85,7 +85,7 @@ describe('necronomicon.tokens', () => {
     expect(w.tokens).toBe(0)
     expect(w.money).toBe(0)
     expect(w.prizeBooks).toBe(1)
-    expect(w.act.place).toEqual({ kind: 'sku', id: 'buy-necronomicon' })
+    expect(w.act.place).toEqual({ kind: 'sku', id: 'buy-necronomicon', turn: 0 })
     w.confirmPlace(at)
     expect(w.cell(at).kind).toBe('necronomicon')
     expect(w.prizeBooks).toBe(0)

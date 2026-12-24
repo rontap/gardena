@@ -23,7 +23,7 @@ describe('pond.bridge', () => {
     const east = { col: AT.col + 1, row: AT.row }
     const north = { col: AT.col + 1, row: AT.row - 1 }
     ;[AT, east, north].forEach(at => w.setCell(at, { kind: 'pond' }))
-    w.act.place = { kind: 'sku', id: 'buy-tile-cobble' }
+    w.act.place = { kind: 'sku', id: 'buy-tile-cobble', turn: 0 }
     w.confirmPlace(AT)
     w.confirmPlace(east)
     expect(w.pavingAt(AT)).toBe('cobble')
@@ -46,7 +46,7 @@ describe('pond.tools', () => {
     w.setCell(AT, bare('very-hard', 0.9))
     w.setCell(next, bare('soft', 0))
     w.paving.set(key(next), 'cobble')
-    w.act.place = { kind: 'sku', id: 'buy-dig-pond' }
+    w.act.place = { kind: 'sku', id: 'buy-dig-pond', turn: 0 }
     w.confirmPlace(AT)
     expect(w.cell(AT).kind).toBe('pond')
     expect(w.money).toBe(1000 - SKUS['buy-dig-pond'].price)
@@ -54,7 +54,7 @@ describe('pond.tools', () => {
     expect(w.cell(next).kind).toBe('untilled')
     w.setCell(next, { kind: 'infertile' })
     expect(readPrompt(w, next).text).toBe(m.prompt_ponds_need_untilled())
-    w.act.place = { kind: 'sku', id: 'buy-landfill' }
+    w.act.place = { kind: 'sku', id: 'buy-landfill', turn: 0 }
     expect(readPrompt(w, next).text).toBe(m.prompt_landfill_need_pond())
     w.confirmPlace(AT)
     expect(w.cell(AT)).toEqual(bare('soft', 0))
@@ -112,7 +112,7 @@ describe('pond.block', () => {
     w.seats[0].hand = { kind: 'hold', item: { kind: 'seeds', crop: 'carrot', named: false, quality: 0, count: 5 } }
     expect(readPrompt(w, AT)).toEqual({ kind: 'blocked', text: m.prompt_pond_dig() })
     w.money = 100000
-    w.act.place = { kind: 'sku', id: 'buy-chest' }
+    w.act.place = { kind: 'sku', id: 'buy-chest', turn: 0 }
     expect(readPrompt(w, AT)).toEqual({ kind: 'blocked', text: m.prompt_pond_place() })
     const round = parse(JSON.stringify(dump(w)))
     expect(round.ok).toBe(true)

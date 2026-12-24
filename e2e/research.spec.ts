@@ -36,7 +36,7 @@ test('Hardened tools sells Hardened pickaxe and Chainsaw', async ({ page }) => {
     if (w === undefined) throw new Error('no __world')
     return w.seats[0].place
   })
-  expect(place).toEqual({ kind: 'sku', id: 'buy-chainsaw' })
+  expect(place).toEqual({ kind: 'sku', id: 'buy-chainsaw', turn: 0 })
 })
 
 test('Flooring sells paving, Sensors sells Wooden fence', async ({ page }) => {

@@ -8,6 +8,7 @@ from mathutils import Matrix, Vector
 
 from kit import TILE, write_png
 from moving import FPS, read_clip, write_clip
+from rig import REACH
 
 EYE = 1.6
 
@@ -71,7 +72,8 @@ def export(m, path, empty, material):
             export_materials='EXPORT', export_vertex_color='NONE', export_normals=True, export_texcoords=True,
             export_tangents=False, export_animations=False, export_skins=False, export_morph=False,
             export_cameras=False, export_lights=False, export_extras=False)
-    write_clip(path, m.clip, m.tracks())
+    if m.frames:
+        write_clip(path, m.clip, m.tracks())
 
 
 def merged(name, root):
@@ -112,10 +114,11 @@ def check(m, path, empty):
     names = {*m.rest, m.clip, *m.parts, *m.fx}
     assert set(obs) == names, (path, sorted(set(obs) ^ names))
     img = next(i for i in bpy.data.images if i.type == 'IMAGE' and i.size[0])
-    name, seconds, moving, gap = read_clip(path)
-    assert name == m.clip and gap == 0 and abs(seconds - m.frames / FPS) < 1e-3, (path, name, seconds, gap)
-    out = {'texture': list(img.size), 'packed': bool(img.packed_file), 'bytes': os.path.getsize(path), 'nodes': {},
-           'clip': {'name': name, 'seconds': seconds, 'moving': moving, 'gap': gap}}
+    out = {'texture': list(img.size), 'packed': bool(img.packed_file), 'bytes': os.path.getsize(path), 'nodes': {}}
+    if m.frames:
+        name, seconds, moving, gap = read_clip(path)
+        assert name == m.clip and gap == 0 and abs(seconds - m.frames / FPS) < 1e-3, (path, name, seconds, gap)
+        out['clip'] = {'name': name, 'seconds': seconds, 'moving': moving, 'gap': gap}
     s.frame_set(m.still)
     bpy.context.view_layer.update()
     root = lambda o: root(o.parent) if o.parent else o
@@ -128,14 +131,16 @@ def check(m, path, empty):
             if o.type == 'MESH' and root(o) is obs[node]:
                 o.data.calc_loop_triangles()
                 tris += len(o.data.loop_triangles)
-        if node == m.clip:
+        if node == m.clip and m.frames:
             lo, hi = m.reach()
         else:
             v = [p.co for p in joined[node].vertices]
             lo = [round(min(c), 3) for c in ([p.x for p in v], [-p.y for p in v], [p.z for p in v])]
             hi = [round(max(c), 3) for c in ([p.x for p in v], [-p.y for p in v], [p.z for p in v])]
-        out['nodes'][node] = {'min': lo, 'max': hi, 'triangles': tris,
-                              'inside': min(lo) >= 0 and hi[0] <= fw and hi[1] <= fd}
+        inside = min(lo) >= 0 and hi[0] <= fw and hi[1] <= fd
+        if m.centre:  # a vehicle, whose tow hitch reaches a little further
+            inside = lo[2] >= 0 and max(-lo[0], hi[0]) <= fw / 2 + REACH and max(-lo[1], hi[1]) <= fd / 2
+        out['nodes'][node] = {'min': lo, 'max': hi, 'triangles': tris, 'inside': inside}
     return out, joined
 
 
@@ -170,7 +175,7 @@ def stage(m, flat, ground):
 
 
 def frames(m, path, out, empty, flat, ground):
-    """The clip from the file: every frame at eye height from two tiles, then 16 of them as dark shapes."""
+    """The clip from the file: every frame at eye height from m.away tiles, then 16 of them as dark shapes."""
     empty()
     s = bpy.context.scene
     s.render.fps = FPS
@@ -181,14 +186,15 @@ def frames(m, path, out, empty, flat, ground):
     fw, fd = m.footprint
     cam.data.type = 'PERSP'
     cam.data.sensor_fit = 'VERTICAL'
-    top = min(2.3, m.reach()[1][2])
-    at = Vector((fw / 2 - .8, -fd - 2, EYE))
+    away = m.away
+    top = min(1.15 * away, m.reach()[1][2]) + .15 * (away - 2)
+    at = Vector((fw / 2 - .8, -fd - away, EYE))
     wide, tall = (560, 560) if fw == 1 else (760, 560)
-    high, low = math.atan2(top + .1 - EYE, 2 + fd / 2), math.atan2(-EYE, 1.9)
-    across = 2 * math.atan2(fw / 2 + .45, 2.3)
+    high, low = math.atan2(top + .1 - EYE, away + fd / 2), math.atan2(-EYE, away - .1)
+    across = 2 * math.atan2(fw / 2 + .45, away + .3)
     cam.data.angle = max(high - low, 2 * math.atan(math.tan(across / 2) * tall / wide))
     cam.location = at
-    cam.rotation_euler = (math.pi / 2 + (high + low) / 2, 0, -math.atan2(.8, 2 + fd / 2))
+    cam.rotation_euler = (math.pi / 2 + (high + low) / 2, 0, -math.atan2(.8, away + fd / 2))
     s.render.resolution_x, s.render.resolution_y = wide, tall
     s.eevee.taa_render_samples = 8
 

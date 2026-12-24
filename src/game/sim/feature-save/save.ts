@@ -143,6 +143,10 @@ export function dump(world: World): Save {
       const i = k.indexOf(',')
       return { col: Number(k.slice(0, i)), row: Number(k.slice(i + 1)), tile }
     }),
+    turns: [...world.turns].map(([k, turn]) => {
+      const i = k.indexOf(',')
+      return { col: Number(k.slice(0, i)), row: Number(k.slice(i + 1)), turn }
+    }),
     drops: world.drops.map(d => ({ at: { col: d.at.col, row: d.at.row }, item: d.item })),
   }
 }

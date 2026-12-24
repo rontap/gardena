@@ -275,6 +275,14 @@ export function deleteBuildingBody(w: World, at: Coord): void {
 }
 
 export function confirmPlace(w: World, at: Coord): void {
+  if (!inWorld(at, w.owned)) return
+  const { place } = w.act
+  const was = w.cell(at)
+  build(w, at)
+  if ('turn' in place && place.turn !== 0 && w.cell(at) !== was) w.turns.set(`${at.col},${at.row}`, place.turn)
+}
+
+function build(w: World, at: Coord): void {
   if (w.act.place.kind === 'delete') {
     deleteBuildingBody(w, at)
     return

@@ -1,5 +1,5 @@
-import { Container } from 'pixi.js'
-import { HOUSE_BASE, type Facing } from '../../sim/building.ts'
+import { Container, Texture } from 'pixi.js'
+import { HOUSE_BASE, type Facing, type RectBase } from '../../sim/building.ts'
 import { furnaceWorking, infuserWorking, millWorking, stationWorking } from '../../sim/feature-machines/machine.ts'
 import { isCraftCell } from '../../sim/feature-machines/recipe.ts'
 import { ritualReady } from '../../sim/feature-necronomicon/necronomicon.ts'
@@ -8,7 +8,8 @@ import type { World } from '../../sim/world.ts'
 import { TILE } from '../camera.ts'
 import { atlasTex, sensorKey, type AtlasKey } from '../atlas.ts'
 import { SpritePool } from '../app.ts'
-import { drawMeter, meterOf } from '../meter.ts'
+import { fillingAt } from '../effects.ts'
+import { INK, meterOf, TONE } from '../meter.ts'
 import { vfxReduced } from '../vfx.ts'
 
 const SORTER_KEY: { readonly [K in Facing]: AtlasKey } = {
@@ -44,11 +45,21 @@ const SAIL_TURN = 2.4
 const SAIL_HUB_X = 24 / 48
 const SAIL_HUB_Y = 18 / 48
 
-function fillingAt(world: World, col: number, row: number, w: number): boolean {
-  return world.seats.some(seat => {
-    const head = seat.queue[0]
-    return seat.filling && head?.act === 'fill' && head.at.col >= col && head.at.col < col + w && head.at.row === row
-  })
+function drawMeter(pool: SpritePool, base: RectBase, t: number): void {
+  const white = Texture.WHITE
+  const x = base.col * TILE
+  const y = (base.row + base.h) * TILE - 6
+  const span = base.w * TILE
+  const bg = pool.take(white)
+  bg.tint = INK
+  bg.position.set(x + 2, y)
+  bg.width = span - 4
+  bg.height = 4
+  const fg = pool.take(white)
+  fg.tint = TONE.good
+  fg.position.set(x + 3, y + 1)
+  fg.width = (span - 6) * t
+  fg.height = 2
 }
 
 export class PropsLayer {

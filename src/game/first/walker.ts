@@ -1,5 +1,5 @@
 import { headingDelta } from '../sim/feature-vehicles/vehicle.ts'
-import { stepBody, type Point, type Stride } from '../sim/walk.ts'
+import { sameStride, stepBody, type Point, type Stride } from '../sim/walk.ts'
 import { DT_MAX, type World } from '../sim/world.ts'
 
 const STEP_MS = DT_MAX * 1000
@@ -60,12 +60,12 @@ export class Walker {
 
   send(world: World, want: Stride, now: number): void {
     const { stride } = world.seats[world.local]
-    if (this.waiting && stride === this.sent) {
+    if (this.waiting && sameStride(stride, this.sent)) {
       this.lag = now - this.sentAt
       this.waiting = false
     }
-    if (want === stride && !this.waiting) return
-    const wait = want === this.sent ? RESEND_MS : STEP_MS
+    if (sameStride(want, stride) && !this.waiting) return
+    const wait = sameStride(want, this.sent) ? RESEND_MS : STEP_MS
     if (now - this.sentAt < wait) return
     world.stride(want)
     this.sent = want

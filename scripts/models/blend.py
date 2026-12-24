@@ -216,7 +216,8 @@ def machine(m, path, sheets):
     if sheets != '-':
         motion.swap(joined)
         cells(m, sheets)
-        motion.frames(m, path, sheets, empty, flat, ground)
+        if m.frames:
+            motion.frames(m, path, sheets, empty, flat, ground)
     return facts
 
 

@@ -23,7 +23,7 @@ describe('tokens.buy', () => {
     w.tokens = 20
     w.buyToken('freezer-large')
     expect(w.prizeFreezers).toBe(1)
-    expect(w.seats[0].place).toEqual({ kind: 'sku', id: 'buy-freezer-large' })
+    expect(w.seats[0].place).toEqual({ kind: 'sku', id: 'buy-freezer-large', turn: 0 })
     w.buyToken('electric-chainsaw')
     expect(w.postbox.slots[0]).toMatchObject({ kind: 'hold', item: { kind: 'axe', id: 'electric-chainsaw' } })
     w.buyToken('truffle')

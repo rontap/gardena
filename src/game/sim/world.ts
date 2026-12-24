@@ -152,6 +152,7 @@ import { initFamily } from './family.ts'
 import * as queue from './queue.ts'
 import * as nets from './nets.ts'
 import type { PondWater } from './pond.ts'
+import type { Quarter } from './stand.ts'
 import * as store from './store.ts'
 import * as vehicles from './feature-vehicles/vehicle.ts'
 import * as tick from './tick.ts'
@@ -260,6 +261,7 @@ export class World {
   readonly fenceEnclosures = new Map<string, EnclosureId[]>()
   readonly plotEnclosures = new Map<string, EnclosureId[]>()
   readonly paving = new Map<string, TileId>()
+  readonly turns = new Map<string, Quarter>()
   readonly sprinklers = new Map<string, Sprinkler>()
   readonly netVerts = new Set<string>()
   readonly sprinklerTargetCache = new Map<string, Coord[]>()
@@ -441,6 +443,7 @@ export class World {
       h.fences.forEach(at => this.fences.add(`${at.col},${at.row}`))
       this.paving.clear()
       h.paving.forEach(p => this.paving.set(`${p.col},${p.row}`, p.tile))
+      h.turns.forEach(t => this.turns.set(`${t.col},${t.row}`, t.turn))
       this.drops.length = 0
       h.drops.forEach(d => this.drops.push(d))
       this.modifiers.length = 0
@@ -531,7 +534,6 @@ export class World {
     return starter
   }
 
-  
   rebase(): void {
     this.bigAcc = 0
     this.pumpLiters = 0
@@ -673,6 +675,7 @@ export class World {
     const prev = grid[loc.row][loc.col]
     const prevTilled = isTilled(prev)
     grid[loc.row][loc.col] = cell
+    this.turns.delete(`${at.col},${at.row}`)
     if (groundSig(prev) !== groundSig(cell) && this.groundOf(at, prev) !== this.groundOf(at, cell)) this.groundRev += 1
     this.track(at, cell)
     if (prev.kind !== cell.kind) this.dropTargetCachesAt(at)
@@ -1520,13 +1523,13 @@ export class World {
     this.commit({ a: Act.drive, t: this.now, p: this.local, throttle, steer })
   }
 
-  stride(dir: Stride): void {
-    this.commit({ a: Act.stride, t: this.now, p: this.local, dir })
+  stride(stride: Stride): void {
+    this.commit({ a: Act.stride, t: this.now, p: this.local, stride })
   }
 
-  strideBody(dir: Stride): void {
+  strideBody(stride: Stride): void {
     if (this.driverVehicle(this.act.id) !== undefined) return
-    this.act.stride = dir
+    this.act.stride = stride
   }
 
   setView(view: SeatView): void {

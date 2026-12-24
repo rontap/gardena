@@ -57,6 +57,7 @@
   "prompt_named_empty": "{name} empty",
   "prompt_place": "Place {name}",
   "prompt_place_bare": "Place",
+  "prompt_turn": "Scroll wheel: turn the building",
   "prompt_demolish": "Demolish {name}",
   "prompt_demolish_paving": "Demolish paving",
   "prompt_demolish_grinder": "Demolish seed grinder",

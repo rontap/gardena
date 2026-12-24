@@ -6,6 +6,7 @@ Being built: [[plans/first-person/tasks]] says what runs. A second renderer draw
 - [[plans/first-person/renderer]] — three.js, what the two views share, smooth movement, ground, drawing cost.
 - [[plans/first-person/controls]] — mouse, keys, aiming, panels, the switch to the map.
 - [[plans/first-person/models]] — Blender scripts, file and node names, textures, what gets a model.
+- [[plans/first-person/driving]] — the vehicles' moving nodes and sizes, for the coder who builds driving.
 - [[plans/first-person/tasks]] — the order of work and when each task is done.
 
 ## Decided by the developer, 2026-12-21

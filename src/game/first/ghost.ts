@@ -1,8 +1,9 @@
 import { Color, Group, Mesh } from 'three'
 import { PALETTE, type ShapeKey } from '../defs/shape.ts'
 import { skuBase, type Coord } from '../sim/building.ts'
-import { SORTER } from '../sim/stand.ts'
+import { SORTER, standOn } from '../sim/stand.ts'
 import type { Place } from '../sim/world.ts'
+import { QUARTER } from './axes.ts'
 import type { Looks, Matte } from './looks.ts'
 import type { Relief } from './relief.ts'
 
@@ -72,9 +73,11 @@ export class Ghost {
     const base = skuBase(place.id, at, facing)
     const keys = facing === undefined ? GHOST[place.id] : [SORTER[facing]]
     if (base === undefined || keys === undefined) return
-    this.root.position.set(base.col, relief.heightAt(base.col + base.w / 2, base.row + base.h / 2), base.row)
+    const { origin, turn } = standOn(base, keys, 'turn' in place ? place.turn : 0)
+    this.root.position.set(origin.x, relief.heightAt(base.col + base.w / 2, base.row + base.h / 2), origin.y)
+    this.root.rotation.y = -turn * QUARTER
     keys
-      .flatMap(key => this.looks.of.get(key)!)
+      .flatMap(key => this.looks.of.get(key)!.pieces)
       .forEach(piece => {
         const material = piece.material.clone()
         material.transparent = true

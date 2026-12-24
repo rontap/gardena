@@ -3,7 +3,7 @@ import type { RectBase } from '../sim/building.ts'
 import type { VehicleKind } from '../sim/ids.ts'
 import { blocksBody } from '../sim/plot.ts'
 import { isSensor } from '../sim/sensor.ts'
-import { fenceStand, partsOf, plantKey, sensorKey, solidStand, type Stand } from '../sim/stand.ts'
+import { fenceStand, partsOf, plantKey, sensorStand, solidStand, type Stand } from '../sim/stand.ts'
 import type { World } from '../sim/world.ts'
 import type { Standing, StandingAt } from './aim/aim.ts'
 import type { Relief } from './relief.ts'
@@ -50,7 +50,7 @@ export function standings(world: World, relief: Relief): StandingAt {
     const vehicle = world.parkedAt(at)
     if (vehicle !== undefined) return upon(tile, col, row, VEHICLE[vehicle.kind])
     const cell = world.cell(at)
-    if (isSensor(cell)) return upon(tile, col, row, SHAPE[sensorKey(cell)])
+    if (isSensor(cell)) return shaped(sensorStand(world, cell))
     if (blocksBody(cell)) return shaped(solidStand(world, cell))
     if (world.hasFence(at)) return shaped(fenceStand(world, at))
     const key = plantKey(at, cell)

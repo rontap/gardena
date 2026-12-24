@@ -5,6 +5,7 @@ import type { SeatId, World } from '../sim/world.ts'
 import type { HAT } from '../view/atlas.ts'
 import { turnOf } from './axes.ts'
 import type { Crowd } from './crowd.ts'
+import { hopHeight } from './hop.ts'
 import type { Relief } from './relief.ts'
 import { Track, type Pose } from './walker.ts'
 
@@ -12,10 +13,15 @@ const HATS: typeof HAT = { 0: 0xd4a017, 1: 0xff3d8e, 2: 0x2de8ff, 3: 0xb85cff }
 const SEAT_UP = 0.1
 const STILL = 0.0005
 
+type Leap = { left: number; at: number }
+
+const grounded = (): Leap => ({ left: 0, at: -Infinity })
+
 export class Movers {
   private readonly tracks = new Map<string, Track>()
   private readonly birds = new WeakMap<Animal, Track>()
   private readonly facing = new Map<SeatId, Pose>()
+  private readonly leaps: { readonly [K in SeatId]: Leap } = { 0: grounded(), 1: grounded(), 2: grounded(), 3: grounded() }
   private seen = -1
 
   update(world: World, now: number): void {
@@ -30,7 +36,12 @@ export class Movers {
       const pull = t.pose
       if (pull.kind === 'attached') this.see(`t${t.id}`, { x: 0, y: 0, heading: pull.heading }, now)
     })
-    world.seats.forEach(s => this.see(`s${s.id}`, this.faced(s.id, s.actor.x, s.actor.y), now))
+    world.seats.forEach(s => {
+      this.see(`s${s.id}`, this.faced(s.id, s.actor.x, s.actor.y), now)
+      const leap = this.leaps[s.id]
+      if (s.jump > leap.left) leap.at = now
+      leap.left = s.jump
+    })
     houses(world).forEach(h =>
       h.animals.forEach(a => {
         const pose = { x: a.x, y: a.y, heading: (a.bearing * Math.PI) / 4 }
@@ -71,7 +82,7 @@ export class Movers {
     })
     world.seats
       .filter(s => s.id !== world.local && s.presence === 'in' && world.driverVehicle(s.id) === undefined)
-      .forEach(s => person(s.id, this.pose(`s${s.id}`, now), 0))
+      .forEach(s => person(s.id, this.pose(`s${s.id}`, now), hopHeight((now - this.leaps[s.id].at) / 1000)))
     houses(world).forEach(h =>
       h.animals.forEach(a => {
         const track = this.birds.get(a)

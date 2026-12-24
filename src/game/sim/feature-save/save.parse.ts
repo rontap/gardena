@@ -140,6 +140,7 @@ function worldFromSave(save: Save, sink: LogSink): World {
       filling: false,
       drive: { throttle: 0, steer: 0 },
       stride: 'none',
+      jump: 0,
       way: { kind: 'none' },
     })),
     hangars: live.hangars,
@@ -193,6 +194,7 @@ function worldFromSave(save: Save, sink: LogSink): World {
     sprinklers: save.sprinklers,
     fences: save.fences,
     paving: save.paving,
+    turns: save.turns,
     drops: save.drops,
   }
   return World.hydrate(h)

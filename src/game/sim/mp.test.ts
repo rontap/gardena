@@ -697,9 +697,9 @@ describe('1.1 multiplayer', () => {
     const host = new MpHost(w)
     // Play first. The guest must arrive while the host is mid-walk, mid-work and mid-big-tick --
     // a host standing idle at join time hides every divergence this test is for.
-    w.dispatch({ a: Act.stride, t: 0, p: 0, dir: 0 })
+    w.dispatch({ a: Act.stride, t: 0, p: 0, stride: { gait: 'walk', dir: 0 } })
     for (let i = 0; i < 37; i++) host.pump()
-    expect(w.seats[0].stride).toBe(0)
+    expect(w.seats[0].stride).toEqual({ gait: 'walk', dir: 0 })
     expect(w.seats[0].actor.x).not.toBe(dump(w).seats[0].actor.x - 1)
     const [a, b] = loopback()
     host.attach(a)
@@ -725,7 +725,7 @@ describe('1.1 multiplayer', () => {
     // application walks the actor on both ticks instead of one -- a divergence the digest sees.
     // The guest must refuse the gap and rebuild rather than end up quietly wrong.
     host.pump()
-    w.dispatch({ a: Act.stride, t: 0, p: 0, dir: 0 })
+    w.dispatch({ a: Act.stride, t: 0, p: 0, stride: { gait: 'walk', dir: 0 } })
     host.pump()
     expect(jit.pending()).toBe(2)
     jit.swap()
@@ -755,6 +755,19 @@ describe('1.1 multiplayer', () => {
     expect(digestDiff(guestB.world as World, w)).toEqual([])
     host.pump()
     expect(digestDiff(guestA.world as World, w)).toEqual([])
+  })
+
+  test('a pause asked for before a join is still on after the guest is ready', () => {
+    const w = new World(1)
+    const host = new MpHost(w)
+    host.setPaused(true)
+    const [a, b] = loopback()
+    host.attach(a)
+    const guest = new MpGuest(b, 'g1')
+    guest.hello()
+    expect(host.joining).toBe(false)
+    expect(host.paused).toBe(true)
+    expect(guest.paused).toBe(true)
   })
 
   test('a command cursor that fell off the log ring gets a snapshot, not a replay', () => {

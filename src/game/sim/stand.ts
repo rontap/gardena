@@ -11,6 +11,8 @@ import type { World } from './world.ts'
 
 export type Quarter = 0 | 1 | 2 | 3
 
+export type Turn = Exclude<Quarter, 0>
+
 export type Stand = { readonly keys: readonly ShapeKey[]; readonly base: RectBase; readonly origin: Point; readonly turn: Quarter }
 
 type NamedCrop = 'potato' | 'tomato' | 'wheat' | 'grape' | 'raspberry'
@@ -54,8 +56,30 @@ export function partsOf(key: ShapeKey, turn: Quarter): readonly Part[] {
   return made
 }
 
+export function turnAt(world: World, at: Coord): Quarter {
+  const turn = world.turns.get(`${at.col},${at.row}`)
+  return turn === undefined ? 0 : turn
+}
+
+export function aroundCentre({ col, row, w, h }: RectBase, { x, y }: Point, by: Quarter): Point {
+  const cx = col + w / 2
+  const cy = row + h / 2
+  const dx = x - cx
+  const dy = y - cy
+  return [
+    { x, y },
+    { x: cx - dy, y: cy + dx },
+    { x: cx - dx, y: cy - dy },
+    { x: cx + dy, y: cy - dx },
+  ][by]
+}
+
+export function standOn(base: RectBase, keys: readonly ShapeKey[], turn: Quarter): Stand {
+  return { keys, base, origin: aroundCentre(base, { x: base.col, y: base.row }, turn), turn }
+}
+
 function on(base: RectBase, ...keys: readonly ShapeKey[]): Stand {
-  return { keys, base, origin: { x: base.col, y: base.row }, turn: 0 }
+  return standOn(base, keys, 0)
 }
 
 function treeStage(tree: Tree): 'trunk' | 'grow' | 'unripe' | 'ripe' | 'ripe-named' {
@@ -72,6 +96,16 @@ function rockStand(base: RectBase): Stand {
 }
 
 export function solidStand(world: World, cell: Solid): Stand {
+  const stand = unturned(world, cell)
+  const turn = turnAt(world, stand.base)
+  return turn === 0 ? stand : standOn(stand.base, stand.keys, turn)
+}
+
+export function sensorStand(world: World, cell: Sensor): Stand {
+  return standOn(cell.base, [sensorKey(cell)], turnAt(world, cell.base))
+}
+
+function unturned(world: World, cell: Solid): Stand {
   switch (cell.kind) {
     case 'house':
     case 'chest':

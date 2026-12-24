@@ -18,6 +18,7 @@ import type { Edge, Sprinkler, Tune } from './pipe.ts'
 import type { WireEnd } from './sensor.ts'
 import type { RouteDeploy, RouteStop } from './feature-vehicles/vehicle.ts'
 import type { Pick } from './feature-vehicles/pick.ts'
+import type { Turn } from './stand.ts'
 import type { Stride } from './walk.ts'
 import type { Intent, SeatId, SeatView } from './world.ts'
 
@@ -46,12 +47,14 @@ export const Act = {
   armDelete: 'm',
   cancelPlace: 'f',
   rotatePlace: 'g',
+  turnPlace: 'tp',
   dismissRecap: 'i',
   ackCue: 'a',
   rightClick: 'z',
   cheat: 'u',
   drive: 'V',
   stride: 'K',
+  jump: 'jp',
   setView: 'sv',
   buyVehicle: 'Q',
   buyTrailer: 'T',
@@ -128,6 +131,7 @@ export type Cmd =
   | { a: typeof Act.armDelete; t: number; p: SeatId }
   | { a: typeof Act.cancelPlace; t: number; p: SeatId }
   | { a: typeof Act.rotatePlace; t: number; p: SeatId }
+  | { a: typeof Act.turnPlace; t: number; p: SeatId; by: Turn }
   | { a: typeof Act.dismissRecap; t: number; p: SeatId }
   | { a: typeof Act.ackCue; t: number; p: SeatId }
   | { a: typeof Act.rightClick; t: number; p: SeatId; c: XY }
@@ -144,7 +148,8 @@ export type Cmd =
   | { a: typeof Act.cheat; t: number; p: SeatId; k: 'trees' }
   | { a: typeof Act.cheat; t: number; p: SeatId; k: 'contract-items' }
   | { a: typeof Act.drive; t: number; p: SeatId; throttle: -1 | 0 | 1; steer: -1 | 0 | 1 }
-  | { a: typeof Act.stride; t: number; p: SeatId; dir: Stride }
+  | { a: typeof Act.stride; t: number; p: SeatId; stride: Stride }
+  | { a: typeof Act.jump; t: number; p: SeatId }
   | { a: typeof Act.setView; t: number; p: SeatId; view: SeatView }
   | { a: typeof Act.buyVehicle; t: number; p: SeatId; c: XY; k: VehicleKind }
   | { a: typeof Act.buyTrailer; t: number; p: SeatId; c: XY; k: TrailerKind }

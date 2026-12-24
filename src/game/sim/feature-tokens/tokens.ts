@@ -36,22 +36,22 @@ export function buyTokenBody(w: World, id: TokenGoodId): void {
 function deliver(w: World, id: TokenGoodId): void {
   if (id === 'freezer-large') {
     w.prizeFreezers += 1
-    w.act.place = { kind: 'sku', id: 'buy-freezer-large' }
+    w.act.place = { kind: 'sku', id: 'buy-freezer-large', turn: 0 }
     return
   }
   if (id === 'warehouse') {
     w.prizeWarehouses += 1
-    w.act.place = { kind: 'sku', id: 'buy-warehouse' }
+    w.act.place = { kind: 'sku', id: 'buy-warehouse', turn: 0 }
     return
   }
   if (id === 'beehive') {
     w.prizeHives += 1
-    w.act.place = { kind: 'sku', id: 'buy-beehive' }
+    w.act.place = { kind: 'sku', id: 'buy-beehive', turn: 0 }
     return
   }
   if (id === 'necronomicon') {
     w.prizeBooks += 1
-    w.act.place = { kind: 'sku', id: 'buy-necronomicon' }
+    w.act.place = { kind: 'sku', id: 'buy-necronomicon', turn: 0 }
     return
   }
   if (id === 'expansion') {

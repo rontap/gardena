@@ -215,6 +215,7 @@ export function tickWorld(world: World, dt: number): void {
   tickButtons(world)
   world.seats.forEach(s => {
     if (s.presence !== 'in') return
+    s.jump = Math.max(0, s.jump - dt / world.pace)
     if (world.driverVehicle(s.id) !== undefined) return
     world.act = s
     if (s.stride !== 'none') {

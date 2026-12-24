@@ -43,6 +43,7 @@ import type { Rng } from './rng.ts'
 import type { Reservoir } from './water.ts'
 import type { Drive, Route, Trailer, Vehicle } from './feature-vehicles/vehicle.h.ts'
 import type { StallMap } from './stall.ts'
+import type { Quarter } from './stand.ts'
 import type { ValveHold, WaterSystem, Wire, WireEnd } from './sensor.ts'
 import type { Enclosure, EnclosureId } from './feature-enclosure/enclosure.h.ts'
 
@@ -105,7 +106,7 @@ export type Speech = { kind: 'none' } | { kind: 'say'; text: string; left: numbe
 
 export type Place =
   | { kind: 'none' }
-  | { kind: 'sku'; id: Exclude<SkuId, 'buy-sprinkler-vert' | 'buy-sorter'> }
+  | { kind: 'sku'; id: Exclude<SkuId, 'buy-sprinkler-vert' | 'buy-sorter'>; turn: Quarter }
   | { kind: 'sku'; id: 'buy-sprinkler-vert'; facing: 'ns' | 'ew' }
   | { kind: 'sku'; id: 'buy-sorter'; facing: Facing }
   | { kind: 'wire'; from: WireEnd }
@@ -154,6 +155,7 @@ export type Seat = {
   place: Place
   drive: Drive
   stride: Stride
+  jump: number
   workLeft: number
   workTotal: number
   filling: boolean
@@ -163,6 +165,8 @@ export type Seat = {
 export type Burst = { id: VfxId; at: Coord; seq: number }
 
 export type PavedCell = { col: number; row: number; tile: TileId }
+
+export type TurnedCell = { col: number; row: number; turn: Quarter }
 
 export type BuyFail =
   | 'Cannot afford'
@@ -286,6 +290,7 @@ export type Hydrate = {
   sprinklers: Sprinkler[]
   fences: Coord[]
   paving: PavedCell[]
+  turns: TurnedCell[]
   drops: Drop[]
   clearance: number
   loanDays: number

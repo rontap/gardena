@@ -17,6 +17,7 @@ import {
   reorderContractBody,
   swapContractsBody,
 } from './feature-contracts/market.ts'
+import { jumpBody } from './walk.ts'
 import type { BuyFail, World } from './world.ts'
 
 export function applyCmd(w: World, cmd: Cmd): 'queued' | 'placed' | 'blocked' | 'noop' | BuyFail | undefined | void {
@@ -110,6 +111,9 @@ export function applyCmd(w: World, cmd: Cmd): 'queued' | 'placed' | 'blocked' | 
     case Act.rotatePlace:
       place.rotatePlaceBody(w)
       return
+    case Act.turnPlace:
+      place.turnPlaceBody(w, cmd.by)
+      return
     case Act.dismissRecap:
       w.dismissRecapBody()
       return
@@ -151,7 +155,10 @@ export function applyCmd(w: World, cmd: Cmd): 'queued' | 'placed' | 'blocked' | 
       vehicles.driveBody(w, cmd.throttle, cmd.steer)
       return
     case Act.stride:
-      w.strideBody(cmd.dir)
+      w.strideBody(cmd.stride)
+      return
+    case Act.jump:
+      jumpBody(w)
       return
     case Act.setView:
       w.setViewBody(cmd.view)

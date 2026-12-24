@@ -21,6 +21,8 @@ export const WALK_PAVING: { readonly [K in TileId]: number } = {
 export const WALK_BUILDING = 0.75
 export const WALK_POND = 0.15
 export const BOOTS_STEP = 0.1
+export const RUN = 1.33
+export const JUMP_S = 0.55
 
 export const BODY = 0.25
-export const REACH = 2
+export const REACH = 2.5

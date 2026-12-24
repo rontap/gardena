@@ -94,7 +94,7 @@ export function Menu(props: MenuProps) {
         setPage(page.kind === 'changelog' ? { kind: 'home' } : { kind: 'changelog' })
       }}
     >
-      3.0
+      4.0.0
     </button>
   )
   return (

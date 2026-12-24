@@ -25,7 +25,6 @@ sys.path.insert(0, HERE)
 from film import film  # noqa: E402
 from kit import TILE, rim  # noqa: E402
 from models import MODELS  # noqa: E402
-from moving import Machine  # noqa: E402
 
 
 def drawing(name, node, k):
@@ -77,10 +76,10 @@ def sheet(name, facts, cells, out, shape):
                 row.append((v, Image.open(p).convert('RGB')))
         m = MODELS[name]()
         wide = m.footprint[0] + 2 * rim(name)
-        move = rim(name) + (m.footprint[0] / 2 if m.centre else 0)
+        move = {c: rim(name) + (m.footprint[k] / 2 if m.centre else 0) for k, c in enumerate('xy')}
         k = row[4][1].width / (wide * TILE)
         above = row[4][1].width / wide
-        outline(row[4][1], [{c: (v + move) * above if c[0] in 'xy' else v for c, v in p.items()} for p in parts_of(shape, name, node)])
+        outline(row[4][1], [{c: (v + move[c[0]]) * above if c[0] in move else v for c, v in p.items()} for p in parts_of(shape, name, node)])
         size = ' x '.join(f'{b - a:.2f}' for a, b in zip(n['min'], n['max']))
         rows.append((f"{node}   {n['triangles']} triangles   {size} tiles", [('svg', drawing(name, node, k))] + row))
     pad = 8
@@ -126,9 +125,8 @@ def main():
                 print(f"  clip {c['name']}  {c['seconds']} s  {len(c['moving'])} moving nodes: {' '.join(c['moving'])}")
             if sheets:
                 sheet(name, facts, tmp, sheets, shapes())
-                m = MODELS[name]()
-                if isinstance(m, Machine):
-                    film(m, tmp, sheets)
+                if 'clip' in facts:
+                    film(MODELS[name](), tmp, sheets)
 
 
 if __name__ == '__main__':

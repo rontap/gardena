@@ -28,6 +28,8 @@ class Part:
 
 
 class Machine(Model):
+    away = 2  # how many tiles from the front edge the frames of the clip are drawn
+
     def __init__(self, name, footprint, clip, frames, still=0, rest=('main',)):
         """clip: name of the working node and its clip. still: the frame the sheet shows. rest: rest node -> pivot."""
         super().__init__(name, footprint)

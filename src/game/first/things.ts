@@ -98,7 +98,7 @@ export class Things {
     const known = this.made.get(mesh)
     if (known !== undefined) return known
     const { geometry, material, ground, hand } = mesh
-    const thing = { piece: { id: `item-${this.made.size}`, geometry, material, local: ground, color: WHITE }, hand }
+    const thing = { piece: { id: `item-${this.made.size}`, geometry, material, local: ground, color: WHITE, casts: true }, hand }
     this.made.set(mesh, thing)
     return thing
   }
@@ -129,7 +129,7 @@ export class Things {
     const known = this.plain.get(id)
     if (known !== undefined) return known
     const material = new MeshLambertMaterial({ color: PALETTE[color] })
-    const thing = { piece: { id, geometry: GEOMETRY[form](), material, local: new Matrix4(), color: WHITE }, hand: IN_HAND }
+    const thing = { piece: { id, geometry: GEOMETRY[form](), material, local: new Matrix4(), color: WHITE, casts: true }, hand: IN_HAND }
     this.plain.set(id, thing)
     return thing
   }

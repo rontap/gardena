@@ -164,6 +164,105 @@ button svg {
   opacity: 0;
 }
 
+@keyframes turn {
+  0% {
+    transform: rotateX(-35.26deg) rotateY(45deg);
+  }
+  18%,
+  25% {
+    transform: rotateX(-90deg) rotateY(90deg);
+  }
+  43%,
+  50% {
+    transform: rotateX(-35.26deg) rotateY(135deg);
+  }
+  68%,
+  75% {
+    transform: rotateX(-90deg) rotateY(180deg);
+  }
+  93%,
+  100% {
+    transform: rotateX(-35.26deg) rotateY(225deg);
+  }
+}
+
+@keyframes turn-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.turn-cube {
+  --turn-half: 48px;
+  --turn-px: 12px;
+  position: relative;
+  width: calc(var(--turn-half) * 2);
+  height: calc(var(--turn-half) * 2);
+  transform-style: preserve-3d;
+  transform: rotateX(-35.26deg) rotateY(45deg);
+  animation: turn 2.4s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+  will-change: transform;
+}
+
+.turn-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  background-repeat: no-repeat;
+  background-size: var(--turn-px) var(--turn-px);
+}
+
+.turn-top {
+  transform: rotateX(90deg) translateZ(var(--turn-half));
+  background-color: var(--color-leaf);
+  background-image:
+    linear-gradient(var(--color-grass) 0 0), linear-gradient(var(--color-grass) 0 0), linear-gradient(var(--color-grass) 0 0),
+    linear-gradient(var(--color-grass) 0 0);
+  background-position:
+    calc(var(--turn-px) * 1) calc(var(--turn-px) * 1),
+    calc(var(--turn-px) * 6) calc(var(--turn-px) * 1),
+    calc(var(--turn-px) * 6) calc(var(--turn-px) * 6),
+    calc(var(--turn-px) * 1) calc(var(--turn-px) * 6);
+}
+
+.turn-lit,
+.turn-dark {
+  background-size:
+    100% calc(var(--turn-px) * 2),
+    var(--turn-px) var(--turn-px),
+    var(--turn-px) var(--turn-px);
+  background-position:
+    0 0,
+    calc(var(--turn-px) * 2) calc(var(--turn-px) * 4),
+    calc(var(--turn-px) * 5) calc(var(--turn-px) * 6);
+}
+
+.turn-lit {
+  background-color: var(--color-dirt);
+  background-image:
+    linear-gradient(var(--color-grass) 0 0), linear-gradient(var(--color-dirt-dark) 0 0), linear-gradient(var(--color-dirt-dark) 0 0);
+}
+
+.turn-dark {
+  background-color: var(--color-dirt-dark);
+  background-image:
+    linear-gradient(var(--color-grass-dark) 0 0), linear-gradient(var(--color-ink) 0 0), linear-gradient(var(--color-ink) 0 0);
+}
+
+.turn-out {
+  animation: turn-out 0.25s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn-cube {
+    animation: none;
+  }
+}
+
+[data-reduced-motion] .turn-cube {
+  animation: none;
+}
+
 .vfx {
   pointer-events: none;
 }

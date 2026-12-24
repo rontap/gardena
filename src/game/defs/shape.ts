@@ -174,26 +174,26 @@ type NamedCrop = Extract<PlantCrop, 'potato' | 'tomato' | 'wheat' | 'grape' | 'r
 type Grown = { readonly sprout: Shape; readonly grow: Shape; readonly ripe: Shape }
 
 const CROP: { readonly [K in PlantCrop]: Grown } = {
-  carrot: { sprout: seedling(13), grow: root(21, 'none'), ripe: root(20, 'ripe') },
-  potato: { sprout: seedling(12), grow: bush(22, 20, 'none'), ripe: [...bush(19, 16, 'none'), ...tubers('dirt')] },
-  wheat: { sprout: stalks(10, 'none'), grow: stalks(18, 'none'), ripe: stalks(21, 'ripe') },
-  tomato: { sprout: seedling(15), grow: bush(20, 19, 'none'), ripe: bush(20, 20, 'fruit-red') },
-  raspberry: { sprout: seedling(15), grow: bush(22, 17, 'none'), ripe: bush(22, 19, 'fruit-red') },
-  grape: { sprout: vine(12, 'none'), grow: vine(20, 'none'), ripe: vine(20, 'grape') },
-  vanilla: { sprout: seedling(13), grow: bush(16, 21, 'none'), ripe: bush(18, 21, 'ripe') },
-  chilli: { sprout: seedling(16), grow: bush(20, 20, 'none'), ripe: bush(20, 22, 'roof') },
-  'sugar-cane': { sprout: seedling(15), grow: cane(20, 'grass'), ripe: cane(22, 'ripe') },
-  soybean: { sprout: seedling(13), grow: bush(22, 20, 'none'), ripe: bush(22, 22, 'ripe') },
-  lavender: { sprout: spikes(8, 'none'), grow: spikes(16, 'none'), ripe: spikes(21, 'grape') },
-  coffee: { sprout: seedling(14), grow: bush(22, 20, 'none'), ripe: bush(22, 20, 'fruit-red') },
+  carrot: { sprout: seedling(12.5), grow: root(19.5, 'none'), ripe: root(21.5, 'ripe') },
+  potato: { sprout: seedling(8), grow: bush(22, 9, 'none'), ripe: [...bush(20, 10, 'none'), ...tubers('dirt')] },
+  wheat: { sprout: stalks(8.5, 'none'), grow: stalks(19.5, 'none'), ripe: stalks(21.5, 'ripe') },
+  tomato: { sprout: seedling(12), grow: bush(22, 26, 'none'), ripe: bush(22, 26, 'fruit-red') },
+  raspberry: { sprout: seedling(13), grow: bush(24, 21.5, 'none'), ripe: bush(24, 21.5, 'fruit-red') },
+  grape: { sprout: vine(28.5, 'none'), grow: vine(33, 'none'), ripe: vine(33, 'grape') },
+  vanilla: { sprout: seedling(16), grow: bush(20, 32, 'none'), ripe: bush(20, 32, 'ripe') },
+  chilli: { sprout: seedling(11), grow: bush(20, 21.5, 'none'), ripe: bush(20, 21.5, 'roof') },
+  'sugar-cane': { sprout: seedling(15), grow: cane(32, 'grass'), ripe: cane(40.5, 'ripe') },
+  soybean: { sprout: seedling(7.5), grow: bush(24, 23.5, 'none'), ripe: bush(24, 24.5, 'ripe') },
+  lavender: { sprout: spikes(6.5, 'none'), grow: spikes(17.5, 'none'), ripe: spikes(21.5, 'grape') },
+  coffee: { sprout: seedling(11), grow: bush(24, 24, 'none'), ripe: bush(24, 26, 'fruit-red') },
 }
 
 const NAMED: { readonly [K in `crop-${NamedCrop}:ripe-named`]: Shape } = {
-  'crop-potato:ripe-named': [...bush(19, 16, 'none'), ...tubers('water')],
-  'crop-tomato:ripe-named': bush(20, 21, 'roof-lit'),
-  'crop-wheat:ripe-named': stalks(19, 'roof'),
-  'crop-grape:ripe-named': vine(20, 'leaf'),
-  'crop-raspberry:ripe-named': bush(22, 19, 'grape'),
+  'crop-potato:ripe-named': [...bush(20, 10, 'none'), ...tubers('water')],
+  'crop-tomato:ripe-named': bush(22, 26, 'roof-lit'),
+  'crop-wheat:ripe-named': stalks(19.5, 'roof'),
+  'crop-grape:ripe-named': vine(33, 'leaf'),
+  'crop-raspberry:ripe-named': bush(24, 21.5, 'grape'),
 }
 
 function tubers(color: Token): Shape {
@@ -216,56 +216,26 @@ const CROWN = HEAD * DRAWN
 
 const bole = (color: Token, tall: number): Part => box(color, around(12, TRUNK), around(24, TRUNK), [0, tall])
 
-const FRUIT_AT = [
-  [0.9, 0.2, 0.3],
-  [-0.75, 0.55, 0.25],
-  [0.3, 0.9, 0.1],
-  [-0.2, -0.9, 0.35],
-  [0.65, -0.65, -0.1],
-  [-0.92, -0.2, -0.15],
-  [0.55, 0.6, 0.6],
-  [-0.4, 0.25, 0.88],
-  [0.1, 0.85, -0.45],
-] as const
-
-const fruits = (color: Token, w: number, top: number): Shape => {
-  const mid = (CROWN + top) / 2
-  return FRUIT_AT.map(([x, y, z]) => {
-    const up = mid + (z * (top - CROWN)) / 2
-    return ball(color, around(12 + (x * w) / 2, 1.8), around(24 + (y * w) / 2, 1.8), [up - 1.8, up + 1.8])
-  })
-}
-
-type TreeLook = {
-  readonly wood: Token
-  readonly w: number
-  readonly top: number
-  readonly fruit: Token
-  readonly named: Token
-}
+type TreeLook = { readonly wood: Token; readonly deep: Span; readonly top: number; readonly young: number }
 
 const TREE: { readonly [K in TreeId]: TreeLook } = {
-  apple: { wood: 'dirt', w: 23, top: 81.5, fruit: 'fruit-red', named: 'blush' },
-  apricot: { wood: 'dirt', w: 22, top: 64, fruit: 'ripe', named: 'blush' },
-  olive: { wood: 'dirt-dark', w: 18, top: 68, fruit: 'dirt-dark', named: 'ripe' },
-  cherry: { wood: 'dirt-dark', w: 24, top: 62, fruit: 'fruit-red', named: 'roof' },
+  apple: { wood: 'dirt', deep: [-4.3, 54.2], top: 79, young: 39 },
+  apricot: { wood: 'dirt', deep: [-9.4, 58.6], top: 77.8, young: 34.5 },
+  olive: { wood: 'dirt-dark', deep: [-9.1, 53.8], top: 72.2, young: 35.3 },
+  cherry: { wood: 'dirt-dark', deep: [-2.6, 50.9], top: 98.9, young: 42.2 },
 }
 
-const crown = (t: TreeLook): Shape => [
-  bole(t.wood, CROWN + 4),
-  ball('grass-dark', around(12, t.w / 2), around(24, t.w / 2), [CROWN, t.top]),
-  ball('grass', around(11, t.w * 0.36), around(23, t.w * 0.36), [CROWN + (t.top - CROWN) * 0.4, t.top + 1.5]),
-]
+const crown = (t: TreeLook): Shape => [bole(t.wood, CROWN + 4), ball('grass-dark', [-10.6, 34.6], t.deep, [CROWN, t.top])]
 
 type TreeKey = `prop-${TreeId}-tree:${'trunk' | 'grow' | 'unripe' | 'ripe' | 'ripe-named'}`
 
 const trees = Object.fromEntries(
   Object.entries(TREE).flatMap(([id, t]) => [
     [`prop-${id}-tree:trunk`, [bole(t.wood, 16), box('dirt', around(12, 3), around(24, 3), [16, 17])]],
-    [`prop-${id}-tree:grow`, [bole(t.wood, 20), ...soft([ball('grass-dark', [2, 22], [15, 33], [12, 30]), ball('leaf', [6, 18], [18, 30], [20, 34])])]],
+    [`prop-${id}-tree:grow`, [bole(t.wood, 20), ...soft([ball('grass-dark', [0, 24], [10, 38], [12, t.young])])]],
     [`prop-${id}-tree:unripe`, crown(t)],
-    [`prop-${id}-tree:ripe`, [...crown(t), ...fruits(t.fruit, t.w, t.top)]],
-    [`prop-${id}-tree:ripe-named`, [...crown(t), ...fruits(t.named, t.w, t.top)]],
+    [`prop-${id}-tree:ripe`, crown(t)],
+    [`prop-${id}-tree:ripe-named`, crown(t)],
   ]),
 ) as { readonly [K in TreeKey]: Shape }
 
@@ -276,23 +246,20 @@ const sensor = (light: Token): Shape => [
 ]
 
 const still: Shape = [
-  box('oil', [6, 42], [4, 20], [0, 4]),
-  drum('steel', [7, 23], [4, 20], [4, 17]),
-  ball('steel', [9, 21], [6, 18], [12, 24]),
-  box('iron', [15, 34], [11, 13], [20, 22]),
-  box('water', [29, 41], [6, 18], [4, 20]),
-  box('steel', [28, 42], [5, 19], [20, 22]),
+  drum('roof', [6, 24], [3.4, 21.4], [0, 26]),
+  drum('roof', [9, 21], [6.4, 18.4], [26, 34.6]),
+  box('roof', [17.5, 37], [10, 17.3], [25, 32.6]),
+  box('water', [30, 41], [5.5, 20], [0, 27.6]),
+  box('dirt', [28, 42], [3.1, 23.3], [0, 1.5]),
+  drum('house', [35, 40], [18, 23], [1.5, 5.5]),
 ]
 
 const furnace = (mouth: Token): Shape => [
-  box('steel', [1, 23], [10, 38], [0, 3]),
-  box('oil', [2, 22], [11, 37], [3, 20]),
-  box('roof', [1.5, 22.5], [10.5, 37.5], [20, 23]),
-  box('oil', [5, 19], [14, 32], [23, 27]),
-  drum('steel', [9, 15], [16, 22], [27, 34]),
-  drum('iron', [8, 16], [15, 23], [34, 36]),
-  box('steel', [5, 19], [37, 38], [5, 16]),
-  box(mouth, [7, 17], [38, 38.6], [6, 14]),
+  box('stone', [1, 23], [10, 37.2], [0, 4.6]),
+  box('oil', [1.5, 22.5], [11, 36.5], [4.6, 24.5]),
+  box(mouth, [5, 19], [36.5, 37], [6, 18]),
+  box('roof', [4, 20], [14, 31], [24.5, 31.7]),
+  drum('steel', [7.5, 16.5], [18, 27], [31.7, 47.3]),
 ]
 
 const refuel = (globe: Token): Shape => [
@@ -302,17 +269,11 @@ const refuel = (globe: Token): Shape => [
   ball(globe, [6, 18], [6, 18], [12, 23]),
 ]
 
-const station = (lamp: Token, sprouts: Shape): Shape => [
-  box('house', [2, 22], [5, 19], [0, 13]),
-  box('dirt-dark', [1, 23], [4, 20], [13, 15]),
-  box('dirt', [4, 20], [19, 19.6], [4, 6]),
-  box('dirt', [4, 20], [19, 19.6], [8, 10]),
-  box(lamp, [16, 20], [10, 14], [15, 20]),
-  box('dirt', [23, 47], [6, 18], [8, 10]),
-  box('ink', [24, 26], [7, 17], [0, 8]),
-  box('ink', [44, 46], [7, 17], [0, 8]),
-  ...[29, 36, 43].map(x => drum('dirt-dark', around(x, 2), around(12, 2), [10, 13])),
-  ...sprouts,
+const station: Shape = [
+  box('house', [2, 18], [4, 19.5], [0, 32]),
+  box('dirt', [17, 47], [3, 21], [0, 20.5]),
+  box('steel', [18, 30], [5, 18], [20.5, 37]),
+  box('leaf', [30, 48], [4, 17], [20.5, 39]),
 ]
 
 const infuser = (left: Token, right: Token): Shape => [
@@ -357,9 +318,8 @@ const fieldSilo = (band: Token): Shape => [
 ]
 
 const postbox = (flag: Part): Shape => [
-  box('dirt-dark', [8, 12], [10, 14], [0, 9]),
-  box('steel', [2, 18], [7, 17], [8, 16]),
-  box('iron', [1.5, 18.5], [6.5, 17.5], [16, 18]),
+  box('dirt-dark', [7.5, 12.5], [9.5, 14.5], [0, 21]),
+  box('steel', [1.5, 18.5], [5, 20.5], [20.5, 36.5]),
   flag,
 ]
 
@@ -368,7 +328,7 @@ const roofSteps = [0, 1, 2, 3, 4, 5].map(i =>
 )
 
 const rail = (end: 'n' | 'e' | 's' | 'w'): Shape =>
-  ([[5, 7.5], [11, 13.5]] as const).map(up =>
+  ([[5.5, 9], [12.5, 16]] as const).map(up =>
     end === 'e'
       ? box('dirt-dark', [0, 12], [-1, 1], up)
       : end === 'w'
@@ -378,7 +338,14 @@ const rail = (end: 'n' | 'e' | 's' | 'w'): Shape =>
           : box('dirt-dark', [-1, 1], [-12, 0], up),
   )
 
-const post = box('dirt', [-2.5, 2.5], [-2.5, 2.5], [-4, 16])
+const post = box('dirt', [-2.7, 2.7], [-2.7, 2.7], [0, 19])
+
+const sprinkler = (tall: number, head: number, arm: number): Shape => [
+  drum('iron', [-3, 3], [-3, 3], [0, 1.5]),
+  box('steel', [-0.8, 0.8], [-0.8, 0.8], [0, tall]),
+  drum('house', around(0, head), around(0, head), [tall, tall + 3]),
+  box('house', around(0, arm), [-0.7, 0.7], [tall + 0.8, tall + 2.2]),
+]
 
 const wheels = (x: number, y: number, r: number): Shape =>
   ([[-x, -y], [x, -y], [-x, y], [x, y]] as const).map(([cx, cy]) => box('ink', around(cx, r), around(cy, 1.8), [0, r * 2]))
@@ -417,42 +384,33 @@ const FIXED = {
     box('water', [9, 22], [68.5, 70], [23.5, 40.5]),
     box('water', [74, 87], [68.5, 70], [23.5, 40.5]),
   ],
-  'prop-chest:main': [
-    box('dirt', [2, 22], [5, 19], [0, 11]),
-    box('dirt-dark', [2, 22], [5, 19], [11, 17]),
-    box('ink', [10, 14], [19, 20], [8, 12]),
-  ],
-  'prop-freezer:main': [
-    box('oil', [3, 21], [6, 18], [0, 2]),
-    box('steel', [2, 22], [5, 19], [2, 11]),
-    box('house', [1, 23], [4, 20], [11, 15]),
-  ],
+  'prop-chest:main': [box('dirt', [1, 23], [3.5, 21], [0, 18.5])],
+  'prop-freezer:main': [box('house', [1, 23], [4, 22.5], [0, 16])],
   'prop-grinder:main': [
-    box('dirt-dark', [1, 23], [6, 18], [0, 8]),
-    drum('steel', [3, 13], [7, 17], [8, 17]),
-    box('iron', [13, 22], [8, 16], [8, 15]),
-    box('dirt', [5, 11], [9, 15], [17, 20]),
+    box('dirt', [1.4, 22], [3.6, 20.4], [0, 7]),
+    box('steel', [3, 19], [5, 19], [7, 20]),
+    box('dirt', [3.5, 17], [4, 20], [20, 34.6]),
+    box('iron', [17, 22.5], [8, 16], [7, 28]),
   ],
   'prop-compost-box:main': [
-    box('dirt-dark', [2, 22], [3, 21], [0, 15]),
-    box('dirt', [1.5, 22.5], [2.5, 21.5], [6, 8]),
-    box('grass-dark', [4, 20], [5, 19], [15, 18]),
+    box('dirt-dark', [2.5, 21.5], [2.5, 21], [0, 17]),
+    box('grass-dark', [4, 20], [4, 20], [17, 21]),
+    box('dirt', [15, 21], [4, 11], [17, 40]),
   ],
   'prop-barrel:main': [
-    drum('dirt', [4, 20], [4, 20], [0, 19]),
-    drum('iron', [3.6, 20.4], [3.6, 20.4], [4, 6]),
-    drum('iron', [3.6, 20.4], [3.6, 20.4], [13, 15]),
+    drum('dirt', [3.2, 20.8], [3.4, 20.8], [0, 20]),
+    box('dirt', [13, 21.8], [10, 14.6], [20, 34.5]),
   ],
   'prop-beehive:main': [
-    box('dirt-dark', [4, 20], [6, 18], [0, 3]),
-    box('ripe', [3, 21], [4, 20], [3, 17]),
-    box('roof', [2, 22], [3, 21], [17, 21]),
-    box('ink', [9, 15], [20, 20.6], [5, 7]),
+    box('ripe', [4, 20], [3, 16.5], [0, 22]),
+    box('roof', [2.5, 21.5], [2, 18], [22, 31]),
+    box('dirt-dark', [6, 18], [16.5, 22.5], [5, 8]),
   ],
   'prop-jam:main': [
-    box('house', [3, 21], [5, 19], [0, 5]),
-    drum('fruit-red', [5, 19], [5, 19], [5, 15]),
-    box('dirt-dark', [4, 20], [4, 20], [15, 18]),
+    box('stone', [2, 22], [4, 19], [0, 13]),
+    drum('roof', [1, 23], [1.5, 20.5], [14, 21.5]),
+    box('dirt', [1.5, 22.5], [19, 23.5], [5, 12]),
+    box('iron', [3, 17], [1, 15.5], [25, 37]),
   ],
   'prop-still:main': still,
   'prop-furnace:off': furnace('iron'),
@@ -463,8 +421,8 @@ const FIXED = {
   'prop-infuser:on': infuser('fruit-red', 'ripe'),
   'prop-necronomicon:off': tome('ink'),
   'prop-necronomicon:on': tome('grape'),
-  'prop-research-station:off': station('iron', []),
-  'prop-research-station:on': station('fruit-red', [29, 36, 43].map(x => ball('leaf', around(x, 2.6), around(12, 2.6), [13, 19]))),
+  'prop-research-station:off': station,
+  'prop-research-station:on': station,
   'prop-weather-station:main': [
     box('iron', [4, 20], [16, 32], [0, 4]),
     box('steel', [5, 19], [17, 31], [4, 30]),
@@ -491,33 +449,26 @@ const FIXED = {
     box('dirt', [19, 29], [43, 47], [0, 5]),
   ],
   'prop-produce-warehouse:main': [
-    box('house', [2, 46], [4, 44], [0, 30]),
-    box('roof', [0, 48], [2, 46], [30, 36]),
-    box('dirt-dark', [6, 42], [8, 40], [36, 40]),
-    box('dirt-dark', [14, 34], [44, 45], [0, 14]),
-    box('steel', [12, 36], [44, 47], [14, 16]),
-    box('dirt', [17, 31], [44, 45], [18, 28]),
-    box('fruit-red', [20, 28], [45, 45.6], [20, 26]),
+    box('house', [1.5, 46.5], [5.5, 37.5], [0, 59]),
+    box('dirt', [2, 11.7], [38.4, 47.3], [0, 22.8]),
+    box('steel', [37.5, 46], [38.9, 47.5], [0, 28.8]),
+    box('dirt', [6, 39.6], [0.8, 5.5], [0, 18.5]),
+    box('dirt', [11, 39], [38.4, 47.5], [46.3, 60.7]),
+    box('roof', [0, 48], [1.2, 41.8], [54.7, 75.6]),
   ],
-  'prop-postbox:off': postbox(box('fruit-red', [18, 20], [11, 13], [9, 12])),
-  'prop-postbox:on': postbox(box('water', [18, 20], [11, 13], [13, 21])),
+  'prop-postbox:off': postbox(box('fruit-red', [18, 24], [11, 13], [14.5, 29])),
+  'prop-postbox:on': postbox(box('water', [18, 24], [11, 13], [28, 42])),
   'prop-seed-silo:main': [
-    box('dirt-dark', [2, 22], [13, 35], [0, 3]),
-    drum('house', [3, 21], [15, 33], [3, 40]),
-    drum('dirt', [2.6, 21.4], [14.6, 33.4], [13, 15]),
-    drum('dirt', [2.6, 21.4], [14.6, 33.4], [26, 28]),
-    drum('dirt', [6, 18], [18, 30], [40, 42]),
-    drum('house', [8, 16], [20, 28], [42, 46]),
-    box('dirt-dark', [8, 16], [31, 34], [3, 11]),
+    drum('house', [2, 22], [15.5, 35.5], [0, 52]),
+    drum('house', [1, 23], [14, 37], [52, 67]),
+    box('dirt', [4.5, 19.5], [35.5, 43.5], [0, 28]),
+    box('dirt-dark', [8.5, 15.5], [5, 11.5], [0, 70]),
+    box('dirt', [5.5, 18.5], [0.5, 12], [0, 13]),
   ],
   'prop-additive-store:main': [
-    box('dirt-dark', [2, 22], [13, 35], [0, 3]),
-    box('dirt', [6, 18], [18, 30], [3, 14]),
-    box('house', [3, 21], [15, 33], [14, 38]),
-    box('dirt', [5, 19], [17, 31], [38, 40]),
-    box('house', [7, 17], [19, 29], [40, 43]),
-    box('grass-dark', [6, 18], [33, 33.6], [28, 34]),
-    box('ripe', [6, 16], [33, 33.6], [20, 22]),
+    box('house', [2, 22], [14, 40.5], [0, 55]),
+    box('grass', [1, 23], [14, 40.5], [55, 62.5]),
+    box('dirt', [3.5, 20.5], [2, 12.5], [0, 13]),
   ],
   'prop-silo-seed:main': fieldSilo('leaf'),
   'prop-silo-spray:main': fieldSilo('water'),
@@ -530,45 +481,30 @@ const FIXED = {
     box('iron', [52, 62], [20, 28], [42, 47]),
   ],
   'prop-mill:body': [
-    drum('dirt-dark', [7, 41], [7, 41], [0, 3]),
-    drum('house', [11, 37], [11, 37], [3, 14]),
-    drum('house', [13, 35], [13, 35], [14, 22]),
-    drum('house', [15, 33], [15, 33], [22, 30]),
-    drum('house', [16, 32], [16, 32], [30, 36]),
-    drum('roof', [14, 34], [14, 34], [36, 40]),
-    drum('roof', [19, 29], [19, 29], [40, 42]),
-    box('dirt', [20, 28], [35, 38], [3, 11]),
+    drum('stone', [3, 45], [3, 45], [0, 33]),
+    drum('house', [6, 42], [6, 42], [33, 48]),
+    drum('house', [10, 38], [10, 38], [48, 75]),
+    drum('roof', [12, 36], [10, 39], [75, 94]),
   ],
-  'prop-mill:sails': [
-    box('dirt-dark', [19, 29], [38, 41], [25, 35]),
-    box('iron', [22, 26], [30, 42], [28, 32]),
-    box('house', [22, 26], [39, 40], [12, 48]),
-    box('house', [4, 44], [39, 40], [28, 32]),
-  ],
+  'prop-mill:sails': [box('house', [-11.5, 59.5], [42, 46], [44.5, 115.5])],
   'prop-pump:body': [
-    box('iron', [0, 48], [4, 20], [0, 1]),
-    drum('steel', [1, 16], [5, 20], [1, 20]),
-    box('dirt', [22, 25], [6, 9], [0, 17]),
-    box('dirt', [33, 36], [6, 9], [0, 17]),
-    box('dirt', [22, 25], [15, 18], [0, 17]),
-    box('dirt', [33, 36], [15, 18], [0, 17]),
-    box('dirt', [22, 36], [6, 18], [15, 17]),
-    box('steel', [40, 47], [7, 17], [1, 10]),
+    drum('steel', [1.2, 15.8], [5, 20], [0, 26.6]),
+    box('stone', [6, 14], [20, 23.7], [0, 5]),
+    box('steel', [15.8, 39.6], [10, 14], [2.6, 7]),
+    box('dirt', [19, 37.7], [5, 19], [0, 27.6]),
+    box('iron', [39.6, 47.5], [8.3, 15.7], [0, 14.4]),
   ],
-  'prop-pump:arm': [box('oil', [15, 46], [10.5, 13.5], [17, 20]), box('steel', [43, 46], [10, 14], [9, 21])],
+  'prop-pump:arm': [box('oil', [16.8, 45], [7.4, 17.3], [20, 29.5]), box('steel', [42.7, 45.1], [9.8, 14.2], [5.5, 27])],
   'prop-tap:body': [
-    box('stone-mid', [4, 20], [7, 17], [0, 3]),
-    drum('grass-dark', [9, 15], [9, 15], [3, 20]),
-    box('grass', [5, 10], [11, 13], [13, 16]),
+    box('stone-mid', [2.5, 20.5], [4.5, 19.5], [0, 2.5]),
+    drum('grass-dark', [9, 16], [8.5, 15.5], [2.5, 28.5]),
+    box('grass', [4, 10], [10.5, 13.5], [13.5, 20.5]),
   ],
-  'prop-tap:lever': [box('steel', [14, 22], [11, 13], [17, 19])],
+  'prop-tap:lever': [box('steel', [15, 23], [10, 14], [21.5, 28])],
   'prop-well:main': [
-    drum('house', [2, 22], [2, 22], [0, 10]),
-    drum('water', [5, 19], [5, 19], [10, 10.4]),
-    box('dirt-dark', [3, 5], [11, 13], [10, 18]),
-    box('dirt-dark', [19, 21], [11, 13], [10, 18]),
-    box('roof', [1, 23], [5, 19], [18, 21]),
-    box('roof', [4, 20], [9, 15], [21, 23]),
+    drum('house', [1, 23], [1, 23], [0, 16]),
+    box('dirt-dark', [2, 22], [10.5, 13.5], [16, 39]),
+    box('roof', [0, 24], [1, 23], [37.5, 49]),
   ],
   'prop-lever:off': sensor('fruit-red'),
   'prop-lever:on': sensor('water'),
@@ -617,6 +553,9 @@ const FIXED = {
   'fence-l:main': [post, ...rail('e'), ...rail('s')],
   'fence-t:main': [post, ...rail('e'), ...rail('s'), ...rail('w')],
   'fence-x:main': [post, ...rail('n'), ...rail('e'), ...rail('s'), ...rail('w')],
+  'prop-sprinkler:main': sprinkler(18, 2, 3.5),
+  'prop-sprinkler-vert:main': sprinkler(16, 1.4, 5.5),
+  'prop-sprinkler-large:main': sprinkler(22, 3.2, 5.5),
   'actor:main': [
     box('dirt-dark', [-3, 3], [-4, -0.5], [0, 3]),
     box('dirt-dark', [-3, 3], [0.5, 4], [0, 3]),

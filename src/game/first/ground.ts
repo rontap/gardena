@@ -8,7 +8,6 @@ import { AREA, NODES, type Moved, type Relief } from './relief.ts'
 const N = AREA * NODES
 const ROW = N + 1
 const SIGHT = 64
-const BUILDS = 2
 const DRY_AT = 0.3
 const BARE_AT = 0.92
 const OUTSIDE = 0.62
@@ -77,7 +76,7 @@ export class Ground {
     })
   }
 
-  update(world: World, relief: Relief, x: number, y: number): void {
+  update(world: World, relief: Relief, x: number, y: number, builds: number): void {
     const reach = Math.ceil(SIGHT / AREA)
     const mx = Math.floor(x / AREA)
     const my = Math.floor(y / AREA)
@@ -99,7 +98,7 @@ export class Ground {
     })
     want
       .sort((a, b) => a.far - b.far)
-      .slice(0, this.chunks.size === 0 ? want.length : BUILDS)
+      .slice(0, builds)
       .forEach(({ cx, cy }) => this.build(world, relief, cx, cy))
   }
 
@@ -125,8 +124,12 @@ export class Ground {
     if (was !== undefined) this.drop(was)
     const land = new Mesh(this.landOf(world, relief, cx, cy), this.land.material)
     const water = this.waterOf(relief, cx * AREA, cy * AREA)
+    land.receiveShadow = true
     this.root.add(land)
-    if (water !== 'none') this.root.add(water)
+    if (water !== 'none') {
+      water.receiveShadow = true
+      this.root.add(water)
+    }
     this.chunks.set(key, { land, water, stale: false })
   }
 

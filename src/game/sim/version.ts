@@ -1,1 +1,1 @@
-export const GAME_VERSION = 2.9 as const
+export const GAME_VERSION = 4.0 as const

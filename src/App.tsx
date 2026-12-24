@@ -37,12 +37,14 @@ import type { ShelfId } from './game/defs/shelf.ts'
 import type { PromptHit } from './game/sim/prompt.ts'
 import type { Coord } from './game/sim/building.ts'
 import type { Camera } from './game/view/camera.ts'
+import { turnPlace } from './game/sim/feature-place/place.ts'
 import { headingOf } from './game/sim/walk.ts'
-import { BootOverlay, MapView, type Lens, type MapClick } from './game/view/map.tsx'
+import { MapView, type Lens, type MapClick } from './game/view/map.tsx'
+import { Turn } from './game/ui/turn.tsx'
 import { isMapTool, PIPE_PLACE } from './game/view/hit.ts'
 import type { Mouse } from './game/first/first-world.ts'
 import { bindDash, bindHud, paintMotion } from './game/view/motion.ts'
-import { armSound, holdSound, volumeSound } from './game/sim/feature-sound/sound.ts'
+import { armSound, bindSound, holdSound, unbindSound, volumeSound } from './game/sim/feature-sound/sound.ts'
 import { BARREL_AGE, BARREL_CAP, QUAD_SHOW_MUL, STILL_CAP, TRAILER_CAP } from './game/defs/items.ts'
 import { STATION, STILL, UI_DASH_QUAD, UI_DASH_TRACTOR, symHref } from './game/view/svgs.ts'
 import { Plant } from './game/sim/plant.ts'
@@ -74,6 +76,8 @@ const UNLOCK_ALL = HASH === '#unlockall' || START === 'unlock'
 function bootCheat(w: World): void {
   if (new URLSearchParams(window.location.search).get('speed') === '3') w.setCheatSpeed(3)
 }
+
+type FarmView = { world: World; first: boolean }
 
 const BOOT_CAM: Camera = { x: 15.5, y: 9.5, scale: 1 }
 const NO_CELLS: readonly Coord[] = []
@@ -117,6 +121,15 @@ export default function App({ sink }: { sink: WorkerSink }) {
   panelRef.current = panel
   const [query, setQuery] = useState('')
   const first = world !== undefined && world.seats[world.local].view === 'first'
+  const [asked, setAsked] = useState<readonly FarmView[]>([])
+  const [drawn, setDrawn] = useState<readonly FarmView[]>([])
+  const views = asked.filter(v => v.world === world)
+  if (world !== undefined && !views.some(v => v.first === first)) setAsked([...views, { world, first }])
+  const mapAsked = views.some(v => !v.first)
+  const firstAsked = views.some(v => v.first)
+  const drawnHere = drawn.filter(v => v.world === world)
+  const onScreen = drawnHere.at(-1)
+  const firstSeen = onScreen === undefined ? first : onScreen.first
   const [freed, setFreed] = useState(false)
   const [refused, setRefused] = useState(false)
   const [cam, setCam] = useState<Camera>(BOOT_CAM)
@@ -301,6 +314,14 @@ export default function App({ sink }: { sink: WorkerSink }) {
     holdSound(away)
   }, [away])
 
+  const heard = world === undefined ? backdrop : world
+
+  useEffect(() => {
+    if (heard === undefined) return
+    bindSound(heard)
+    return () => unbindSound(heard)
+  }, [heard])
+
   useEffect(() => {
     if (world === undefined) return
     let last = performance.now()
@@ -413,7 +434,7 @@ export default function App({ sink }: { sink: WorkerSink }) {
         w.drive(throttle, steer)
         return
       }
-      if (w.seats[w.local].view === 'map') w.stride(steer === 0 && throttle === 0 ? 'none' : headingOf(steer, -throttle))
+      if (w.seats[w.local].view === 'map') w.stride(steer === 0 && throttle === 0 ? 'none' : { gait: 'walk', dir: headingOf(steer, -throttle) })
     }
     const onPing = () => {
       const w = worldRef.current
@@ -487,6 +508,10 @@ export default function App({ sink }: { sink: WorkerSink }) {
     window.addEventListener('pagehide', onPageHide)
     return () => window.removeEventListener('pagehide', onPageHide)
   }, [])
+
+  function show(next: FarmView): void {
+    setDrawn(all => [...all.filter(v => v.world === next.world && v.first !== next.first), next])
+  }
 
   function toMap(): void {
     const w = worldRef.current
@@ -570,6 +595,8 @@ export default function App({ sink }: { sink: WorkerSink }) {
     setPaused(false)
     setPanel({ kind: 'none' })
     setWorld(undefined)
+    setAsked([])
+    setDrawn([])
     setFail(undefined)
     setMpFail(line)
   }
@@ -860,9 +887,11 @@ export default function App({ sink }: { sink: WorkerSink }) {
 
   function setMpPanel(open: boolean): void {
     mpOpenRef.current = open
+    // Only the host's dialog holds the farm.
+    if (guestRef.current !== undefined) return
     const host = hostRef.current
     if (open) {
-      resumeRef.current = !pausedRef.current
+      resumeRef.current = host === undefined ? !pausedRef.current : !host.held
       pausedRef.current = true
       if (host !== undefined) host.setPaused(true)
       else setPaused(true)
@@ -1094,6 +1123,7 @@ export default function App({ sink }: { sink: WorkerSink }) {
               <div className={`${menuCanvasIn ? 'menu-canvas-in' : 'menu-canvas-wait'} absolute inset-0`}>
                 <MapView
                   world={backdrop}
+                  shown
                   cam={BOOT_CAM}
                   lens="off"
                   route="none"
@@ -1102,6 +1132,7 @@ export default function App({ sink }: { sink: WorkerSink }) {
                   onCam={ignoreCam}
                   onClick={ignoreClick}
                   onReady={() => setMenuCanvasIn(true)}
+                  loading
                   highlight={NO_CELLS}
                 />
               </div>
@@ -1137,35 +1168,50 @@ export default function App({ sink }: { sink: WorkerSink }) {
     <Tooltip.Provider delayDuration={200}>
       <div ref={root} className="relative h-full min-h-0 overflow-hidden">
         <div className={catching ? 'pointer-events-none' : undefined}>
-          {first ? (
-            <Suspense fallback={<BootOverlay show />}>
-              <FirstView
+          {mapAsked && (
+            <div className={firstSeen ? 'invisible' : first ? 'pointer-events-none' : undefined}>
+              <MapView
                 world={world}
-                paused={paused || catching}
-                mouse={mouse}
-                highlight={noticeCells}
+                shown={!first}
+                cam={cam}
+                lens={toolLens ?? lens}
+                route={editRoute}
+                hover={hover}
                 onHover={setHover}
+                onReady={() => {
+                  setMapReady(true)
+                  show({ world, first: false })
+                }}
+                onCam={setCam}
                 onClick={(hit, shift) => clickFarm(world, hit, shift)}
-                onTake={() => setFreed(false)}
-                onFreed={() => setFreed(true)}
-                onRefused={() => setRefused(true)}
-                onReady={() => setMapReady(true)}
+                loading={!firstAsked}
+                highlight={noticeCells}
               />
-            </Suspense>
-          ) : (
-            <MapView
-              world={world}
-              cam={cam}
-              lens={toolLens ?? lens}
-              route={editRoute}
-              hover={hover}
-              onHover={setHover}
-              onReady={() => setMapReady(true)}
-              onCam={setCam}
-              onClick={(hit, shift) => clickFarm(world, hit, shift)}
-              highlight={noticeCells}
-            />
+            </div>
           )}
+          {firstAsked && (
+            <div className={!firstSeen ? 'invisible' : first ? undefined : 'pointer-events-none'}>
+              <Suspense fallback={undefined}>
+                <FirstView
+                  world={world}
+                  shown={first}
+                  paused={paused || catching}
+                  mouse={mouse}
+                  highlight={noticeCells}
+                  onHover={setHover}
+                  onClick={(hit, shift) => clickFarm(world, hit, shift)}
+                  onTake={() => setFreed(false)}
+                  onFreed={() => setFreed(true)}
+                  onRefused={() => setRefused(true)}
+                  onReady={() => {
+                    setMapReady(true)
+                    show({ world, first: true })
+                  }}
+                />
+              </Suspense>
+            </div>
+          )}
+          <Turn on={firstAsked && !drawnHere.some(v => v.first === first)} />
         </div>
           <Hud
             world={world}
@@ -1646,7 +1692,9 @@ function dispatchClick(world: World, hit: MapClick, shift: boolean): void {
   }
   const armed = world.seats[world.local].place
   world.click(hit.at)
-  if (shift && armed.kind === 'sku' && world.seats[world.local].place.kind === 'none') world.buy(armed.id)
+  if (!shift || armed.kind !== 'sku' || world.seats[world.local].place.kind !== 'none') return
+  world.buy(armed.id)
+  if ('turn' in armed && armed.turn !== 0) turnPlace(world, armed.turn)
 }
 
 function addStopHint(world: World, route: RouteId | 'none', hover: PromptHit | undefined): string | undefined {

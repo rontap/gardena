@@ -86,7 +86,7 @@ The host leaving writes the save slot and sends `bye: host-left`; guests return 
 
 ### Pause
 
-Pause is a flag on the session, not a command and not saved. Any player can toggle it; the host stops sending bundles while it is on. Joining and resyncing pause until every guest is ready.
+Pause is a flag on the session, not a command and not saved. Any player can toggle it; the host stops sending bundles while it is on. Joining and resyncing pause until every guest is ready; a pause a player or the host's **Multiplayer** dialog asked for stays on after that (`MpHost.held`). A guest's own dialog does not pause.
 
 ### Player identity
 

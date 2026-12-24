@@ -5,6 +5,7 @@ import { heldText, itemGauge, toolName, type Gauge, type Hand } from '../sim/ite
 import { statsOf, type Modifier } from '../sim/modifiers.ts'
 import { cellGauge, lookText } from '../sim/look.ts'
 import { onCell } from '../sim/drop.ts'
+import { canTurn } from '../sim/feature-place/place.ts'
 import type { Prompt, PromptHit } from '../sim/prompt.ts'
 import type { Intent, World } from '../sim/world.ts'
 import { Chrome } from './frame.tsx'
@@ -435,13 +436,18 @@ export function actionText(world: World, prompt: Prompt): string | undefined {
   return prompt.text
 }
 
-function ActionBand({ action }: { action: string | undefined }) {
+function ActionBand({ action, turns }: { action: string | undefined; turns: boolean }) {
   return (
     <div data-action className="bg-dirt/45 px-3 py-2.5 text-sm">
       {action === undefined ? (
         <span className="text-ink/45">{m.prompt_emdash()}</span>
       ) : (
         <span className="font-semibold text-ink">{m.prompt_click_to({ action })}</span>
+      )}
+      {turns && (
+        <div data-turn className="text-ink/70">
+          {m.prompt_turn()}
+        </div>
       )}
     </div>
   )
@@ -517,7 +523,7 @@ export function Status({
       {hover !== undefined && <HiveBars world={world} hover={hover} />}
       {hover !== undefined && <HouseBars world={world} hover={hover} />}
       {hover !== undefined && <AnimalBars world={world} hover={hover} />}
-      <ActionBand action={action} />
+      <ActionBand action={action} turns={seat.view === 'first' && canTurn(seat.place)} />
       <HandBlock hand={seat.hand} mods={world.modifiers} />
     </Chrome>
   )

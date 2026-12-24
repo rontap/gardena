@@ -1,16 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { m } from '../../paraglide/messages.js'
 import type { Coord } from '../sim/building.ts'
 import { onCell } from '../sim/drop.ts'
 import type { PromptHit } from '../sim/prompt.ts'
 import type { World } from '../sim/world.ts'
 import { cursorCss, cursorFor, type CursorKind } from '../view/cursor.ts'
-import { FirstWorld, type FirstHook, type Mouse, type Seen } from './first-world.ts'
+import { FirstWorld, type FirstEvents, type FirstHook, type Mouse, type Seen } from './first-world.ts'
 
 type Hooked = { __first?: FirstHook }
 
 type Props = {
   world: World
+  shown: boolean
   paused: boolean
   mouse: Mouse
   highlight: readonly Coord[]
@@ -21,6 +22,8 @@ type Props = {
   onRefused: () => void
   onReady: () => void
 }
+
+type Calls = Pick<Props, 'onHover' | 'onClick' | 'onTake' | 'onFreed' | 'onRefused'>
 
 const MARK: { readonly [K in CursorKind]: string } = {
   walk: 'bg-house',
@@ -37,7 +40,20 @@ function kindOf(world: World, { hit, tile, prompt }: Seen): CursorKind {
   return cursorFor(hit, prompt, fruit, false, world.hud !== undefined)
 }
 
-export function FirstView({ world, paused, mouse, highlight, onHover, onClick, onTake, onFreed, onRefused, onReady }: Props) {
+function eventsOf(on: { readonly current: Calls }, setSeen: (seen: Seen | undefined) => void): FirstEvents {
+  return {
+    onSeen: next => {
+      setSeen(next)
+      on.current.onHover(next?.hit)
+    },
+    onClick: (hit, shift) => on.current.onClick(hit, shift),
+    onTake: () => on.current.onTake(),
+    onFreed: () => on.current.onFreed(),
+    onRefused: () => on.current.onRefused(),
+  }
+}
+
+export function FirstView({ world, shown, paused, mouse, highlight, onHover, onClick, onTake, onFreed, onRefused, onReady }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<FirstWorld | undefined>(undefined)
   const [seen, setSeen] = useState<Seen | undefined>(undefined)
@@ -48,20 +64,10 @@ export function FirstView({ world, paused, mouse, highlight, onHover, onClick, o
   useEffect(() => {
     let mounted: FirstWorld | undefined
     let dead = false
-    on.current.onHover(undefined)
     void FirstWorld.mount(
       hostRef.current as HTMLDivElement,
       world,
-      {
-        onSeen: next => {
-          setSeen(next)
-          on.current.onHover(next?.hit)
-        },
-        onClick: (hit, shift) => on.current.onClick(hit, shift),
-        onTake: () => on.current.onTake(),
-        onFreed: () => on.current.onFreed(),
-        onRefused: () => on.current.onRefused(),
-      },
+      eventsOf(on, setSeen),
       true,
     ).then(v => {
       if (dead) {
@@ -70,34 +76,43 @@ export function FirstView({ world, paused, mouse, highlight, onHover, onClick, o
       }
       mounted = v
       setView(v)
-      on.current.onReady()
-      ;(window as unknown as Hooked).__first = v.hook()
     })
     return () => {
       dead = true
       mounted?.destroy()
-      on.current.onHover(undefined)
       setView(undefined)
-      setSeen(undefined)
-      delete (window as unknown as Hooked).__first
     }
   }, [world])
+
+  const live = shown && view?.world === world ? view : undefined
+
+  useLayoutEffect(() => {
+    if (live === undefined) return
+    live.show()
+    on.current.onReady()
+    ;(window as unknown as Hooked).__first = live.hook()
+    return () => {
+      live.hide()
+      setSeen(undefined)
+      on.current.onHover(undefined)
+      delete (window as unknown as Hooked).__first
+    }
+  }, [live])
 
   useEffect(() => {
     if (view !== undefined) view.paused = paused
   }, [view, paused])
 
-  useEffect(() => view?.hold(mouse), [view, mouse])
+  useEffect(() => live?.hold(mouse), [live, mouse])
 
   useEffect(() => view?.mark(highlight), [view, highlight])
 
-  useEffect(
-    () =>
-      world.on((kind, reasons) => {
-        if (kind === 'dirty' && (reasons.has('speech') || reasons.has('act'))) setSpoken(n => n + 1)
-      }),
-    [world],
-  )
+  useEffect(() => {
+    if (!shown) return
+    return world.on((kind, reasons) => {
+      if (kind === 'dirty' && (reasons.has('speech') || reasons.has('act'))) setSpoken(n => n + 1)
+    })
+  }, [world, shown])
 
   const placing = world.seats[world.local].place.kind === 'sku'
   const works = seen !== undefined && seen.prompt.kind !== 'blocked'
@@ -106,16 +121,16 @@ export function FirstView({ world, paused, mouse, highlight, onHover, onClick, o
 
   return (
     <div ref={hostRef} className="absolute inset-0 overflow-hidden bg-water" style={{ cursor }}>
-      {mouse === 'held' && view !== undefined && (
+      {mouse === 'held' && live !== undefined && (
         <div
           data-aim
           className={`pointer-events-none absolute left-1/2 top-1/2 z-10 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 border-2 border-ink ${tint} ${works ? '' : 'opacity-45'}`}
         />
       )}
-      {mouse === 'freed' && view !== undefined && (
+      {mouse === 'freed' && live !== undefined && (
         <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 bg-ink px-2 py-1 text-base text-house">{m.hud_first_take()}</div>
       )}
-      {world.speech.kind === 'say' && (
+      {live !== undefined && world.speech.kind === 'say' && (
         <div data-speech className="pointer-events-none absolute inset-x-0 bottom-32 z-10 flex justify-center">
           <div className="bg-house px-2 py-0.5 text-base text-ink">{world.speech.text}</div>
         </div>

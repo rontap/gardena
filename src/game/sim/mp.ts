@@ -328,6 +328,7 @@ export function digestParts(world: World): Record<string, unknown> {
     routes: world.routes.map(r => ({ id: r.id, name: r.name, stops: r.stops, deploy: r.deploy, end: r.end })),
     nextRouteId: world.nextRouteId,
     cells,
+    turns: [...world.turns].sort(),
     wires: world.wires,
     valves: [...world.valveHold.values()].map(h => ({ e: h.e, level: h.level, hold: q(h.hold) })),
     sprinklers: [...world.sprinklers.values()].map(s => ({
@@ -422,7 +423,8 @@ type Link = {
 }
 
 export class MpHost {
-  paused = false
+  /** The pause a player or the host's dialog asked for. A join stops the farm on top of it. */
+  held = false
   joining = false
   readonly world: World
   private readonly guests: Link[] = []
@@ -456,10 +458,7 @@ export class MpHost {
       this.world.away(g.seat)
       this.pushRoster([{ id: g.seat, leave }])
     }
-    if (this.joining && !g.ready) {
-      this.joining = false
-      this.setPaused(false)
-    }
+    if (this.joining && !g.ready) this.setJoining(false)
   }
   /** Overridable so tests can drive wall time; the app just lets it read the clock. */
   wall(): number {
@@ -507,8 +506,7 @@ export class MpHost {
     const hex = parts === undefined ? '' : fnv(JSON.stringify(parts))
     const sections = parts === undefined ? undefined : hashParts(parts)
     if (this.guests.some(g => g.seat !== undefined && this.world.logSince(g.n) === undefined)) {
-      this.joining = true
-      this.setPaused(true)
+      this.setJoining(true)
       this.rebaseAndSnapshotAll()
       return
     }
@@ -526,8 +524,19 @@ export class MpHost {
     this.broadcast({ a: 'roster', seats })
     if (this.onRoster !== undefined) this.onRoster(seats)
   }
+  get paused(): boolean {
+    return this.held || this.joining
+  }
   setPaused(on: boolean): void {
-    this.paused = on
+    this.held = on
+    this.announcePause()
+  }
+  private setJoining(on: boolean): void {
+    this.joining = on
+    this.announcePause()
+  }
+  private announcePause(): void {
+    const on = this.paused
     this.broadcast({ a: 'pause', on })
     if (this.onPause !== undefined) this.onPause(on)
   }
@@ -559,8 +568,7 @@ export class MpHost {
       link.ready = true
       // One guest's ready must not unpause the world under another still rebuilding its copy.
       if (this.guests.some(g => g.seat !== undefined && !g.ready)) return
-      this.joining = false
-      this.setPaused(false)
+      this.setJoining(false)
       if (this.onCatching !== undefined) this.onCatching(false)
       return
     }
@@ -610,8 +618,7 @@ export class MpHost {
         this.drop(link.wire, 'kicked')
         return
       }
-      this.joining = true
-      this.setPaused(true)
+      this.setJoining(true)
       if (this.onCatching !== undefined) this.onCatching(true)
       this.world.join(msg.playerId, msg.name)
       this.rebaseAndSnapshotAll()
@@ -630,8 +637,7 @@ export class MpHost {
     link.seat = seat
     link.playerId = msg.playerId
     link.ready = false
-    this.joining = true
-    this.setPaused(true)
+    this.setJoining(true)
     if (this.onCatching !== undefined) this.onCatching(true)
     this.rebaseAndSnapshotAll(link)
     link.n = this.world.logEnd

@@ -13,7 +13,7 @@ from mathutils import Matrix, Vector
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kit import RGB, TILE, rim, rnd, write_png  # noqa: E402
+from kit import RGB, TILE, flip, rim, rnd, write_png  # noqa: E402
 from models import MODELS  # noqa: E402
 from moving import Machine  # noqa: E402
 
@@ -59,9 +59,10 @@ def export(m, path):
         mat = material(m, png)
         for node, faces in m.nodes.items():
             verts, polys, uvs, normals = [], [], [], []
+            hub = flip(m.pivots.get(node, (0, 0, 0)))
             for pts, region, uv, n in faces:
                 polys.append(range(len(verts), len(verts) + len(pts)))
-                verts += [tuple(p / TILE) for p in pts]
+                verts += [tuple((p - hub) / TILE) for p in pts]
                 x, y = at[region]
                 uvs += [((x + a) / w, 1 - (y + b) / h) for a, b in uv]
                 normals += [tuple(n)] * len(pts)
@@ -70,7 +71,9 @@ def export(m, path):
             mesh.uv_layers.new(name='uv').data.foreach_set('uv', [c for q in uvs for c in q])
             mesh.materials.append(mat)
             mesh.normals_split_custom_set(normals)
-            bpy.context.scene.collection.objects.link(bpy.data.objects.new(node, mesh))
+            o = bpy.data.objects.new(node, mesh)
+            o.location = hub / TILE
+            bpy.context.scene.collection.objects.link(o)
         bpy.ops.export_scene.gltf(
             filepath=path, export_format='GLB', export_yup=True, export_image_format='AUTO',
             export_materials='EXPORT', export_vertex_color='NONE', export_normals=True, export_texcoords=True,
@@ -89,17 +92,20 @@ def check(m, path):
     fw, fd = m.footprint
     for name in m.nodes:
         o = obs[name]
-        assert o.parent is None and o.matrix_world == Matrix(), (name, o.matrix_world)
+        hub = Vector(flip(m.pivots.get(name, (0, 0, 0))) / TILE)
+        assert o.parent is None and (o.matrix_world.translation - hub).length < 1e-6 and o.matrix_world.to_3x3() == Matrix.Identity(3), (name, o.matrix_world)
         o.data.calc_loop_triangles()
-        lo = [round(min(v.co[a] for v in o.data.vertices), 3) for a in range(3)]
-        hi = [round(max(v.co[a] for v in o.data.vertices), 3) for a in range(3)]
-        out_by = lambda v: max(-v.co.x, v.co.x - fw, v.co.y, -fd - v.co.y)
+        lo = [round(min(v.co[a] for v in o.data.vertices) + hub[a], 3) for a in range(3)]
+        hi = [round(max(v.co[a] for v in o.data.vertices) + hub[a], 3) for a in range(3)]
+        west, north = (fw / 2, fd / 2) if m.centre else (0, 0)
+        at = lambda v: v.co + hub + Vector((west, -north, 0))
+        out_by = lambda v: max(-at(v).x, at(v).x - fw, at(v).y, -fd - at(v).y)
         if m.name.startswith('crop-'):  # leaves reach a little over the next tile, stems a little into the soil
             inside = lo[2] >= -.1 and all(out_by(v) <= (.08 if v.co.z > .3 else 0) for v in o.data.vertices)
         elif m.name.endswith('-tree'):  # a crown reaches over the next tile above the gardener's head
             inside = lo[2] >= -.1 and all(out_by(v) <= (.451 if v.co.z > 1.8 else 0) for v in o.data.vertices)
         else:
-            inside = lo[2] >= 0 and all(out_by(v) <= 1e-6 for v in o.data.vertices)
+            inside = lo[2] >= -m.sunk and all(out_by(v) <= 1e-6 for v in o.data.vertices)
         out['nodes'][name] = {'min': lo, 'max': hi, 'triangles': len(o.data.loop_triangles), 'inside': inside}
     return out
 
@@ -146,7 +152,11 @@ def cells(m, out):
     ground(-30, -30, 30, 30, -.004, flat('land', 'g' if not crop else 'd'))
     ground(0, -fd, fw, 0, -.002, flat('tile', 'G' if not crop else 'D'))
     nodes = {n: bpy.data.objects[n] for n in m.nodes}
-    tall = max(max(v.co.z for v in o.data.vertices) for o in nodes.values()) + .15
+    if m.centre:
+        for o in nodes.values():
+            o.location = (fw / 2, -fd / 2, 0)
+    bpy.context.view_layer.update()
+    tall = max(max(v.co.z + o.location.z for v in o.data.vertices) for o in nodes.values()) + .15
     k = 4 if max(fw, fd, tall) < 2.2 else 2
     mid = Vector((fw / 2, -fd / 2, 0))
 
@@ -177,7 +187,7 @@ def cells(m, out):
         cam.data.type = 'PERSP'
         cam.data.sensor_fit = 'VERTICAL'
         s.render.resolution_x, s.render.resolution_y = 520, 400
-        top = max(v.co.z for v in o.data.vertices)
+        top = max(v.co.z + o.location.z for v in o.data.vertices)
         cam.data.angle = math.radians(48 if top < 1.6 else 80)
         look((mid.x - .35, -fd - AWAY, EYE), (mid.x, mid.y, max(top / 2, EYE - 1.1 if top < 1.6 else 0)))
         shot(name, 'eye')
@@ -188,7 +198,7 @@ def cells(m, out):
                     if (x, y) != (0, 0):
                         c = bpy.data.objects.new('more', o.data)
                         turn = Matrix.Rotation(math.pi / 2 * int(rnd(x, y) * 4), 4, 'Z') if crop else Matrix()
-                        c.matrix_world = Matrix.Translation((x * fw, y * -fd, 0)) @ Matrix.Translation(mid) @ turn @ Matrix.Translation(-mid)
+                        c.matrix_world = Matrix.Translation((x * fw, y * -fd, 0)) @ Matrix.Translation(mid) @ turn @ Matrix.Translation(-mid) @ o.matrix_world
                         s.collection.objects.link(c)
                         more.append(c)
             cam.data.sensor_fit = 'VERTICAL'

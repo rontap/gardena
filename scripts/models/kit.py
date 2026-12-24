@@ -91,8 +91,11 @@ class Swatch:
 
 
 class Model:
-    def __init__(self, name, footprint, cut=False):
-        self.name, self.footprint, self.cut = name, footprint, cut
+    pivots = {}  # node -> the point it turns about, for a rest node with its own origin
+
+    def __init__(self, name, footprint, cut=False, sunk=0, centre=False):
+        """sunk: how far, in tiles, feet reach below the ground. centre: the origin is the tile's centre, not its corner."""
+        self.name, self.footprint, self.cut, self.sunk, self.centre = name, footprint, cut, sunk, centre
         self.nodes = {}
         self.regions = {}  # pixels -> index
         self.node = None

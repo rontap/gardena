@@ -19,3 +19,8 @@ import grinder  # noqa: E402
 
 MACHINES = (furnace, still, pump, barrel, grinder,)
 MODELS |= {f.__name__.replace('_', '-'): f for part in MACHINES for f in part.MODELS}
+
+
+import warehouse  # noqa: E402
+
+MODELS |= {f.__name__.replace('_', '-'): f for f in warehouse.MODELS}

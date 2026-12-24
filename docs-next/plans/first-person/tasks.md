@@ -19,6 +19,21 @@ The developer asked for something running early (2026-12-24), so parts of tasks 
 
 **Left:** playing the machines' clips, sound, effects, bars, shadows, sprinklers; round items; all other models; driving, multiplayer and the Electron build have not been tried in 3D. Task 1 is still open: the map's own drawing code has not been changed for it.
 
+**Next for the code**, designed from reading and not built or tested:
+
+- **Clips.** `gltf.animations[0].name` is the node's name, so no file is named in code. Give each working machine a weight from 0 to 1, eased over about 0.6 s, between the pose at the clip's start and the pose at its own point in the loop. Blend position, rotation and scale per node and then compose down the tree; blending finished matrices squashes a turning crank. Weight 0 shows the rest node. Check by eye that the clip's first pose matches it.
+- **`SHAPE`** still has the old sizes for the trees and the five machines. Tree crowns start at 1.8 and reach 0.44 past the footprint east and west. North to south and top: apple −0.18 to 2.26, 3.29; apricot −0.39 to 2.44, 3.24; cherry −0.11 to 2.12, 4.12; olive −0.38 to 2.24, 3.01.
+- **Produce Warehouse** parts for `SHAPE` (x; y; height): walls 0.06 to 1.94; 0.23 to 1.56; 0 to 2.46. Crates 0.08 to 0.49; 1.6 to 1.97; 0 to 0.95. Scale 1.56 to 1.92; 1.62 to 1.98; 0 to 1.2. Pallet at the north wall 0.25 to 1.65; 0.03 to 0.23; 0 to 0.77. Awning and sign 0.46 to 1.63; 1.6 to 1.98; 1.93 to 2.53. Roof 0 to 2; 0.05 to 1.74; 2.28 to 3.15.
+- **Next models:** Seed silo, Additive store, postbox, chest, freezer, tap, well, fence joins. `kit.py`, `blend.py` and `build.py` already have centred origins and pivots for the joins, not yet used by any model.
+- **Grape** has four arms now, so the half-turn exception in `turnOfPlant` can go.
+- **Sound.** Bind and unbind in `App.tsx` by the farm shown, take both out of `WorldView`, and call `tickSound` from the 3D frame, where `drainCues` is called now. The music should then play on through a switch.
+- **Effects.** Split `VfxLayer.tick` into pure functions in a file without `pixi.js`, keeping the order state, bursts, jobs. The Pot still's steam and drips are part of its model, so draw nothing at its `fx-steam` and `fx-drip`.
+- **Bars.** `meter.ts` imports `pixi.js` only for `drawMeter`; move that to `props.ts`, its only user.
+- **Shadows.** The hand is drawn in a second pass that would empty the shadow map: set `shadowMap.autoUpdate` to false and `needsUpdate` to true before the first pass only.
+- **Hover line.** `inReach` in `prompt.ts` answers **Nothing to do here** for `walk` before it looks at the distance.
+- **`REACH`** 2 makes the player look down a lot; try 2.5.
+- **Leaves in front of the camera:** discard near fragments in the plant materials only. A larger near distance for the whole camera would show through walls.
+
 ## 1. Take the shared parts out of the Pixi view
 
 The table under **Two views, one farm** in [[plans/first-person/renderer]].

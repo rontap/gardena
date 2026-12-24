@@ -31,7 +31,7 @@ from moving import Machine  # noqa: E402
 def drawing(name, node, k):
     """One group of the SVG, k screen pixels per texture pixel."""
     from PIL import Image, ImageDraw
-    folder = 'crops' if name.startswith('crop-') else 'props'
+    folder = 'crops' if name.startswith('crop-') else 'joints' if name.startswith('fence-') else 'props'
     raw = open(os.path.join(ROOT, 'src', 'assets', folder, name + '.svg')).read()
     w, h = (int(v) for v in re.search(r'viewBox="0 0 (\d+) (\d+)"', raw).groups())
     if node not in ('main', 'work'):
@@ -75,10 +75,12 @@ def sheet(name, facts, cells, out, shape):
             p = os.path.join(cells, f'{name}.{node}.{v}.png')
             if os.path.exists(p):
                 row.append((v, Image.open(p).convert('RGB')))
-        wide = MODELS[name]().footprint[0] + 2 * rim(name)
+        m = MODELS[name]()
+        wide = m.footprint[0] + 2 * rim(name)
+        move = rim(name) + (m.footprint[0] / 2 if m.centre else 0)
         k = row[4][1].width / (wide * TILE)
         above = row[4][1].width / wide
-        outline(row[4][1], [{c: (v + rim(name)) * above if c[0] in 'xy' else v for c, v in p.items()} for p in parts_of(shape, name, node)])
+        outline(row[4][1], [{c: (v + move) * above if c[0] in 'xy' else v for c, v in p.items()} for p in parts_of(shape, name, node)])
         size = ' x '.join(f'{b - a:.2f}' for a, b in zip(n['min'], n['max']))
         rows.append((f"{node}   {n['triangles']} triangles   {size} tiles", [('svg', drawing(name, node, k))] + row))
     pad = 8

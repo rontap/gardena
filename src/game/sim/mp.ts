@@ -293,6 +293,7 @@ export function digestParts(world: World): Record<string, unknown> {
     hand: s.hand,
     inventory: s.inventory,
     presence: s.presence,
+    view: s.view,
     place: s.place,
   }))
   const vehicles = world.vehicles.map(v => ({

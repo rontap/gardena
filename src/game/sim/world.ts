@@ -36,7 +36,7 @@ import type {
 } from './ids.ts'
 import { emptyFamiliarity } from './ids.ts'
 import type { SoundCue } from './feature-sound/sound.h.ts'
-import { defaultSeatName, joinKit, soloSeat, STARTER_SEEDS } from './seat.ts'
+import { defaultSeatName, dropJobs, joinKit, soloSeat, STARTER_SEEDS } from './seat.ts'
 import { localPlayerId, localPlayerName } from './player.ts'
 import {
   ADDITIVE_BASE,
@@ -161,6 +161,7 @@ import * as place from './feature-place/place.ts'
 import { originOrder } from './util.ts'
 import { houses } from './feature-animals/animals.ts'
 import type { Tutorial } from './tutorial.ts'
+import type { Stride } from './walk.ts'
 
 export type * from './world.h.ts'
 import type {
@@ -180,6 +181,7 @@ import type {
   Recap,
   Seat,
   SeatId,
+  SeatView,
   Seam,
   Speech,
   TaskName,
@@ -538,21 +540,16 @@ export class World {
     this.cheatPages = false
     this.nets = undefined
     this.seats.forEach(s => {
-      s.queue.length = 0
+      dropJobs(s)
       s.cue = { kind: 'none' }
       s.actor.work = 0
-      s.workLeft = 0
-      s.workTotal = 0
-      s.filling = false
       s.place = { kind: 'none' }
       s.drive = { throttle: 0, steer: 0 }
-      s.stride = { x: 0, y: 0 }
       const driven = this.vehicles.find(v => v.pose.kind === 'field' && v.pose.driver === s.id)
       if (driven !== undefined && driven.pose.kind === 'field') {
         s.actor.x = driven.pose.x
         s.actor.y = driven.pose.y
       }
-      s.way = { kind: 'none' }
     })
     const byOrigin = (a: { base: Base }, b: { base: Base }) => originOrder(originCell(a.base), originCell(b.base))
     this.pumps.sort(byOrigin)
@@ -581,14 +578,10 @@ export class World {
   away(id: SeatId): void {
     const s = this.seats[id]
     s.presence = 'away'
+    dropJobs(s)
     s.cue = { kind: 'none' }
-    s.queue.length = 0
-    s.workLeft = 0
-    s.workTotal = 0
-    s.filling = false
     s.place = { kind: 'none' }
     s.drive = { throttle: 0, steer: 0 }
-    s.stride = { x: 0, y: 0 }
     this.vehicles.forEach(v => {
       if (v.pose.kind === 'field' && v.pose.driver === id) v.pose.driver = 'none'
     })
@@ -1527,13 +1520,22 @@ export class World {
     this.commit({ a: Act.drive, t: this.now, p: this.local, throttle, steer })
   }
 
-  stride(x: -1 | 0 | 1, y: -1 | 0 | 1): void {
-    this.commit({ a: Act.stride, t: this.now, p: this.local, x, y })
+  stride(dir: Stride): void {
+    this.commit({ a: Act.stride, t: this.now, p: this.local, dir })
   }
 
-  strideBody(x: -1 | 0 | 1, y: -1 | 0 | 1): void {
+  strideBody(dir: Stride): void {
     if (this.driverVehicle(this.act.id) !== undefined) return
-    this.act.stride = { x, y }
+    this.act.stride = dir
+  }
+
+  setView(view: SeatView): void {
+    this.commit({ a: Act.setView, t: this.now, p: this.local, view })
+  }
+
+  setViewBody(view: SeatView): void {
+    dropJobs(this.act)
+    this.act.view = view
     this.ping()
   }
 

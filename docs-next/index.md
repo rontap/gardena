@@ -29,6 +29,7 @@ Start here. Find the task type, read the pages it lists, then grep the code usin
 - [[name-map]] — the words to use, and the words to replace.
 - [[howto/_index|howto]] — checklists for recurring tasks.
 - [[process/_index|process]] — how agents work and write.
+- [[plans/first-person/_index|first-person plan]] — the 3D view, being built.
 
 ## Where to start by task
 

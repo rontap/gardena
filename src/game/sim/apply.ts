@@ -151,7 +151,10 @@ export function applyCmd(w: World, cmd: Cmd): 'queued' | 'placed' | 'blocked' | 
       vehicles.driveBody(w, cmd.throttle, cmd.steer)
       return
     case Act.stride:
-      w.strideBody(cmd.x, cmd.y)
+      w.strideBody(cmd.dir)
+      return
+    case Act.setView:
+      w.setViewBody(cmd.view)
       return
     case Act.buyVehicle:
       vehicles.buyVehicleBody(w, { col: cmd.c[0], row: cmd.c[1] }, cmd.k)

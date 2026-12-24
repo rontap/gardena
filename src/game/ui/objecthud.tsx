@@ -1,5 +1,5 @@
 import { m } from '../../paraglide/messages.js'
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useRefresh } from './cycle.ts'
 import { CROPS, CROP_NAME } from '../defs/crops.ts'
 import { COUNTER_MAX, SPRINKLER_STEP, SPRINKLER_TILE_DAY, snapFlow } from '../defs/items.ts'
@@ -236,6 +236,17 @@ export function hudSpec(world: World, target: HudTarget): HudSpec | undefined {
   return undefined
 }
 
+export type HudCam = Camera | 'beside-centre'
+
+function hudSpot(cam: HudCam, col: number, row: number, above: boolean): CSSProperties {
+  if (cam === 'beside-centre') return { left: 'calc(50% + 48px)', top: '50%', transform: 'translateY(-50%)' }
+  return {
+    left: `calc(50% + ${(col + (above ? 0.5 : 0) - cam.x) * TILE * cam.scale}px)`,
+    top: `calc(50% + ${(row - cam.y) * TILE * cam.scale}px)`,
+    transform: above ? 'translate(-50%, calc(-100% - 8px))' : undefined,
+  }
+}
+
 function CounterHud({
   world,
   at,
@@ -244,7 +255,7 @@ function CounterHud({
 }: {
   world: World
   at: Coord
-  cam: Camera
+  cam: HudCam
   onClose: () => void
 }) {
   const c = world.cell(at)
@@ -252,11 +263,7 @@ function CounterHud({
   return (
     <div
       className="pointer-events-auto absolute z-30 w-56"
-      style={{
-        left: `calc(50% + ${(at.col + 0.5 - cam.x) * TILE * cam.scale}px)`,
-        top: `calc(50% + ${(at.row - cam.y) * TILE * cam.scale}px)`,
-        transform: 'translate(-50%, calc(-100% - 8px))',
-      }}
+      style={hudSpot(cam, at.col, at.row, true)}
     >
       <Chrome className="relative">
         <div className="relative z-20 px-2 pb-2 pt-3">
@@ -303,23 +310,15 @@ function HudShell({
 }: {
   col: number
   row: number
-  cam: Camera
+  cam: HudCam
   title: string
   onClose: () => void
   pin: 'above' | 'at'
   width: string
   children: ReactNode
 }) {
-  const above = pin === 'above'
   return (
-    <div
-      className={`pointer-events-auto absolute z-30 ${width}`}
-      style={{
-        left: `calc(50% + ${(col + (above ? 0.5 : 0) - cam.x) * TILE * cam.scale}px)`,
-        top: `calc(50% + ${(row - cam.y) * TILE * cam.scale}px)`,
-        transform: above ? 'translate(-50%, calc(-100% - 8px))' : undefined,
-      }}
-    >
+    <div className={`pointer-events-auto absolute z-30 ${width}`} style={hudSpot(cam, col, row, pin === 'above')}>
       <Chrome className="relative">
         <div className="relative z-20 px-2 pb-2 pt-3">
           <div className="mb-2 flex items-center justify-between">
@@ -440,7 +439,7 @@ function SprinklerHud({
   onClose,
 }: {
   spec: Extract<HudSpec, { chrome: 'slider' }>
-  cam: Camera
+  cam: HudCam
   onClose: () => void
 }) {
   const [crop, setCrop] = useState<string | undefined>(undefined)
@@ -494,7 +493,7 @@ function DispatchHud({
 }: {
   world: World
   at: Coord
-  cam: Camera
+  cam: HudCam
   onClose: () => void
 }) {
   useRefresh()
@@ -562,7 +561,7 @@ function RefuelHud({
 }: {
   world: World
   at: Coord
-  cam: Camera
+  cam: HudCam
   onClose: () => void
 }) {
   const c = world.cell(at)
@@ -589,7 +588,7 @@ function RefuelHud({
   )
 }
 
-export function ObjectHud({ world, cam, onClose }: { world: World; cam: Camera; onClose: () => void }) {
+export function ObjectHud({ world, cam, onClose }: { world: World; cam: HudCam; onClose: () => void }) {
   const target = world.hud
   if (target === undefined) return undefined
   if (target.kind === 'counter') return <CounterHud world={world} at={target.at} cam={cam} onClose={onClose} />

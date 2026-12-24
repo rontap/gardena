@@ -95,6 +95,8 @@ export type Cell =
   | AdditiveStore
   | Sensor
 
+export type Solid = Exclude<Cell, Plot | Sensor>
+
 export function bare(ground: Ground, hardness: number): Plot {
   return { kind: 'untilled', ground, hardness, cover: { kind: 'bare' } }
 }
@@ -154,6 +156,10 @@ export function isSolid(c: Cell): boolean {
     c.kind === 'silo-produce' ||
     isSensor(c)
   )
+}
+
+export function blocksBody(c: Cell): c is Solid {
+  return isSolid(c) && !isSensor(c)
 }
 
 export function isPavingSite(c: Cell): boolean {

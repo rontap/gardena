@@ -69,6 +69,7 @@ export function dump(world: World): Save {
       playerId: s.playerId,
       name: s.name,
       presence: s.presence,
+      view: s.view,
       actor: { x: s.actor.x, y: s.actor.y },
       hand: s.hand,
       inventory: s.inventory.slice(),

@@ -77,7 +77,7 @@ import { CROP_OF_CASK, CROP_OF_SPIRIT, SENSOR_CELL_SKUS } from './ids.ts'
 import { isFenceSite, isPavingSite, isPlot, isTilled, openCover, type Cell } from './plot.ts'
 import { isSensor, isSeqIn, makeSensor, sameNode, skuKind, wouldCycle, type WireEnd } from './sensor.ts'
 import { COMPOST_NEED } from '../defs/items.ts'
-import { dest } from './queue.ts'
+import { atJob } from './reach.ts'
 import { openClaim } from './feature-necronomicon/necronomicon.ts'
 import { fillable } from './nets.ts'
 import { canExtract, plotPick, seedPair } from './feature-field/field.helpers.ts'
@@ -90,6 +90,7 @@ export const NOT_OWNED = m.prompt_not_owned()
 export const HAND_FULL = m.prompt_hand_full()
 export const NEED_EMPTY_HAND = m.prompt_need_empty_hand()
 export const QUEUE_FULL = m.prompt_queue_full()
+export const TOO_FAR = m.prompt_too_far()
 
 export type Prompt =
   | { kind: 'intent'; text: string; intent: Intent }
@@ -177,7 +178,7 @@ export function millProductName(recipe: MillRecipe): string {
 
 export function taskName(w: World, i: Intent): TaskName {
   w.act = w.seats[w.local]
-  if (!w.act.actor.inside(dest(i, w))) {
+  if (!atJob(w, w.act, i)) {
     if (i.act === 'shovel') return m.prompt_move_here_and_dig()
     if (i.act === 'consign') return m.prompt_drop_off()
     return m.prompt_move_here()
@@ -268,6 +269,7 @@ export function taskName(w: World, i: Intent): TaskName {
 function spokenBlocked(text: string): boolean {
   return (
     text === HAND_FULL ||
+    text === TOO_FAR ||
     text === m.prompt_warehouse_no_produce() ||
     text === m.prompt_need_dig() ||
     text === m.prompt_paving_very_hard() ||
@@ -369,11 +371,14 @@ export function valvePrompt(w: World, e: Edge): Prompt {
   const seg = w.segmentAt(e)
   if (seg?.gate.kind !== 'valve') return { kind: 'blocked', text: m.prompt_cannot_reach() }
   if (w.valveWired(e)) return { kind: 'blocked', text: labeled(m.names_building_valve(), m.prompt_wired()) }
-  return intent(
-    seg.gate.open
-      ? m.prompt_close({ name: m.names_building_valve().toLowerCase() })
-      : m.prompt_open({ name: m.names_building_valve().toLowerCase() }),
-    { act: 'valve', at: valveStand(w, e), edge: e },
+  return inReach(
+    w,
+    intent(
+      seg.gate.open
+        ? m.prompt_close({ name: m.names_building_valve().toLowerCase() })
+        : m.prompt_open({ name: m.names_building_valve().toLowerCase() }),
+      { act: 'valve', at: valveStand(w, e), edge: e },
+    ),
   )
 }
 
@@ -584,12 +589,22 @@ export function readPromptHit(w: World, hit: PromptHit | undefined): Prompt {
       if (w.money < w.skuPrice(w.act.place.id)) return { kind: 'blocked', text: m.prompt_cannot_afford() }
       return { kind: 'blocked', text: m.prompt_cannot_place() }
     }
-    return { kind: 'blocked', text: m.prompt_cannot_place() }
+    return { kind: 'blocked', text: w.act.view === 'first' ? m.prompt_nothing_here() : m.prompt_cannot_place() }
   }
   return readPrompt(w, hit.at)
 }
 
+function inReach(w: World, p: Prompt): Prompt {
+  if (p.kind !== 'intent' || w.act.view === 'map') return p
+  if (p.intent.act === 'walk') return { kind: 'blocked', text: m.prompt_nothing_here() }
+  return atJob(w, w.act, p.intent) ? p : { kind: 'blocked', text: TOO_FAR }
+}
+
 export function readPrompt(w: World, at: Coord): Prompt {
+  return inReach(w, tilePrompt(w, at))
+}
+
+function tilePrompt(w: World, at: Coord): Prompt {
   if (w.act.place.kind === 'delete') return deleteBuildingPrompt(w, at)
   if (w.act.place.kind === 'sku') {
     if (

@@ -63,6 +63,7 @@
   "hud_automation": "Automation",
   "hud_close": "Close",
   "hud_loading": "Loading...",
+  "hud_first_take": "Click the farm to look around",
   "recap_close": "Close",
   "hud_search": "Search",
   "hud_clock": "Day {day} · {phase}",

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type WheelEvent as ReactWheelEvent } from 'react'
 import { m } from '../../paraglide/messages.js'
 import { HANGAR_H, HANGAR_W, MILL_H, MILL_W, SILO_H, SILO_W } from '../defs/items.ts'
-import { FADE, occupiedCells, skuBase, type Coord } from '../sim/building.ts'
+import { FADE, type Coord } from '../sim/building.ts'
 import { isFenceSite } from '../sim/plot.ts'
 import { pondLine, pondWaterOf } from '../sim/pond.ts'
 import { onCell } from '../sim/drop.ts'
@@ -10,11 +10,8 @@ import type { RouteId, SkuId } from '../sim/ids.ts'
 import { aoe, edgeKey, vertsOf, type Edge, type Vertex } from '../sim/pipe.ts'
 import type { WireEnd } from '../sim/sensor.ts'
 import type { PromptHit } from '../sim/prompt.ts'
-import { furnaceCoveringCells } from '../sim/feature-machines/machine.ts'
-import { hiveSquare } from '../sim/feature-bees/bees.ts'
-import { HIVE_REACH } from '../defs/bees.ts'
 import { dest } from '../sim/queue.ts'
-import type { ExpandFace, Place, World } from '../sim/world.ts'
+import type { ExpandFace, World } from '../sim/world.ts'
 import { Chrome, Coin } from '../ui/frame.tsx'
 import { TILE, clampCam, type Camera } from './camera.ts'
 import {
@@ -46,7 +43,7 @@ import {
   type MapClick,
 } from './hit.ts'
 import { WorldView, type ViewHooks } from './world-view.ts'
-import { footOutline } from './outline.ts'
+import { coverFoot, footOutline, hiveFoot, strokeFoot } from './outline.ts'
 import { cursorCss, cursorFor } from './cursor.ts'
 import { STAT_COLOR } from '../ui/status.tsx'
 import { FURNACE, HANGAR, INFUSER, MILL, PUMP, SILO_PRODUCE, SILO_SEED, SILO_SPRAY, STATION, STILL, skuInner, symHref } from './svgs.ts'
@@ -1093,59 +1090,6 @@ function paintSpeech(host: HTMLElement, world: World): void {
   if (root.style.top !== top) root.style.top = top
   const text = root.querySelector('[data-speech-text]')
   if (text !== null && text.textContent !== world.speech.text) text.textContent = world.speech.text
-}
-
-function coverFoot(
-  world: World,
-  stroke: { col: number; row: number } | undefined,
-  place: Place,
-): { col: number; row: number }[] {
-  if (stroke === undefined) return []
-  if (place.kind === 'sku' && place.id === 'buy-furnace') {
-    return furnaceCoveringCells({ shape: 'rect', col: stroke.col, row: stroke.row, w: 1, h: 2 }).filter(c =>
-      world.inWorld(c),
-    )
-  }
-  if (place.kind !== 'none') return []
-  if (!world.inWorld(stroke)) return []
-  const cell = world.cell(stroke)
-  if (cell.kind !== 'furnace') return []
-  return furnaceCoveringCells(cell.base).filter(c => world.inWorld(c))
-}
-
-function hiveFoot(
-  world: World,
-  stroke: { col: number; row: number } | undefined,
-  place: Place,
-): { reach: { col: number; row: number }[]; block: { col: number; row: number }[] } {
-  if (stroke === undefined || !world.inWorld(stroke)) return { reach: [], block: [] }
-  const placing = place.kind === 'sku' && place.id === 'buy-beehive'
-  const hovering = place.kind === 'none' && world.cell(stroke).kind === 'beehive'
-  if (!placing && !hovering) return { reach: [], block: [] }
-  return {
-    reach: hiveSquare(stroke, HIVE_REACH).filter(c => world.inWorld(c)),
-    block: hiveSquare(stroke, HIVE_REACH * 2).filter(c => world.inWorld(c)),
-  }
-}
-
-function strokeFoot(
-  world: World,
-  stroke: { col: number; row: number } | undefined,
-  place: Place,
-): { col: number; row: number }[] {
-  if (stroke === undefined) return []
-  if (place.kind === 'none') {
-    if (!world.inWorld(stroke)) return [stroke]
-    const cell = world.cell(stroke)
-    if ('base' in cell) return occupiedCells(cell.base, world.owned)
-    return [stroke]
-  }
-  if (place.kind !== 'sku') return [stroke]
-  const base = skuBase(place.id, stroke, place.id === 'buy-sorter' ? place.facing : undefined)
-  if (base === undefined) return [stroke]
-  return Array.from({ length: base.h }, (_, row) =>
-    Array.from({ length: base.w }, (_, col) => ({ col: base.col + col, row: base.row + row })),
-  ).flat()
 }
 
 function GhostDefs() {

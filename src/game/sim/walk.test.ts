@@ -54,25 +54,25 @@ describe('walk.leg', () => {
 })
 
 describe('walk.stride', () => {
-  test('`Seat.stride`. Not driver, `presence === \'in\'`, not recap: if `stride !== {0,0}` clear queue+work, `actor += dir * walkSpeed() * dt`, diagonal normalized. Surfaces not. Ignored while driver. Not in Save. `Act.stride` logged; integrate not.', () => {
+  test('`Seat.stride`. Not driver, `presence === \'in\'`, not recap: if `stride` is a `Heading` clear queue+work, `actor += dir * walkSpeed() * dt` for any `Heading`, 32 to an eighth of a turn. Surfaces not. Ignored while driver. Not in Save. `Act.stride` logged; integrate not.', () => {
     const w = new World(1)
     const x0 = w.seats[0].actor.x
     const y0 = w.seats[0].actor.y
     const v0 = walkSpeed(w, w.seats[0].actor.cell)
-    w.stride(1, 0)
+    w.stride(0)
     expect(w.log.some(c => c.a === Act.stride)).toBe(true)
     w.tick(DT_MAX)
     expect(w.seats[0].actor.x).toBeCloseTo(x0 + v0 * DT_MAX, 8)
     expect(w.seats[0].actor.y).toBe(y0)
     const s = dump(w)
     expect('stride' in s.seats[0]).toBe(false)
-    w.stride(1, 1)
+    w.stride(32)
     const x1 = w.seats[0].actor.x
     const y1 = w.seats[0].actor.y
     const v1 = walkSpeed(w, w.seats[0].actor.cell)
     w.tick(DT_MAX)
     const step = (v1 * DT_MAX) / Math.hypot(1, 1)
-    expect(w.seats[0].actor.x).toBeCloseTo(x1 + step, 8)
-    expect(w.seats[0].actor.y).toBeCloseTo(y1 + step, 8)
+    expect(w.seats[0].actor.x).toBeCloseTo(x1 + step, 4)
+    expect(w.seats[0].actor.y).toBeCloseTo(y1 + step, 4)
   })
 })

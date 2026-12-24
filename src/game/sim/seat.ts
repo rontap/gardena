@@ -25,6 +25,15 @@ export function defaultSeatName(id: SeatId): string {
   return `P${id + 1}`
 }
 
+export function dropJobs(s: Seat): void {
+  s.queue.length = 0
+  s.workLeft = 0
+  s.workTotal = 0
+  s.filling = false
+  s.way = { kind: 'none' }
+  s.stride = 'none'
+}
+
 function liveSeat(
   id: SeatId,
   playerId: PlayerId,
@@ -43,11 +52,12 @@ function liveSeat(
     inventory,
     queue: [],
     presence,
+    view: 'map',
     napping: false,
     cue: { kind: 'none' },
     place: { kind: 'none' },
     drive: { throttle: 0, steer: 0 },
-    stride: { x: 0, y: 0 },
+    stride: 'none',
     workLeft: 0,
     workTotal: 0,
     filling: false,

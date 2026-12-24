@@ -20,6 +20,7 @@ import { fillable } from './nets.ts'
 import { canSacrifice, doSacrifice } from './feature-necronomicon/necronomicon.ts'
 import { doHouse, houseJob } from './feature-animals/animals.ts'
 import { markTutorial } from './tutorial.ts'
+import { atJob } from './reach.ts'
 import { findLeg, legLeft, walkSpeed, type Leg } from './walk.ts'
 import type { Intent, TaskName, World } from './world.ts'
 
@@ -55,7 +56,7 @@ export function dest(i: Intent, world: World): Coord {
 
 export function taskName(world: World, i: Intent): TaskName {
   world.act = world.seats[world.local]
-  if (!world.act.actor.inside(dest(i, world))) {
+  if (!atJob(world, world.act, i)) {
     if (i.act === 'shovel') return m.prompt_move_here_and_dig()
     if (i.act === 'consign') return m.prompt_drop_off()
     return m.prompt_move_here()
@@ -151,7 +152,7 @@ export function taskProgress(world: World): number {
   if (world.act.filling && world.act.hand.kind === 'hold' && world.act.hand.item.kind === 'container') {
     return world.act.hand.item.liters / world.act.hand.item.capacityLiters
   }
-  if (world.act.actor.inside(dest(head, world))) return 1
+  if (atJob(world, world.act, head)) return 1
   const way = world.act.way
   if (way.kind === 'none') return 0
   return 1 - legLeft(world.act.actor, way.pts) / way.length
@@ -185,12 +186,15 @@ export function tickQueue(world: World, dt: number): void {
       return
     }
   }
-  const at = dest(next, world)
-  if (!world.act.actor.inside(at)) {
-    world.act.actor.follow(legTo(world, at).pts, walkSpeed(world, world.act.actor.cell) * dt)
+  if (atJob(world, world.act, next)) {
+    begin(world, next)
     return
   }
-  begin(world, next)
+  if (world.act.view === 'first') {
+    shiftHead(world)
+    return
+  }
+  world.act.actor.follow(legTo(world, dest(next, world)).pts, walkSpeed(world, world.act.actor.cell) * dt)
 }
 
 export function begin(world: World, i: Intent): void {
@@ -415,8 +419,7 @@ export function begin(world: World, i: Intent): void {
         shiftHead(world)
         return
       }
-      const floor = { col: Math.floor(v.pose.x), row: Math.floor(v.pose.y) }
-      if (!world.act.actor.inside(floor)) {
+      if (!atJob(world, world.act, i)) {
         shiftHead(world)
         return
       }

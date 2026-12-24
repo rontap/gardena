@@ -1,9 +1,12 @@
-import { BOOTS_STEP, WALK_BUILDING, WALK_GROUND, WALK_PAVING, WALK_POND } from '../defs/walk.ts'
+import { BODY, BOOTS_STEP, WALK_BUILDING, WALK_GROUND, WALK_PAVING, WALK_POND } from '../defs/walk.ts'
 import { WALK } from './actor.ts'
-import type { Coord } from './building.ts'
+import { fadeRect, type Coord } from './building.ts'
 import type { TileId } from './ids.ts'
-import { isPlot, type Cell } from './plot.ts'
-import type { World } from './world.ts'
+import { blocksBody, isPlot, type Cell } from './plot.ts'
+import { slide, wallsOf, type Rect } from './slide.ts'
+import { partsOf, solidStand } from './stand.ts'
+import { clamp } from './util.ts'
+import type { SeatView, World } from './world.ts'
 
 export type Point = { x: number; y: number }
 
@@ -36,6 +39,47 @@ function groundSpeed(w: World, at: Coord, boots: number): number {
 
 export function walkSpeed(w: World, at: Coord): number {
   return WALK * groundSpeed(w, at, bootsOf(w))
+}
+
+export type Heading = number
+
+export type Stride = Heading | 'none'
+
+export const HEADINGS = 256
+const GRAIN = 4096
+
+const UNIT: readonly Point[] = Array.from({ length: HEADINGS }, (_, h) => ({
+  x: Math.round(Math.cos((h * 2 * Math.PI) / HEADINGS) * GRAIN) / GRAIN,
+  y: Math.round(Math.sin((h * 2 * Math.PI) / HEADINGS) * GRAIN) / GRAIN,
+}))
+
+export function headingOf(x: number, y: number): Heading {
+  return (Math.round((Math.atan2(y, x) * HEADINGS) / (2 * Math.PI)) + HEADINGS) % HEADINGS
+}
+
+function wallsAround(w: World, from: Point, far: number): Rect[] {
+  const seen = new Set<Cell>()
+  const walls: Rect[] = []
+  for (let row = Math.floor(from.y - far); row <= Math.floor(from.y + far); row++) {
+    for (let col = Math.floor(from.x - far); col <= Math.floor(from.x + far); col++) {
+      if (!w.inWorld({ col, row })) continue
+      const cell = w.cell({ col, row })
+      if (seen.has(cell) || !blocksBody(cell)) continue
+      seen.add(cell)
+      const { keys, origin, turn } = solidStand(w, cell)
+      keys.forEach(key => walls.push(...wallsOf(origin, partsOf(key, turn))))
+    }
+  }
+  return walls
+}
+
+export function stepBody(w: World, from: Point, dir: Heading, dt: number, view: SeatView): Point {
+  const far = walkSpeed(w, { col: Math.floor(from.x), row: Math.floor(from.y) }) * dt
+  const step = { x: UNIT[dir].x * far, y: UNIT[dir].y * far }
+  if (view === 'map') return { x: from.x + step.x, y: from.y + step.y }
+  const to = slide(from, step, BODY, wallsAround(w, from, BODY + far))
+  const edge = fadeRect(w.owned)
+  return { x: clamp(to.x, edge.col0, edge.col1), y: clamp(to.y, edge.row0, edge.row1) }
 }
 
 export function legLeft(from: Point, pts: readonly Point[]): number {

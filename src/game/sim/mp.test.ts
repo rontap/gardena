@@ -697,9 +697,9 @@ describe('1.1 multiplayer', () => {
     const host = new MpHost(w)
     // Play first. The guest must arrive while the host is mid-walk, mid-work and mid-big-tick --
     // a host standing idle at join time hides every divergence this test is for.
-    w.dispatch({ a: Act.stride, t: 0, p: 0, x: 1, y: 0 })
+    w.dispatch({ a: Act.stride, t: 0, p: 0, dir: 0 })
     for (let i = 0; i < 37; i++) host.pump()
-    expect(w.seats[0].stride.x).toBe(1)
+    expect(w.seats[0].stride).toBe(0)
     expect(w.seats[0].actor.x).not.toBe(dump(w).seats[0].actor.x - 1)
     const [a, b] = loopback()
     host.attach(a)
@@ -725,7 +725,7 @@ describe('1.1 multiplayer', () => {
     // application walks the actor on both ticks instead of one -- a divergence the digest sees.
     // The guest must refuse the gap and rebuild rather than end up quietly wrong.
     host.pump()
-    w.dispatch({ a: Act.stride, t: 0, p: 0, x: 1, y: 0 })
+    w.dispatch({ a: Act.stride, t: 0, p: 0, dir: 0 })
     host.pump()
     expect(jit.pending()).toBe(2)
     jit.swap()

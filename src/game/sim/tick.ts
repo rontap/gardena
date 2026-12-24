@@ -18,7 +18,7 @@ import { EGG_ROT_SECONDS } from '../defs/animals.ts'
 import { advanceGrandma } from './feature-necronomicon/necronomicon.ts'
 import * as vehicles from './feature-vehicles/vehicle.ts'
 import * as queue from './queue.ts'
-import { walkSpeed } from './walk.ts'
+import { stepBody } from './walk.ts'
 import * as nets from './nets.ts'
 import { tickPond } from './pond.ts'
 import { addRep, applyDayDemand, recover, startContracts, tickContracts } from './feature-contracts/market.ts'
@@ -217,15 +217,15 @@ export function tickWorld(world: World, dt: number): void {
     if (s.presence !== 'in') return
     if (world.driverVehicle(s.id) !== undefined) return
     world.act = s
-    if (s.stride.x !== 0 || s.stride.y !== 0) {
+    if (s.stride !== 'none') {
+      if (s.queue.length > 0) world.ping()
       s.queue.length = 0
       s.workLeft = 0
       s.workTotal = 0
       s.filling = false
-      const hypot = Math.hypot(s.stride.x, s.stride.y)
-      const step = walkSpeed(world, s.actor.cell) * dt
-      s.actor.x += (s.stride.x / hypot) * step
-      s.actor.y += (s.stride.y / hypot) * step
+      const to = stepBody(world, s.actor, s.stride, dt, s.view)
+      s.actor.x = to.x
+      s.actor.y = to.y
       return
     }
     queue.tickQueue(world, dt)

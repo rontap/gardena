@@ -27,6 +27,8 @@
   "prompt_cannot_wire": "Cannot wire here",
   "prompt_cannot_loop": "Cannot loop",
   "prompt_cannot_reach": "Cannot reach here",
+  "prompt_too_far": "I am too far away",
+  "prompt_nothing_here": "Nothing to do here",
   "prompt_cannot_dig": "Cannot dig",
   "prompt_cannot_use": "I cannot use this {tool} to {action}",
   "prompt_need_tool": "I need a tool to {action}",

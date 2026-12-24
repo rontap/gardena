@@ -20,7 +20,8 @@ import { boughtSeedQuality } from '../store.ts'
 import { skuItem } from '../item.ts'
 import { aoe, edgeKey, vertexKey, vertsOf, type Edge, type Sprinkler, type Vertex } from '../pipe.ts'
 import { isPlot } from '../plot.ts'
-import { maybeSay, NOT_OWNED, readPrompt, valvePrompt } from '../prompt.ts'
+import { maybeSay, NOT_OWNED, readPrompt, TOO_FAR, valvePrompt } from '../prompt.ts'
+import { atJob } from '../reach.ts'
 import { hitsEdge, hitsVertex } from '../sensor.ts'
 import { additiveStoreAt, seedStoreAt } from '../store.ts'
 import type { BuyFail, ExpandFace, World } from '../world.ts'
@@ -295,7 +296,12 @@ export function rightClickBody(w: World, at: Coord): void {
   if (!inWorld(at, w.owned)) return
   if (!isPlot(w.cell(at))) return
   if (w.act.hand.kind !== 'hold') return
-  w.enqueueOn(w.act, { act: 'drop', at: { ...at } })
+  const drop = { act: 'drop' as const, at: { ...at } }
+  if (w.act.view === 'first' && !atJob(w, w.act, drop)) {
+    w.say(TOO_FAR)
+    return
+  }
+  w.enqueueOn(w.act, drop)
 }
 
 export function buyPacksBody(w: World, id: SkuId, at: Coord): void {

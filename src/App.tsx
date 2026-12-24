@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { m } from './paraglide/messages.js'
 import * as Tooltip from '@radix-ui/react-tooltip'
 import type { Peer } from 'peerjs'
@@ -37,8 +37,10 @@ import type { ShelfId } from './game/defs/shelf.ts'
 import type { PromptHit } from './game/sim/prompt.ts'
 import type { Coord } from './game/sim/building.ts'
 import type { Camera } from './game/view/camera.ts'
-import { MapView, type Lens, type MapClick } from './game/view/map.tsx'
-import { PIPE_PLACE } from './game/view/hit.ts'
+import { headingOf } from './game/sim/walk.ts'
+import { BootOverlay, MapView, type Lens, type MapClick } from './game/view/map.tsx'
+import { isMapTool, PIPE_PLACE } from './game/view/hit.ts'
+import type { Mouse } from './game/first/first-world.ts'
 import { bindDash, bindHud, paintMotion } from './game/view/motion.ts'
 import { armSound, holdSound, volumeSound } from './game/sim/feature-sound/sound.ts'
 import { BARREL_AGE, BARREL_CAP, QUAD_SHOW_MUL, STILL_CAP, TRAILER_CAP } from './game/defs/items.ts'
@@ -61,6 +63,8 @@ import { DOWNLOAD_NAME, dump, parse, readSlot, slotExists, writeSlot, type LoadF
 import { startTutorial } from './game/sim/tutorial.ts'
 import { saveSettings, settings, type Settings } from './game/sim/settings.ts'
 
+const FirstView = lazy(() => import('./game/first/first-view.tsx').then(v => ({ default: v.FirstView })))
+
 const HASH = window.location.hash
 const START = new URLSearchParams(window.location.search).get('start')
 const START_NOW =
@@ -77,6 +81,10 @@ const DIAL_TIMEOUT_MS = 20000
 const RECONNECT_DELAY_MS = 1500
 const TREE_WARM_GRACE = 1200
 const TREE_WARM_TIMEOUT = 4000
+
+function inField(t: EventTarget | null): boolean {
+  return t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement
+}
 
 function ignoreHover(_h: PromptHit | undefined): void {}
 function ignoreCam(_c: Camera): void {}
@@ -108,6 +116,9 @@ export default function App({ sink }: { sink: WorkerSink }) {
   const panelRef = useRef(panel)
   panelRef.current = panel
   const [query, setQuery] = useState('')
+  const first = world !== undefined && world.seats[world.local].view === 'first'
+  const [freed, setFreed] = useState(false)
+  const [refused, setRefused] = useState(false)
   const [cam, setCam] = useState<Camera>(BOOT_CAM)
   const [hangarPick, setHangarPick] = useState<VehicleId | undefined>(undefined)
   const [hangarTrailer, setHangarTrailer] = useState<TrailerId | undefined>(undefined)
@@ -350,29 +361,49 @@ export default function App({ sink }: { sink: WorkerSink }) {
         setJoining(false)
         return
       }
-      world.cancelPlace()
-      world.closeHud()
-      setQuery('')
-      if (recapDayRef.current !== undefined) {
-        world.seeRecap(recapDayRef.current)
-        closeRecap()
-        return
-      }
-      updatePanel(p => {
-        if (cued(p.kind)) world.ackCue()
-        if (p.kind === 'multiplayer') closeMpRef.current()
-        return { kind: 'none' }
-      })
+      closeOpen(world)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [world])
 
+  const busy =
+    catching || panel.kind !== 'none' || recapDay !== undefined || storyBeat !== undefined || (world !== undefined && world.hud !== undefined)
+  const mouse: Mouse = busy || refused ? 'cursor' : freed ? 'freed' : 'held'
+
+  const busyRef = useRef(busy)
+  busyRef.current = busy
+
+  useEffect(() => {
+    if (world === undefined) return
+    const onTab = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || e.repeat || e.altKey || inField(e.target)) return
+      if (world.seats[world.local].view === 'map') return
+      e.preventDefault()
+      if (catchingRef.current) return
+      if (!busyRef.current) {
+        setFreed(on => !on)
+        return
+      }
+      setFreed(false)
+      if (storyBeatRef.current !== undefined) {
+        world.seeGrandma(storyBeatRef.current)
+        closeStory()
+        return
+      }
+      closeOpen(world)
+    }
+    window.addEventListener('keydown', onTab)
+    return () => window.removeEventListener('keydown', onTab)
+  }, [world])
+
+  useEffect(() => {
+    if (world !== undefined && first && isMapTool(world.seats[world.local].place)) toMap()
+  }, [hudN, first, world])
+
   useEffect(() => {
     const held = { w: false, a: false, s: false, d: false }
     let wasDriver = world !== undefined && world.driverVehicle(world.local) !== undefined
-    const field = (t: EventTarget | null) =>
-      t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement
     const send = () => {
       const w = worldRef.current
       if (w === undefined) return
@@ -382,9 +413,7 @@ export default function App({ sink }: { sink: WorkerSink }) {
         w.drive(throttle, steer)
         return
       }
-      const x: -1 | 0 | 1 = held.a === held.d ? 0 : held.a ? -1 : 1
-      const y: -1 | 0 | 1 = held.w === held.s ? 0 : held.w ? -1 : 1
-      w.stride(x, y)
+      if (w.seats[w.local].view === 'map') w.stride(steer === 0 && throttle === 0 ? 'none' : headingOf(steer, -throttle))
     }
     const onPing = () => {
       const w = worldRef.current
@@ -395,12 +424,24 @@ export default function App({ sink }: { sink: WorkerSink }) {
     }
     const off = world === undefined ? undefined : world.on(onPing)
     const onDown = (e: KeyboardEvent) => {
-      if (field(e.target)) return
+      if (inField(e.target)) return
       const k = e.key.toLowerCase()
       if (e.key === 'Enter') {
         const w = worldRef.current
         if (w === undefined) return
         w.enter()
+        return
+      }
+      if (k === 'v' && !e.repeat && !e.ctrlKey && !e.metaKey) {
+        const w = worldRef.current
+        if (w === undefined) return
+        halt()
+        if (w.seats[w.local].view === 'first') {
+          toMap()
+          return
+        }
+        setFreed(false)
+        w.setView('first')
         return
       }
       if (k !== 'w' && k !== 'a' && k !== 's' && k !== 'd') return
@@ -414,7 +455,7 @@ export default function App({ sink }: { sink: WorkerSink }) {
       held[k] = false
       send()
     }
-    const onBlur = () => {
+    const halt = () => {
       held.w = false
       held.a = false
       held.s = false
@@ -422,16 +463,16 @@ export default function App({ sink }: { sink: WorkerSink }) {
       const w = worldRef.current
       if (w === undefined) return
       if (w.driverVehicle(w.local) !== undefined) w.drive(0, 0)
-      else w.stride(0, 0)
+      else w.stride('none')
     }
     window.addEventListener('keydown', onDown)
     window.addEventListener('keyup', onUp)
-    window.addEventListener('blur', onBlur)
+    window.addEventListener('blur', halt)
     return () => {
       if (off !== undefined) off()
       window.removeEventListener('keydown', onDown)
       window.removeEventListener('keyup', onUp)
-      window.removeEventListener('blur', onBlur)
+      window.removeEventListener('blur', halt)
     }
   }, [world])
 
@@ -446,6 +487,30 @@ export default function App({ sink }: { sink: WorkerSink }) {
     window.addEventListener('pagehide', onPageHide)
     return () => window.removeEventListener('pagehide', onPageHide)
   }, [])
+
+  function toMap(): void {
+    const w = worldRef.current
+    if (w?.seats[w.local].view !== 'first') return
+    const { x, y } = w.seats[w.local].actor
+    setCam(c => ({ ...c, x, y }))
+    w.setView('map')
+  }
+
+  function closeOpen(w: World): void {
+    w.cancelPlace()
+    w.closeHud()
+    setQuery('')
+    if (recapDayRef.current !== undefined) {
+      w.seeRecap(recapDayRef.current)
+      closeRecap()
+      return
+    }
+    updatePanel(p => {
+      if (cued(p.kind)) w.ackCue()
+      if (p.kind === 'multiplayer') closeMpRef.current()
+      return { kind: 'none' }
+    })
+  }
 
   function session(next: World): void {
     prevDay.current = next.clock.day
@@ -604,6 +669,7 @@ export default function App({ sink }: { sink: WorkerSink }) {
   }
 
   function pickLens(next: Lens): void {
+    if (next !== 'off') toMap()
     setLens(next)
     if (next === 'off') setLensLock(false)
   }
@@ -629,6 +695,7 @@ export default function App({ sink }: { sink: WorkerSink }) {
   function goNotice(go: NoticeGo): void {
     if (go.kind === 'none') return
     if (go.kind === 'lens') {
+      toMap()
       setLens(go.lens)
       setLensLock(true)
       return
@@ -752,6 +819,7 @@ export default function App({ sink }: { sink: WorkerSink }) {
     const was = panelRef.current.kind === 'automation'
     const now = next.kind === 'automation'
     if (!was && now) {
+      toMap()
       editorLens.current = lens
       setEditRoute(world !== undefined && world.routes.length > 0 ? world.routes[0].id : 'none')
     }
@@ -967,6 +1035,49 @@ export default function App({ sink }: { sink: WorkerSink }) {
     setPaused(p => !p)
   }
 
+  function clickFarm(w: World, hit: MapClick, shift: boolean): void {
+    if (hit.kind === 'cell' && sensorArmed(w)) {
+      setLens('sensors')
+      setLensLock(true)
+    }
+    if (
+      hit.kind !== 'sprinkler-hud' &&
+      hit.kind !== 'water-hud' &&
+      hit.kind !== 'harvest-hud' &&
+      hit.kind !== 'counter-hud' &&
+      hit.kind !== 'day-hud' &&
+      hit.kind !== 'logic-hud' &&
+      hit.kind !== 'variety-hud' &&
+      hit.kind !== 'weather-hud' &&
+      hit.kind !== 'pressure-hud' &&
+      hit.kind !== 'dispatch-hud'
+    ) {
+      w.closeHud()
+    }
+    if (panel.kind === 'inventory' || cued(panel.kind)) {
+      if (cued(panel.kind)) w.ackCue()
+      setPanel({ kind: 'none' })
+      return
+    }
+    if (hit.kind === 'cell' && w.seats[w.local].place.kind === 'none' && w.cell(hit.at).kind === 'refuel') {
+      if (editRoute !== 'none') {
+        w.openHud({ kind: 'refuel', at: hit.at })
+        return
+      }
+      const prompted = w.prompt(hit.at)
+      if (prompted.kind !== 'intent' || prompted.intent.act !== 'refuel') {
+        w.openHud({ kind: 'refuel', at: hit.at })
+        return
+      }
+    }
+    if (editRoute !== 'none' && w.seats[w.local].place.kind === 'none' && hit.kind === 'cell') {
+      const s = w.stopAt(hit.at)
+      if (s !== undefined) w.addStop(editRoute, s)
+      return
+    }
+    dispatchClick(w, hit, shift)
+  }
+
   const netLine =
     retry > 0
       ? `Reconnecting ${Math.min(retry, RETRY_MAX)} of ${RETRY_MAX}`
@@ -1026,59 +1137,35 @@ export default function App({ sink }: { sink: WorkerSink }) {
     <Tooltip.Provider delayDuration={200}>
       <div ref={root} className="relative h-full min-h-0 overflow-hidden">
         <div className={catching ? 'pointer-events-none' : undefined}>
-          <MapView
-            world={world}
-            cam={cam}
-            lens={toolLens ?? lens}
-            route={editRoute}
-            hover={hover}
-            onHover={setHover}
-            onReady={() => setMapReady(true)}
-            onCam={setCam}
-            onClick={(hit, shift) => {
-              if (hit.kind === 'cell' && sensorArmed(world)) {
-                setLens('sensors')
-                setLensLock(true)
-              }
-              if (
-                hit.kind !== 'sprinkler-hud' &&
-                hit.kind !== 'water-hud' &&
-                hit.kind !== 'harvest-hud' &&
-                hit.kind !== 'counter-hud' &&
-                hit.kind !== 'day-hud' &&
-                hit.kind !== 'logic-hud' &&
-                hit.kind !== 'variety-hud' &&
-                hit.kind !== 'weather-hud' &&
-                hit.kind !== 'pressure-hud' &&
-                hit.kind !== 'dispatch-hud'
-              ) {
-                world.closeHud()
-              }
-              if (panel.kind === 'inventory' || cued(panel.kind)) {
-                if (cued(panel.kind)) world.ackCue()
-                setPanel({ kind: 'none' })
-                return
-              }
-              if (hit.kind === 'cell' && world.seats[world.local].place.kind === 'none' && world.cell(hit.at).kind === 'refuel') {
-                if (editRoute !== 'none') {
-                  world.openHud({ kind: 'refuel', at: hit.at })
-                  return
-                }
-                const prompted = world.prompt(hit.at)
-                if (prompted.kind !== 'intent' || prompted.intent.act !== 'refuel') {
-                  world.openHud({ kind: 'refuel', at: hit.at })
-                  return
-                }
-              }
-              if (editRoute !== 'none' && world.seats[world.local].place.kind === 'none' && hit.kind === 'cell') {
-                const s = world.stopAt(hit.at)
-                if (s !== undefined) world.addStop(editRoute, s)
-                return
-              }
-              dispatchClick(world, hit, shift)
-            }}
-            highlight={noticeCells}
-          />
+          {first ? (
+            <Suspense fallback={<BootOverlay show />}>
+              <FirstView
+                world={world}
+                paused={paused || catching}
+                mouse={mouse}
+                highlight={noticeCells}
+                onHover={setHover}
+                onClick={(hit, shift) => clickFarm(world, hit, shift)}
+                onTake={() => setFreed(false)}
+                onFreed={() => setFreed(true)}
+                onRefused={() => setRefused(true)}
+                onReady={() => setMapReady(true)}
+              />
+            </Suspense>
+          ) : (
+            <MapView
+              world={world}
+              cam={cam}
+              lens={toolLens ?? lens}
+              route={editRoute}
+              hover={hover}
+              onHover={setHover}
+              onReady={() => setMapReady(true)}
+              onCam={setCam}
+              onClick={(hit, shift) => clickFarm(world, hit, shift)}
+              highlight={noticeCells}
+            />
+          )}
         </div>
           <Hud
             world={world}
@@ -1271,7 +1358,7 @@ export default function App({ sink }: { sink: WorkerSink }) {
               onClose={() => setPanel({ kind: 'none' })}
             />
           )}
-          <ObjectHud world={world} cam={cam} onClose={() => world.closeHud()} />
+          <ObjectHud world={world} cam={first ? 'beside-centre' : cam} onClose={() => world.closeHud()} />
           {storyBeat !== undefined && (
             <Story
               beat={storyBeat}

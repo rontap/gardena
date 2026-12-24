@@ -1,5 +1,5 @@
 import type { Actor } from './actor.ts'
-import type { Way } from './walk.ts'
+import type { Stride, Way } from './walk.ts'
 import type { Tutorial } from './tutorial.ts'
 import type {
   AdditiveStore,
@@ -137,11 +137,13 @@ export type StayArmed =
 export type SeatId = 0 | 1 | 2 | 3
 export type Presence = 'in' | 'away'
 export type PlayerId = string
+export type SeatView = 'map' | 'first'
 
 export type Seat = {
   id: SeatId
   playerId: PlayerId
   name: string
+  view: SeatView
   actor: Actor
   hand: Hand
   inventory: Slot[]
@@ -151,7 +153,7 @@ export type Seat = {
   cue: Cue
   place: Place
   drive: Drive
-  stride: { x: -1 | 0 | 1; y: -1 | 0 | 1 }
+  stride: Stride
   workLeft: number
   workTotal: number
   filling: boolean

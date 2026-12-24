@@ -5,7 +5,7 @@ import { aoe, edgeKey, type Edge, type Sprinkler, type Vertex } from '../sim/pip
 import { drivesOut, nearestWire, portXY, type PortId, type WireEnd } from '../sim/sensor.ts'
 import type { Place, World } from '../sim/world.ts'
 import { landfillSiteOk, pavingSiteOk, pondSiteOk, type PromptHit } from '../sim/prompt.ts'
-import { isTileSku, type FloorSku } from '../sim/item.ts'
+import { isFloorSku, isTileSku, type FloorSku } from '../sim/item.ts'
 import { DROP_FACE, DROP_INSET, DROP_STEP, TILE } from './camera.ts'
 
 export type Lens = 'off' | 'water' | 'land' | 'expand' | 'ripe' | 'kind' | 'variety' | 'pipes' | 'sensors' | 'vehicles'
@@ -54,6 +54,13 @@ export const STAY_ARMED: readonly SkuId[] = [
 ]
 
 export const SPRINKLER_SKU: readonly SkuId[] = ['buy-sprinkler', 'buy-sprinkler-vert', 'buy-sprinkler-large']
+
+const MAP_SKUS: readonly SkuId[] = ['buy-pipe', 'buy-valve', 'buy-fence', ...SPRINKLER_SKU]
+
+export function isMapTool(place: Place): boolean {
+  if (place.kind === 'sku') return MAP_SKUS.includes(place.id) || isFloorSku(place.id)
+  return place.kind !== 'none'
+}
 
 export type DeleteTarget =
   | { kind: 'pipe'; edge: Edge }

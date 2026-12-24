@@ -18,7 +18,8 @@ import type { Edge, Sprinkler, Tune } from './pipe.ts'
 import type { WireEnd } from './sensor.ts'
 import type { RouteDeploy, RouteStop } from './feature-vehicles/vehicle.ts'
 import type { Pick } from './feature-vehicles/pick.ts'
-import type { Intent, SeatId } from './world.ts'
+import type { Stride } from './walk.ts'
+import type { Intent, SeatId, SeatView } from './world.ts'
 
 export type XY = [col: number, row: number]
 
@@ -51,6 +52,7 @@ export const Act = {
   cheat: 'u',
   drive: 'V',
   stride: 'K',
+  setView: 'sv',
   buyVehicle: 'Q',
   buyTrailer: 'T',
   deploy: 'D',
@@ -142,7 +144,8 @@ export type Cmd =
   | { a: typeof Act.cheat; t: number; p: SeatId; k: 'trees' }
   | { a: typeof Act.cheat; t: number; p: SeatId; k: 'contract-items' }
   | { a: typeof Act.drive; t: number; p: SeatId; throttle: -1 | 0 | 1; steer: -1 | 0 | 1 }
-  | { a: typeof Act.stride; t: number; p: SeatId; x: -1 | 0 | 1; y: -1 | 0 | 1 }
+  | { a: typeof Act.stride; t: number; p: SeatId; dir: Stride }
+  | { a: typeof Act.setView; t: number; p: SeatId; view: SeatView }
   | { a: typeof Act.buyVehicle; t: number; p: SeatId; c: XY; k: VehicleKind }
   | { a: typeof Act.buyTrailer; t: number; p: SeatId; c: XY; k: TrailerKind }
   | { a: typeof Act.deploy; t: number; p: SeatId; v: VehicleId; c: XY; hitch: TrailerId | 'none' }
